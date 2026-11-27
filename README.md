@@ -56,7 +56,7 @@ across all 81 workflows, plus a gitleaks scan of the working tree.
 - Disabled nodes left on the canvas
 
 The advisory checks are deliberately not blocking, because they describe
-reliability posture rather than correctness. Worth knowing: **64 of 81
+reliability posture rather than correctness. Worth knowing: **65 of 81
 workflows have error handling**, either their own Error Trigger or the shared
 [Workflow Error Handler](workflow_error_handler). The rest will fail silently
 if you activate them as-is. The validator tells you which ones on every run.
@@ -77,7 +77,7 @@ Add `--strict` to treat the advisory warnings as failures.
 |---|----------|---------|
 | 01 | [Multilingual AI Hotel Guest Assistant](multilingual_guest_assistant) | WhatsApp/Viber guest support agent that answers in the guest's language, grounded in a hotel knowledge base, with front-desk escalation. |
 | 02 | [Finance Docs Q&A in Slack](finance_docs_qa_slack) | Indexes emailed invoices and statements in Qdrant and answers /finance questions in Slack, including what is overdue. |
-| 03 | [Autonomous AI Crawler](autonomous_ai_crawler) | Agent-driven web crawler that follows links autonomously and persists findings to Supabase. |
+| 03 | [Company Website Enricher](company_website_enricher) | Reads each new company's website (homepage plus about/contact pages), saves a Claude-written profile with social links and contact email to Google Sheets. |
 | 04 | [HR Policy Assistant (BambooHR)](hr_policy_assistant_bamboohr) | Chat assistant that answers policy and benefits questions from the handbook, finds forms in BambooHR and hands personal matters to HR on Slack. |
 | 05 | [RAG-Powered Internal Knowledge Chatbot](rag_internal_knowledge_chatbot) | Nightly sync from Notion and Google Drive into Pinecone, with a Slack-triggered Q&A agent. |
 | 06 | [Telegram IT & HR Helpdesk (Voice Notes)](telegram_helpdesk_voice) | Telegram helpdesk that transcribes voice notes, answers from the IT/HR handbook and logs tickets in Google Sheets. |

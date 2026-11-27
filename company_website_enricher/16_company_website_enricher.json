@@ -1,0 +1,1026 @@
+{
+  "name": "Company Website Enricher",
+  "nodes": [
+    {
+      "id": "f41e6067-f627-4500-b971-81022f893fd8",
+      "name": "Weekdays 8am",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        272
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * 1-5"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "0ebbb8cb-9d73-4a0b-bf9e-08f283feabc2",
+      "name": "Enricher Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        272
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "sheetId",
+              "value": "PLACEHOLDER_COMPANIES_SHEET_ID",
+              "type": "string"
+            },
+            {
+              "id": "s2",
+              "name": "sheetName",
+              "value": "Companies",
+              "type": "string"
+            },
+            {
+              "id": "s3",
+              "name": "maxCompaniesPerRun",
+              "value": 25,
+              "type": "number"
+            },
+            {
+              "id": "s4",
+              "name": "maxExtraPages",
+              "value": 3,
+              "type": "number"
+            },
+            {
+              "id": "s5",
+              "name": "slackChannel",
+              "value": "sales-ops",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "159a4528-d9a6-4e0e-a990-5d8b8a73b6c2",
+      "name": "Get Companies",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        448,
+        272
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.sheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $json.sheetName }}"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      },
+      "executeOnce": false
+    },
+    {
+      "id": "cb1300fc-5f9d-4a3f-8017-e68d7ab11192",
+      "name": "Not Enriched Yet",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        272
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.Website }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              },
+              "rightValue": ""
+            },
+            {
+              "leftValue": "={{ $json.Status }}",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "1d5e73d4-1ca9-4fe7-8970-0eafa86b4668",
+      "name": "Limit Per Run",
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        896,
+        272
+      ],
+      "parameters": {
+        "maxItems": "={{ $('Enricher Settings').first().json.maxCompaniesPerRun }}"
+      }
+    },
+    {
+      "id": "51b6147a-b513-4a68-89f7-223b777bab44",
+      "name": "Summarise Run",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        64
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// One Slack line for the whole run.\nconst rows = $input.all().map(i => i.json);\nconst done = rows.filter(r => r.Status === 'enriched');\nconst failed = rows.filter(r => r.Status === 'unreachable');\nconst lines = done.slice(0, 10).map(r => '• ' + r.Company + ': ' + (r['What They Do'] || ''));\nreturn [{ json: {\n  enriched: done.length,\n  unreachable: failed.length,\n  message: ':mag: *Company enrichment*: ' + done.length + ' enriched, ' + failed.length + ' unreachable.\\n' + lines.join('\\n') +\n    (failed.length ? '\\nUnreachable: ' + failed.map(r => r.Company).join(', ') : ''),\n} }];\n"
+      }
+    },
+    {
+      "id": "472abd23-89a4-4d60-b986-af62f9ffd188",
+      "name": "Post Run Summary",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1568,
+        64
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Enricher Settings').first().json.slackChannel }}"
+        },
+        "messageType": "text",
+        "text": "={{ $json.message }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      },
+      "webhookId": "06f34e63-efb7-4c91-bdfc-f002c4441f86"
+    },
+    {
+      "id": "21e13180-6ca4-4b9d-9da3-d3073fded031",
+      "name": "Clean Website URL",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1344,
+        272
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c1",
+              "name": "company",
+              "value": "={{ $json.Company }}",
+              "type": "string"
+            },
+            {
+              "id": "c2",
+              "name": "sheetWebsite",
+              "value": "={{ $json.Website }}",
+              "type": "string"
+            },
+            {
+              "id": "c3",
+              "name": "website",
+              "value": "={{ /^https?:\\/\\//i.test($json.Website.trim()) ? $json.Website.trim() : 'https://' + $json.Website.trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "c4",
+              "name": "domain",
+              "value": "={{ $json.Website.trim().replace(/^https?:\\/\\//i, '').replace(/^www\\./i, '').split('/')[0].toLowerCase() }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "3b951121-9469-498d-a16f-e774a8524ad0",
+      "name": "Fetch Homepage",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1568,
+        272
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.website }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (compatible; CompanyEnricher/1.0)"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "b8648392-896a-4816-9820-09ea0ed274cf",
+      "name": "Find Key Pages",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1792,
+        176
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Read the homepage once and pick the few same-site pages that describe the company.\n// (The Code node sandbox has no URL class, so links are resolved with plain string handling.)\nconst s = $('Enricher Settings').first().json;\nconst site = $('Clean Website URL').first().json;\nconst html = String($input.first().json.data || '');\nconst origin = site.website.match(/^https?:\\/\\/[^\\/?#]+/i)[0];\nconst home = origin.replace(/\\/$/, '');\n// Most useful first: about pages describe the company, contact pages hold emails.\nconst ranked = ['about', 'company', 'who-we-are', 'our-story', 'team', 'contact', 'imprint', 'impressum', 'careers'];\nconst rank = p => { const i = ranked.findIndex(k => p.toLowerCase().includes(k)); return i < 0 ? 99 : i; };\nconst toAbsolute = h => {\n  if (/^(mailto|tel|javascript|data):/i.test(h)) return '';\n  if (/^https?:\\/\\//i.test(h)) return h;\n  if (h.startsWith('//')) return 'https:' + h;\n  if (h.startsWith('/')) return home + h;\n  return home + '/' + h;\n};\nconst pages = [];\nfor (const m of html.matchAll(/href\\s*=\\s*[\"']([^\"'#]+)[\"']/gi)) {\n  const abs = toAbsolute(m[1].trim()).split(/[?#]/)[0].replace(/\\/$/, '');\n  if (!abs) continue;\n  const host = abs.replace(/^https?:\\/\\//i, '').split('/')[0].toLowerCase().replace(/^www\\./, '');\n  const path = abs.replace(/^https?:\\/\\/[^\\/]+/i, '') || '/';\n  if (host !== site.domain || abs === home || rank(path) === 99 || pages.some(p => p.url === abs)) continue;\n  pages.push({ url: abs, rank: rank(path) });\n}\nconst picked = pages.sort((a, b) => a.rank - b.rank).slice(0, Number(s.maxExtraPages) || 3).map(p => p.url);\nreturn (picked.length ? picked : [site.website]).map(url => ({ json: { url } }));\n"
+      }
+    },
+    {
+      "id": "6eba37d0-00f6-4172-b6e4-031e74384508",
+      "name": "Fetch Key Pages",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2016,
+        176
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (compatible; CompanyEnricher/1.0)"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "e42aebca-1331-4819-8def-88bb79d3e0cd",
+      "name": "Combine Page Text",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        176
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Turn the homepage + key pages into one plain-text brief for Claude.\n// Social links and emails are taken straight from the HTML, never guessed by the AI.\nconst site = $('Clean Website URL').first().json;\nconst docs = [String($('Fetch Homepage').first().json.data || '')]\n  .concat($input.all().map(i => String(i.json.data || '')));\nconst allHtml = docs.join('\\n');\nconst toText = h => h\n  .replace(/<(script|style|noscript|svg)[\\s\\S]*?<\\/\\1>/gi, ' ')\n  .replace(/<[^>]+>/g, ' ')\n  .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&#39;|&rsquo;/g, \"'\").replace(/&quot;/g, '\"')\n  .replace(/\\s+/g, ' ').trim();\nconst text = docs.map(d => toText(d).slice(0, 4000)).filter(Boolean).join('\\n---\\n');\n\nconst links = [...allHtml.matchAll(/href\\s*=\\s*[\"']([^\"']+)[\"']/gi)].map(m => m[1]);\nconst firstMatch = re => (links.find(l => re.test(l)) || '').split('?')[0];\nconst socials = {\n  linkedin: firstMatch(/linkedin\\.com\\/(company|school)\\//i),\n  x: firstMatch(/(twitter|x)\\.com\\/(?!intent|share|home)[A-Za-z0-9_]+/i),\n  facebook: firstMatch(/facebook\\.com\\/(?!sharer|share|dialog)[^\\/]+/i),\n  instagram: firstMatch(/instagram\\.com\\/[^\\/]+/i),\n  youtube: firstMatch(/youtube\\.com\\/(@|c\\/|channel\\/|user\\/)/i),\n};\nconst emails = [...new Set((allHtml.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}/g) || [])\n  .map(e => e.toLowerCase())\n  .filter(e => !/\\.(png|jpe?g|gif|svg|webp)$/.test(e) && !/(sentry|wixpress|example\\.com)/.test(e)))].slice(0, 5);\nreturn [{ json: { company: site.company, website: site.website, pagesRead: docs.length, emailsFound: emails, socials, text } }];\n"
+      }
+    },
+    {
+      "id": "9cce6cc0-0d3e-4b31-967b-35bbf20aef42",
+      "name": "Build Company Profile",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        2464,
+        176
+      ],
+      "parameters": {
+        "promptType": "define",
+        "hasOutputParser": true,
+        "text": "=Company: {{ $json.company }}\nWebsite: {{ $json.website }}\nEmails found in the HTML: {{ $json.emailsFound.join(', ') || 'none' }}\n\nWebsite text ({{ $json.pagesRead }} pages):\n{{ $json.text }}",
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "You build short company profiles for a sales team from website text only. Use only facts stated on the site; write 'unknown' when something isn't there. Never invent customers, locations or numbers. contactEmail must be one of the emails found in the HTML (prefer hello@, info@, sales@ or contact@ over personal addresses), or empty. Set confidence to low when the text is thin or mostly cookie banners and menus."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "2b8ce7c2-fa48-48f2-8e58-93a93f27d298",
+      "name": "Claude Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        2480,
+        400
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 1500,
+          "temperature": 0
+        }
+      },
+      "credentials": {
+        "anthropicApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "id": "a752e36f-e941-4f6c-a6bc-7776c7384db4",
+      "name": "Profile Schema",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        2608,
+        400
+      ],
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\"type\": \"object\", \"required\": [\"whatTheyDo\", \"industry\", \"sellsTo\", \"location\", \"contactEmail\", \"phone\", \"confidence\"], \"properties\": {\"whatTheyDo\": {\"type\": \"string\", \"description\": \"One plain sentence, max 25 words\"}, \"industry\": {\"type\": \"string\"}, \"sellsTo\": {\"type\": \"string\", \"description\": \"Who their customers are, or unknown\"}, \"location\": {\"type\": \"string\", \"description\": \"HQ city and country, or unknown\"}, \"contactEmail\": {\"type\": \"string\", \"description\": \"Best general or sales email from emailsFound, or empty\"}, \"phone\": {\"type\": \"string\", \"description\": \"Main phone number as written on the site, or empty\"}, \"confidence\": {\"type\": \"string\", \"enum\": [\"high\", \"medium\", \"low\"]}}}"
+      }
+    },
+    {
+      "id": "de02ccc7-250f-4c77-aa51-93c0f295c09f",
+      "name": "Save Profile",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2816,
+        176
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Enricher Settings').first().json.sheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Enricher Settings').first().json.sheetName }}"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "Website"
+          ],
+          "schema": [
+            {
+              "id": "Company",
+              "displayName": "Company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Website",
+              "displayName": "Website",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "What They Do",
+              "displayName": "What They Do",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Industry",
+              "displayName": "Industry",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Sells To",
+              "displayName": "Sells To",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Location",
+              "displayName": "Location",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Contact Email",
+              "displayName": "Contact Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "LinkedIn",
+              "displayName": "LinkedIn",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "X",
+              "displayName": "X",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Facebook",
+              "displayName": "Facebook",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Instagram",
+              "displayName": "Instagram",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "YouTube",
+              "displayName": "YouTube",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Pages Read",
+              "displayName": "Pages Read",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Enriched At",
+              "displayName": "Enriched At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "value": {
+            "Website": "={{ $('Clean Website URL').first().json.sheetWebsite }}",
+            "Status": "enriched",
+            "What They Do": "={{ $json.output.whatTheyDo }}",
+            "Industry": "={{ $json.output.industry }}",
+            "Sells To": "={{ $json.output.sellsTo }}",
+            "Location": "={{ $json.output.location }}",
+            "Contact Email": "={{ $json.output.contactEmail }}",
+            "Phone": "={{ $json.output.phone }}",
+            "LinkedIn": "={{ $('Combine Page Text').first().json.socials.linkedin }}",
+            "X": "={{ $('Combine Page Text').first().json.socials.x }}",
+            "Facebook": "={{ $('Combine Page Text').first().json.socials.facebook }}",
+            "Instagram": "={{ $('Combine Page Text').first().json.socials.instagram }}",
+            "YouTube": "={{ $('Combine Page Text').first().json.socials.youtube }}",
+            "Pages Read": "={{ $('Combine Page Text').first().json.pagesRead }}",
+            "Enriched At": "={{ $now.toISODate() }}"
+          }
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "610bdc35-477e-4243-a3e1-6d73a861bba4",
+      "name": "Loop Over Companies",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1120,
+        272
+      ],
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      }
+    },
+    {
+      "id": "fff865bf-51f9-43d1-882c-68002a4ff286",
+      "name": "Mark Unreachable",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1792,
+        400
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Enricher Settings').first().json.sheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Enricher Settings').first().json.sheetName }}"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "Website"
+          ],
+          "schema": [
+            {
+              "id": "Company",
+              "displayName": "Company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Website",
+              "displayName": "Website",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "What They Do",
+              "displayName": "What They Do",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Industry",
+              "displayName": "Industry",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Sells To",
+              "displayName": "Sells To",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Location",
+              "displayName": "Location",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Contact Email",
+              "displayName": "Contact Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "LinkedIn",
+              "displayName": "LinkedIn",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "X",
+              "displayName": "X",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Facebook",
+              "displayName": "Facebook",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Instagram",
+              "displayName": "Instagram",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "YouTube",
+              "displayName": "YouTube",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Pages Read",
+              "displayName": "Pages Read",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Enriched At",
+              "displayName": "Enriched At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "value": {
+            "Website": "={{ $('Clean Website URL').first().json.sheetWebsite }}",
+            "Status": "unreachable",
+            "Enriched At": "={{ $now.toISODate() }}"
+          }
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Weekdays 8am": {
+      "main": [
+        [
+          {
+            "node": "Enricher Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enricher Settings": {
+      "main": [
+        [
+          {
+            "node": "Get Companies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Companies": {
+      "main": [
+        [
+          {
+            "node": "Not Enriched Yet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Not Enriched Yet": {
+      "main": [
+        [
+          {
+            "node": "Limit Per Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit Per Run": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Companies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarise Run": {
+      "main": [
+        [
+          {
+            "node": "Post Run Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean Website URL": {
+      "main": [
+        [
+          {
+            "node": "Fetch Homepage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Homepage": {
+      "main": [
+        [
+          {
+            "node": "Find Key Pages",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Unreachable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Key Pages": {
+      "main": [
+        [
+          {
+            "node": "Fetch Key Pages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Key Pages": {
+      "main": [
+        [
+          {
+            "node": "Combine Page Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Combine Page Text": {
+      "main": [
+        [
+          {
+            "node": "Build Company Profile",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Company Profile": {
+      "main": [
+        [
+          {
+            "node": "Save Profile",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Build Company Profile",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Profile Schema": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Build Company Profile",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Profile": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Companies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Companies": {
+      "main": [
+        [
+          {
+            "node": "Summarise Run",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Clean Website URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Unreachable": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Companies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

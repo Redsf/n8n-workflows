@@ -2,7 +2,7 @@
   "name": "Airtable Rule-Driven Document Extractor",
   "nodes": [
     {
-      "id": "29a34417-3976-4ab5-b47c-0df692bf56d6",
+      "id": "37855707-1d1d-4ebe-a4ec-2a2c0e698fd9",
       "name": "Document Marked Ready",
       "type": "n8n-nodes-base.airtableTrigger",
       "typeVersion": 1,
@@ -46,12 +46,48 @@
       }
     },
     {
-      "id": "b9a596cc-db61-4d68-b327-523efda8040c",
+      "id": "0e7c7c32-4f05-4d7e-b236-186e482ebd1c",
+      "name": "Extractor Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        112
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "doneStatus",
+              "value": "Extracted",
+              "type": "string"
+            },
+            {
+              "id": "s2",
+              "name": "reviewStatus",
+              "value": "Needs Review",
+              "type": "string"
+            },
+            {
+              "id": "s3",
+              "name": "maxDocChars",
+              "value": 40000,
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "71f05e0e-be15-471f-858f-60ea4ed83c7c",
       "name": "Download Attachment",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.3,
       "position": [
-        224,
+        448,
         112
       ],
       "parameters": {
@@ -69,12 +105,12 @@
       "maxTries": 3
     },
     {
-      "id": "bfa52f26-e00b-46fb-ab03-179896e9fb30",
+      "id": "a342c411-dca0-4aa1-abb2-ff129e3874b1",
       "name": "Read Document Text",
       "type": "n8n-nodes-base.extractFromFile",
       "typeVersion": 1.2,
       "position": [
-        448,
+        672,
         112
       ],
       "parameters": {
@@ -86,12 +122,12 @@
       }
     },
     {
-      "id": "291d8a99-4b76-4823-b1a8-9836f83db85c",
+      "id": "c7bf15f1-51f2-4d21-83e0-1459edbc5b38",
       "name": "Load Field Rules",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.2,
       "position": [
-        672,
+        896,
         112
       ],
       "parameters": {
@@ -112,36 +148,36 @@
         "returnAll": true,
         "options": {}
       },
-      "executeOnce": true,
       "credentials": {
         "airtableTokenApi": {
           "id": "REPLACE_WITH_CREDENTIAL_ID",
           "name": "Airtable token"
         }
-      }
+      },
+      "executeOnce": true
     },
     {
-      "id": "da203d12-12f5-4438-a46c-d2dab56c0164",
+      "id": "8a172e18-f3ba-49cd-bfe4-54b730bba1ce",
       "name": "Build Extraction Prompt",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        896,
+        1120,
         112
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// The 'Field Rules' table decides what gets extracted, so a non-developer can add a column\n// in Airtable, write one line of instruction, and the next document fills it. No workflow edit needed.\nconst rules = $input.all().map((r) => r.json)\n  .map((r) => ({ field: String(r['Field Name'] || '').trim(), type: String(r['Type'] || 'text').toLowerCase(), how: String(r['Instruction'] || '').trim() }))\n  .filter((r) => r.field && r.how);\nif (!rules.length) throw new Error('Field Rules table has no active rows with Field Name and Instruction');\nconst docs = $('Read Document Text').all();\nconst records = $('Document Marked Ready').all();\nreturn docs.map((d, i) => ({ json: {\n  recordId: records[i]?.json.id,\n  docName: records[i]?.json.fields?.Name || 'document',\n  rules,\n  prompt: [\n    'Extract these fields from the document. Return ONLY a JSON object whose keys are exactly the field names below.',\n    'Use null when the document does not state the value. Never guess.',\n    '',\n    ...rules.map((r) => `- \"${r.field}\" (${r.type}): ${r.how}`),\n    '',\n    'DOCUMENT:',\n    String(d.json.text || '').slice(0, 40000),\n  ].join('\\n'),\n} }));\n"
+        "jsCode": "// The 'Field Rules' table decides what gets extracted, so a non-developer can add a column\n// in Airtable, write one line of instruction, and the next document fills it. No workflow edit needed.\nconst s = $('Extractor Settings').first().json;\nconst rules = $input.all().map((r) => r.json)\n  .map((r) => ({ field: String(r['Field Name'] || '').trim(), type: String(r['Type'] || 'text').toLowerCase(), how: String(r['Instruction'] || '').trim() }))\n  .filter((r) => r.field && r.how);\nif (!rules.length) throw new Error('Field Rules table has no active rows with Field Name and Instruction');\nconst docs = $('Read Document Text').all();\nconst records = $('Document Marked Ready').all();\nreturn docs.map((d, i) => ({ json: {\n  recordId: records[i]?.json.id,\n  rules,\n  prompt: [\n    'Extract these fields from the document. Return ONLY a JSON object whose keys are exactly the field names below.',\n    'Use null when the document does not state the value. Never guess.',\n    '',\n    ...rules.map((r) => `- \"${r.field}\" (${r.type}): ${r.how}`),\n    '',\n    'DOCUMENT:',\n    String(d.json.text || '').slice(0, s.maxDocChars),\n  ].join('\\n'),\n} }));\n"
       }
     },
     {
-      "id": "f4d3cb5a-5ae1-431f-907b-df54d56a8e7e",
-      "name": "Extract Fields",
+      "id": "95580e0e-cd60-43b0-adf5-9232949864fb",
+      "name": "Extract Fields with AI",
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.7,
       "position": [
-        1120,
+        1344,
         112
       ],
       "parameters": {
@@ -158,12 +194,12 @@
       }
     },
     {
-      "id": "4e95ec78-dfbb-4f7f-80f4-7e26d9328cb0",
-      "name": "Claude (Extraction)",
+      "id": "5d144ca8-a036-4d40-8d49-b433583fee53",
+      "name": "Claude Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
       "typeVersion": 1.3,
       "position": [
-        1200,
+        1424,
         336
       ],
       "parameters": {
@@ -185,27 +221,27 @@
       }
     },
     {
-      "id": "71ca138b-4dd2-4f9f-9569-17ee7736f03c",
+      "id": "a96d74cb-5197-4303-ae8b-b532b71160b3",
       "name": "Check Values",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1472,
+        1696,
         112
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Parse the model's JSON, coerce each value to the type the rule asked for,\n// and send anything unparseable or incomplete to 'Needs Review' instead of writing bad data.\nconst prompts = $('Build Extraction Prompt').all();\nreturn $input.all().map((item, i) => {\n  const { recordId, rules } = prompts[i].json;\n  let parsed = null;\n  try { parsed = JSON.parse(String(item.json.text || '').replace(/^```(json)?|```$/gm, '').trim()); } catch (e) { parsed = null; }\n  if (!parsed || typeof parsed !== 'object') {\n    return { json: { id: recordId, Status: 'Needs Review', 'Extraction Notes': 'Model did not return valid JSON' } };\n  }\n  const out = { id: recordId };\n  const blanks = [];\n  for (const r of rules) {\n    let v = parsed[r.field];\n    if (v === undefined || v === null || v === '') { blanks.push(r.field); continue; }\n    if (r.type === 'number') { v = Number(String(v).replace(/[^0-9.-]/g, '')); if (Number.isNaN(v)) { blanks.push(r.field); continue; } }\n    if (r.type === 'date') { const d = new Date(v); if (Number.isNaN(d.getTime())) { blanks.push(r.field); continue; } v = d.toISOString().slice(0, 10); }\n    if (r.type === 'checkbox') v = v === true || /^(yes|true|1)$/i.test(String(v));\n    if (Array.isArray(v)) v = v.join(', ');\n    out[r.field] = v;\n  }\n  out.Status = blanks.length ? 'Needs Review' : 'Extracted';\n  out['Extraction Notes'] = blanks.length ? 'Not found in document: ' + blanks.join(', ') : '';\n  return { json: out };\n});\n"
+        "jsCode": "// Parse the model's JSON, coerce each value to the type its rule asks for, and send anything\n// unparseable or incomplete to review instead of writing bad data.\nconst s = $('Extractor Settings').first().json;\nconst prompts = $('Build Extraction Prompt').all();\nreturn $input.all().map((item, i) => {\n  const { recordId, rules } = prompts[i].json;\n  let parsed = null;\n  try { parsed = JSON.parse(String(item.json.text || '').replace(/^```(json)?|```$/gm, '').trim()); } catch (e) { parsed = null; }\n  if (!parsed || typeof parsed !== 'object') return { json: { id: recordId, Status: s.reviewStatus, 'Extraction Notes': 'Model did not return valid JSON' } };\n  const out = { id: recordId };\n  const blanks = [];\n  for (const r of rules) {\n    let v = parsed[r.field];\n    if (v === undefined || v === null || v === '') { blanks.push(r.field); continue; }\n    if (r.type === 'number') { v = Number(String(v).replace(/[^0-9.-]/g, '')); if (Number.isNaN(v)) { blanks.push(r.field); continue; } }\n    if (r.type === 'date') { const d = new Date(v); if (Number.isNaN(d.getTime())) { blanks.push(r.field); continue; } v = d.toISOString().slice(0, 10); }\n    if (r.type === 'checkbox') v = v === true || /^(yes|true|1)$/i.test(String(v));\n    if (Array.isArray(v)) v = v.join(', ');\n    out[r.field] = v;\n  }\n  out.Status = blanks.length ? s.reviewStatus : s.doneStatus;\n  out['Extraction Notes'] = blanks.length ? 'Not found in document: ' + blanks.join(', ') : '';\n  return { json: out };\n});\n"
       }
     },
     {
-      "id": "516a117e-7d4a-415a-ac33-2a5f7bed7c76",
+      "id": "30291c56-633e-4e7b-8dbb-c8c08a617465",
       "name": "Write Back to Airtable",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.2,
       "position": [
-        1696,
+        1920,
         112
       ],
       "parameters": {
@@ -234,77 +270,29 @@
           "typecast": true
         }
       },
-      "retryOnFail": true,
-      "maxTries": 3,
       "credentials": {
         "airtableTokenApi": {
           "id": "REPLACE_WITH_CREDENTIAL_ID",
           "name": "Airtable token"
         }
-      }
-    },
-    {
-      "id": "504635e0-fa86-4622-9bfd-22003ea41737",
-      "name": "On Workflow Error",
-      "type": "n8n-nodes-base.errorTrigger",
-      "typeVersion": 1,
-      "position": [
-        0,
-        432
-      ],
-      "parameters": {}
-    },
-    {
-      "id": "b1b0d234-85b1-4d1e-9f24-6dfa62fe3291",
-      "name": "Describe Failure",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        224,
-        432
-      ],
-      "parameters": {
-        "mode": "runOnceForAllItems",
-        "language": "javaScript",
-        "jsCode": "const e = $input.first().json;\nreturn [{ json: {\n  workflow: e.workflow?.name || 'Airtable Rule-Driven Extractor',\n  failedNode: e.execution?.lastNodeExecuted || e.trigger?.error?.node?.name || 'unknown node',\n  message: String(e.execution?.error?.message || e.trigger?.error?.message || 'Unknown error').slice(0, 500),\n  executionUrl: e.execution?.url || '',\n} }];\n"
-      }
-    },
-    {
-      "id": "76e84119-02bc-4f53-bb1c-f2625a9e0be7",
-      "name": "Alert Ops on Slack",
-      "type": "n8n-nodes-base.slack",
-      "typeVersion": 2.3,
-      "position": [
-        448,
-        432
-      ],
-      "parameters": {
-        "resource": "message",
-        "operation": "post",
-        "authentication": "oAuth2",
-        "select": "channel",
-        "channelId": {
-          "__rl": true,
-          "mode": "name",
-          "value": "ops-alerts"
-        },
-        "messageType": "text",
-        "text": "=:rotating_light: *{{ $json.workflow }}* failed at *{{ $json.failedNode }}*: {{ $json.message }}\n{{ $json.executionUrl }}",
-        "otherOptions": {
-          "includeLinkToWorkflow": false
-        }
       },
-      "webhookId": "529b8e63-1b94-4181-9e73-2f45d8115b1b",
-      "credentials": {
-        "slackOAuth2Api": {
-          "id": "REPLACE_WITH_CREDENTIAL_ID",
-          "name": "Slack account"
-        }
-      }
+      "retryOnFail": true,
+      "maxTries": 3
     }
   ],
   "connections": {
     "Document Marked Ready": {
+      "main": [
+        [
+          {
+            "node": "Extractor Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extractor Settings": {
       "main": [
         [
           {
@@ -352,14 +340,14 @@
       "main": [
         [
           {
-            "node": "Extract Fields",
+            "node": "Extract Fields with AI",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Extract Fields": {
+    "Extract Fields with AI": {
       "main": [
         [
           {
@@ -370,11 +358,11 @@
         ]
       ]
     },
-    "Claude (Extraction)": {
+    "Claude Model": {
       "ai_languageModel": [
         [
           {
-            "node": "Extract Fields",
+            "node": "Extract Fields with AI",
             "type": "ai_languageModel",
             "index": 0
           }
@@ -391,33 +379,12 @@
           }
         ]
       ]
-    },
-    "On Workflow Error": {
-      "main": [
-        [
-          {
-            "node": "Describe Failure",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Describe Failure": {
-      "main": [
-        [
-          {
-            "node": "Alert Ops on Slack",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
     }
   },
   "settings": {
     "executionOrder": "v1",
-    "availableInMCP": true
+    "availableInMCP": true,
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
   },
   "pinData": {},
   "meta": {

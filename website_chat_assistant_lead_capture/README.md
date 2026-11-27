@@ -12,10 +12,9 @@ Built for small service businesses that get the same questions about prices and 
 
 ## What it does
 
-1. **Website Chat** (Chat Trigger, hosted) opens a public chat page you can link or embed.
-2. **Brand Assistant** (AI Agent, **Claude (Assistant)**, **Visitor Memory**) answers each message. Before any factual answer it calls **Read Company Guide** (Google Docs tool) and only uses what the guide says. If the guide doesn't cover it, it says so and offers a follow-up.
-3. When a visitor wants a quote, booking or call back, the agent collects name, email and need, then calls **Save Lead** (Google Sheets tool) and **Notify Sales Team** (Slack tool).
-4. **On Workflow Error** (Error Trigger) → **Describe Failure** (Code) → **Alert Ops on Slack**.
+1. **Website Chat** (Chat Trigger, hosted) opens a public chat page you can link or embed, and **Chat Settings** (Set) holds your business name, guide link, leads sheet and sales channel.
+2. **Brand Assistant** (AI Agent with **Claude Model** and **Visitor Memory**) answers each message. Before any factual answer it calls **Read Company Guide** (Google Docs) and uses only what the guide says; if the guide doesn't cover it, it says so and offers a follow-up.
+3. When a visitor wants a quote, booking or call back, the agent collects name, email and need, then calls **Save Lead** (Google Sheets) and **Notify Sales Team** (Slack).
 
 ## Sample conversation
 
@@ -27,18 +26,18 @@ From a test run with a sample cleaning-company guide:
 
 ## Setup (about 10 minutes)
 
-1. **Company guide:** write a Google Doc with services, prices, hours, locations, policies and a line on your brand voice. Paste its URL into **Read Company Guide**.
-2. **Google Sheets:** create a sheet with a `Website Leads` tab and columns `Name, Email, Need, Chat ID, Received At`. Put its ID in **Save Lead**.
-3. **Slack:** connect an account on **Notify Sales Team** and **Alert Ops on Slack**; set your channels (currently `sales-leads` and `ops-alerts`).
-4. **Claude:** connect an Anthropic account on **Claude (Assistant)**.
+1. **Chat Settings** — set your business name, the Google Doc URL of your company guide (services, prices, hours, policies, brand voice), the leads sheet ID and the Slack channel.
+2. **Google Sheets** — give the leads sheet a `Website Leads` tab with `Name, Email, Need, Chat ID, Received At`.
+3. **Anthropic** — connect an account on **Claude Model**.
+4. **Google Docs**, **Google Sheets** and **Slack** — connect accounts on **Read Company Guide**, **Save Lead** and **Notify Sales Team**.
 5. Activate, open the chat URL from **Website Chat**, and embed it on your site.
+6. **Error handling:** import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
 
 ## Design choices
 
 - **One source of truth.** Facts come from one Google Doc you can edit any time, never from the model's memory.
 - **No made-up prices or promises.** If the guide doesn't say it, the assistant won't either.
 - **Asks only what it needs.** Name, email and need: no phone, payment details or passwords.
-- **Errors in the same workflow.**
 
 ---
 
@@ -46,33 +45,25 @@ From a test run with a sample cleaning-company guide:
 ## Architecture
 
 ```mermaid
-flowchart LR
-    subgraph G0 ["Website Chat"]
-        N0(["Website Chat<br/><small>chatTrigger</small>"])
-        N1["Brand Assistant<br/><small>agent</small>"]
-        N2["Claude (Assistant)<br/><small>lmChatAnthropic</small>"]
-        N3["Visitor Memory<br/><small>memoryBufferWindow</small>"]
-        N4["Read Company Guide<br/><small>googleDocsTool</small>"]
-        N5["Save Lead<br/><small>googleSheetsTool</small>"]
-        N6["Notify Sales Team<br/><small>slackTool</small>"]
-    end
-    subgraph G1 ["Error handling"]
-        N7(["On Workflow Error<br/><small>errorTrigger</small>"])
-        N8["Describe Failure<br/><small>code</small>"]
-        N9["Alert Ops on Slack<br/><small>slack</small>"]
-    end
+flowchart TD
+    N0(["Website Chat<br/><small>chatTrigger</small>"])
+    N1["Chat Settings<br/><small>set</small>"]
+    N2["Brand Assistant<br/><small>agent</small>"]
+    N3["Claude Model<br/><small>lmChatAnthropic</small>"]
+    N4["Visitor Memory<br/><small>memoryBufferWindow</small>"]
+    N5["Read Company Guide<br/><small>googleDocsTool</small>"]
+    N6["Save Lead<br/><small>googleSheetsTool</small>"]
+    N7["Notify Sales Team<br/><small>slackTool</small>"]
     N0 --> N1
-    N7 --> N8
-    N8 --> N9
-    N2 -.languageModel.-> N1
-    N3 -.memory.-> N1
-    N4 -.tool.-> N1
-    N5 -.tool.-> N1
-    N6 -.tool.-> N1
+    N1 --> N2
+    N3 -.languageModel.-> N2
+    N4 -.memory.-> N2
+    N5 -.tool.-> N2
+    N6 -.tool.-> N2
+    N7 -.tool.-> N2
 
     class N0 trigger
-    class N7 errorPath
-    class N2,N3,N4,N5,N6 aiSubnode
+    class N3,N4,N5,N6,N7 aiSubnode
     classDef trigger stroke-width:3px
     classDef aiSubnode stroke-dasharray:5 3
     classDef errorPath stroke-width:3px,stroke-dasharray:2 2

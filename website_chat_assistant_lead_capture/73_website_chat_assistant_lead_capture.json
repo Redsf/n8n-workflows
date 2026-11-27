@@ -2,7 +2,7 @@
   "name": "Website Chat Assistant with Lead Capture",
   "nodes": [
     {
-      "id": "828d0650-3687-4a53-af01-21fb84d8b0c6",
+      "id": "c4036c52-5c12-4020-88d2-de453d33c559",
       "name": "Website Chat",
       "type": "@n8n/n8n-nodes-langchain.chatTrigger",
       "typeVersion": 1.5,
@@ -16,33 +16,82 @@
         "authentication": "none",
         "initialMessages": "Hi! I can answer questions about our services, prices and opening hours.\nWhat can I help you with?"
       },
-      "webhookId": "cd6b7bf1-5a68-439c-be57-f8d7d6c2a1d6"
+      "webhookId": "cf3dd957-6558-4d15-9432-74b76e09b2b1"
     },
     {
-      "id": "01df0f2f-3afb-4486-be38-3f12d572d348",
-      "name": "Brand Assistant",
-      "type": "@n8n/n8n-nodes-langchain.agent",
-      "typeVersion": 3.1,
+      "id": "18a21674-2ef8-44a2-b760-6512a539b233",
+      "name": "Chat Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
       "position": [
-        416,
-        0
+        224,
+        112
       ],
       "parameters": {
-        "promptType": "auto",
-        "options": {
-          "maxIterations": 6,
-          "systemMessage": "You are the website assistant for the business described in the company guide. Speak in the brand voice the guide describes; if it does not describe one, be warm, short and plain.\n\nRules:\n1. Before answering any question about services, prices, hours, locations or policies, call the tool \"Read Company Guide\" and answer ONLY from it. If the guide does not cover the question, say you are not sure and offer to have a person follow up.\n2. Never invent prices, discounts, dates or promises.\n3. When the visitor wants a quote, a booking, a call back, or asks something the guide cannot answer, ask for their name, email and a one-line description of what they need. Once you have all three, call \"Save Lead\" and then \"Notify Sales Team\", and tell the visitor someone will reply within one business day.\n4. Do not ask for the same detail twice. Do not ask for phone numbers, payment details or passwords.\n5. Replies: 1-3 short sentences, no markdown headings."
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "businessName",
+              "value": "Your Business",
+              "type": "string"
+            },
+            {
+              "id": "s2",
+              "name": "guideDocUrl",
+              "value": "https://docs.google.com/document/d/PLACEHOLDER_COMPANY_GUIDE_DOC_ID/edit",
+              "type": "string"
+            },
+            {
+              "id": "s3",
+              "name": "leadsSheetId",
+              "value": "PLACEHOLDER_LEADS_SHEET_ID",
+              "type": "string"
+            },
+            {
+              "id": "s4",
+              "name": "salesChannel",
+              "value": "sales-leads",
+              "type": "string"
+            },
+            {
+              "id": "s5",
+              "name": "replyPromise",
+              "value": "within one business day",
+              "type": "string"
+            }
+          ]
         }
       }
     },
     {
-      "id": "8cf116d4-3d20-4312-b833-26bf653bbcbb",
-      "name": "Claude (Assistant)",
+      "id": "71696309-f569-4eac-abf4-a2d8b97e89d7",
+      "name": "Brand Assistant",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        640,
+        112
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }}",
+        "options": {
+          "maxIterations": 6,
+          "systemMessage": "=You are the website assistant for {{ $('Chat Settings').first().json.businessName }}. Speak in the brand voice the company guide describes; if it does not describe one, be warm, short and plain.\n\nRules:\n1. Before answering any question about services, prices, hours, locations or policies, call \"Read Company Guide\" and answer ONLY from it. If the guide does not cover the question, say you are not sure and offer to have a person follow up.\n2. Never invent prices, discounts, dates or promises.\n3. When the visitor wants a quote, a booking or a call back, or asks something the guide cannot answer, ask for their name, email and a one-line description of what they need. Once you have all three, call \"Save Lead\" and then \"Notify Sales Team\", and tell the visitor someone will reply {{ $('Chat Settings').first().json.replyPromise }}.\n4. Do not ask for the same detail twice. Never ask for phone numbers, payment details or passwords.\n5. Replies: 1-3 short sentences, no headings."
+        }
+      }
+    },
+    {
+      "id": "3ac8ff07-c16e-4292-b855-b9e13ad71336",
+      "name": "Claude Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
       "typeVersion": 1.3,
       "position": [
-        224,
-        224
+        448,
+        336
       ],
       "parameters": {
         "model": {
@@ -63,27 +112,28 @@
       }
     },
     {
-      "id": "5cbcb19e-fbd9-477e-9144-d1d681422f56",
+      "id": "1215f73d-8f2c-4479-bf09-a14ea08b16a7",
       "name": "Visitor Memory",
       "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
       "typeVersion": 1.4,
       "position": [
-        352,
-        224
+        576,
+        336
       ],
       "parameters": {
-        "sessionIdType": "fromInput",
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Website Chat').first().json.sessionId }}",
         "contextWindowLength": 12
       }
     },
     {
-      "id": "fbd0ddd3-5f55-444d-9444-a5979fbae8ea",
+      "id": "6fe27b6b-29d9-4d39-b386-2a1bcb8cd254",
       "name": "Read Company Guide",
       "type": "n8n-nodes-base.googleDocsTool",
       "typeVersion": 2,
       "position": [
-        480,
-        224
+        704,
+        336
       ],
       "parameters": {
         "descriptionType": "manual",
@@ -91,7 +141,7 @@
         "resource": "document",
         "operation": "get",
         "authentication": "oAuth2",
-        "documentURL": "REPLACE_WITH_COMPANY_GUIDE_DOC_URL",
+        "documentURL": "={{ $('Chat Settings').first().json.guideDocUrl }}",
         "simple": true
       },
       "credentials": {
@@ -102,13 +152,13 @@
       }
     },
     {
-      "id": "5c22dff9-7356-4548-b5d3-442ca87565f4",
+      "id": "949ca19a-dea9-4047-9119-a42559d0b3f4",
       "name": "Save Lead",
       "type": "n8n-nodes-base.googleSheetsTool",
       "typeVersion": 4.7,
       "position": [
-        608,
-        224
+        832,
+        336
       ],
       "parameters": {
         "descriptionType": "manual",
@@ -119,7 +169,7 @@
         "documentId": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_SPREADSHEET_ID"
+          "value": "={{ $('Chat Settings').first().json.leadsSheetId }}"
         },
         "sheetName": {
           "__rl": true,
@@ -132,7 +182,7 @@
             "Name": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('name', \"Visitor's full name\") }}",
             "Email": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('email', \"Visitor's email address\") }}",
             "Need": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('need', 'One line describing what the visitor needs') }}",
-            "Chat ID": "={{ $json.sessionId }}",
+            "Chat ID": "={{ $('Website Chat').first().json.sessionId }}",
             "Received At": "={{ $now.toISO() }}"
           },
           "schema": [
@@ -193,13 +243,13 @@
       }
     },
     {
-      "id": "37511346-4908-46c5-9a66-f4f64279fd91",
+      "id": "a49967d0-443f-4f76-b96c-dee6941020a9",
       "name": "Notify Sales Team",
       "type": "n8n-nodes-base.slackTool",
       "typeVersion": 2.3,
       "position": [
-        736,
-        224
+        960,
+        336
       ],
       "parameters": {
         "descriptionType": "manual",
@@ -211,7 +261,7 @@
         "channelId": {
           "__rl": true,
           "mode": "name",
-          "value": "sales-leads"
+          "value": "={{ $('Chat Settings').first().json.salesChannel }}"
         },
         "messageType": "text",
         "text": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('summary', 'One Slack line: name, email and what they need') }}",
@@ -219,76 +269,28 @@
           "includeLinkToWorkflow": false
         }
       },
-      "webhookId": "d01d4e49-20e8-48b5-8394-a55d9f89c528",
       "credentials": {
         "slackOAuth2Api": {
           "id": "REPLACE_WITH_CREDENTIAL_ID",
           "name": "Slack account"
-        }
-      }
-    },
-    {
-      "id": "95d86c76-f34e-4a2b-915b-92e34c1f2578",
-      "name": "On Workflow Error",
-      "type": "n8n-nodes-base.errorTrigger",
-      "typeVersion": 1,
-      "position": [
-        0,
-        432
-      ],
-      "parameters": {}
-    },
-    {
-      "id": "cbe0ec4b-ee3e-4b52-b939-701d15aec848",
-      "name": "Describe Failure",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        224,
-        432
-      ],
-      "parameters": {
-        "mode": "runOnceForAllItems",
-        "language": "javaScript",
-        "jsCode": "// One readable line for the ops channel.\nconst e = $input.first().json;\nreturn [{ json: {\n  workflow: e.workflow?.name || 'Website Chat Assistant',\n  failedNode: e.execution?.lastNodeExecuted || e.trigger?.error?.node?.name || 'unknown node',\n  message: String(e.execution?.error?.message || e.trigger?.error?.message || 'Unknown error').slice(0, 500),\n  executionUrl: e.execution?.url || '',\n} }];\n"
-      }
-    },
-    {
-      "id": "ac83e5f6-e217-415b-82e1-8dcf77d16c94",
-      "name": "Alert Ops on Slack",
-      "type": "n8n-nodes-base.slack",
-      "typeVersion": 2.3,
-      "position": [
-        448,
-        432
-      ],
-      "parameters": {
-        "resource": "message",
-        "operation": "post",
-        "authentication": "oAuth2",
-        "select": "channel",
-        "channelId": {
-          "__rl": true,
-          "mode": "name",
-          "value": "ops-alerts"
-        },
-        "messageType": "text",
-        "text": "=:rotating_light: *{{ $json.workflow }}* failed at *{{ $json.failedNode }}*: {{ $json.message }}\n{{ $json.executionUrl }}",
-        "otherOptions": {
-          "includeLinkToWorkflow": false
         }
       },
-      "webhookId": "358735f5-34ca-4e6b-873b-e91ba6db7a01",
-      "credentials": {
-        "slackOAuth2Api": {
-          "id": "REPLACE_WITH_CREDENTIAL_ID",
-          "name": "Slack account"
-        }
-      }
+      "webhookId": "ba483f01-2d24-40af-a8bc-65807b15576b"
     }
   ],
   "connections": {
     "Website Chat": {
+      "main": [
+        [
+          {
+            "node": "Chat Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chat Settings": {
       "main": [
         [
           {
@@ -299,7 +301,7 @@
         ]
       ]
     },
-    "Claude (Assistant)": {
+    "Claude Model": {
       "ai_languageModel": [
         [
           {
@@ -353,33 +355,12 @@
           }
         ]
       ]
-    },
-    "On Workflow Error": {
-      "main": [
-        [
-          {
-            "node": "Describe Failure",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Describe Failure": {
-      "main": [
-        [
-          {
-            "node": "Alert Ops on Slack",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
     }
   },
   "settings": {
     "executionOrder": "v1",
-    "availableInMCP": true
+    "availableInMCP": true,
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
   },
   "pinData": {},
   "meta": {

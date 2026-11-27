@@ -53,13 +53,14 @@ across all 81 workflows, plus a gitleaks scan of the working tree.
 
 **Advisory (reported, doesn't block):**
 
-- No active Error Trigger — failures pass unnoticed
+- No Error Trigger and no shared error workflow — failures pass unnoticed
 - Nodes not connected to anything
 - Disabled nodes left on the canvas
 
 The advisory checks are deliberately not blocking, because they describe
-reliability posture rather than correctness. Worth knowing: **22 of 81
-workflows currently have an active Error Trigger.** The rest will fail silently
+reliability posture rather than correctness. Worth knowing: **43 of 81
+workflows have error handling**, either their own Error Trigger or the shared
+[Workflow Error Handler](workflow_error_handler). The rest will fail silently
 if you activate them as-is. The validator tells you which ones on every run.
 
 Run it locally before opening a PR:

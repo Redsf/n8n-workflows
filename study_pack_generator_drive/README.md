@@ -4,7 +4,7 @@
 ![Workflow canvas](canvas.png)
 <!-- CANVAS:END -->
 
-Drop a PDF of course material into a Google Drive folder and get back a Google Doc study pack: a summary, notes for each section, key terms, and an 8-question self-test with the answers at the end.
+Drop a PDF of course material into a Google Drive folder and get back a Google Doc study pack: a summary, notes for each section, key terms, and a self-test with the answers at the end.
 
 Built for students, tutors and training teams who want revision material from any chapter or handout in minutes.
 
@@ -12,45 +12,44 @@ Built for students, tutors and training teams who want revision material from an
 
 ## What it does
 
-1. **New File in Study Folder** (Google Drive Trigger) checks a folder every 5 minutes. **Is it a PDF?** ignores other files.
-2. **Download PDF** (Google Drive) → **Read PDF Text** (Extract from File).
-3. **Prepare Source Text** (Code) cleans the text and caps very long files. **Readable Text?** sends scanned PDFs (no selectable text) to **Tell Me It Is Scanned** (Gmail) instead of asking the AI to guess.
-4. **Write Study Pack** (Information Extractor, **Claude (Tutor)**) returns a title, summary, sections with notes, key terms and 8 multiple-choice questions with explanations, using only the material.
-5. **Format Study Doc** (Code) lays it out as plain text, with answers kept at the end.
-6. **Create Study Doc** and **Write Pack into Doc** (Google Docs), then **Email Study Pack Link** (Gmail).
-7. **On Workflow Error** → **Describe Failure** → **Alert Ops on Slack**.
+1. **New File in Study Folder** (Google Drive Trigger) checks a folder every 5 minutes, and **Study Pack Settings** (Set) holds the output folder, your email, the quiz size and a length cap.
+2. **Is it a PDF?** (If) ignores other files. **Download PDF** (Google Drive) → **Read PDF Text** (Extract from File).
+3. **Prepare Source Text** (Set) cleans and caps the text. **Readable Text?** (If) sends scanned PDFs to **Email Scanned PDF Notice** (Gmail) instead of asking the AI to guess.
+4. **Write Study Pack with AI** (Basic LLM Chain with **Claude Model** and **Study Pack Schema**) returns a title, summary, section notes, key terms and multiple-choice questions with explanations, using only the material.
+5. **Build Study Doc Text** (Code) lays it out with answers at the end, then **Create Study Doc** and **Fill Study Doc** (Google Docs) and **Email Study Pack Link** (Gmail).
 
 ## Sample output
 
 From a test run on a short photosynthesis chapter, an excerpt of the Doc:
 
 ```text
-The two stages of photosynthesis
-  • Light-dependent reactions happen in the thylakoid membranes.
-  • In these, light splits water (photolysis), releasing oxygen as a by-product.
-  ...
+The Calvin cycle
+  • It happens in the stroma.
+  • RuBisCO fixes carbon dioxide onto RuBP.
+...
 Self-test
-4. A plant in dim light is given more light and its rate rises, then levels off. What is the best explanation?
-   A) Light stopped being absorbed by chlorophyll
-   B) Another factor became limiting
-   ...
+2. Which result would you expect if the light-dependent reactions stopped working but carbon dioxide was plentiful?
+   A) The Calvin cycle would run faster
+   B) The Calvin cycle would slow because ATP and NADPH would not be supplied
+...
 Answers
-4. Another factor became limiting - Increasing light raises the rate only until another factor, such as CO2 or temperature, becomes limiting.
+2. The Calvin cycle would slow because ATP and NADPH would not be supplied - The Calvin cycle needs the ATP and NADPH made in the light-dependent reactions to make glucose.
 ```
 
 ## Setup (about 10 minutes)
 
-1. **Google Drive:** connect an account on the trigger and **Download PDF**; set the watched folder (`REPLACE_WITH_FOLDER_ID`).
-2. **Google Docs:** connect an account on both Docs nodes; set the output folder on **Create Study Doc**.
-3. **Gmail:** connect an account and put your address on both email nodes.
-4. **Claude:** connect an Anthropic account on **Claude (Tutor)**.
+1. **Study Pack Settings** — set the output folder ID, your email, the number of quiz questions (default 8) and the length cap.
+2. **Google Drive** — connect an account on the trigger and **Download PDF**, and pick the folder to watch.
+3. **Google Docs** — connect an account on **Create Study Doc** and **Fill Study Doc**.
+4. **Gmail** — connect an account on both email nodes.
+5. **Anthropic** — connect an account on **Claude Model**.
+6. **Error handling:** import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
 
 ## Design choices
 
 - **Only from the material.** No outside facts, so notes match what will be examined.
 - **Quiz first, answers last.** The doc works as a real self-test.
 - **Scans fail loudly.** You get an email saying why, not an empty or invented pack.
-- **Errors in the same workflow.**
 
 ---
 
@@ -58,45 +57,39 @@ Answers
 ## Architecture
 
 ```mermaid
-flowchart LR
-    subgraph G0 ["New File in Study Folder"]
-        N0(["New File in Study Folder<br/><small>googleDriveTrigger</small>"])
-        N1{{"Is it a PDF?<br/><small>if</small>"}}
-        N2["Download PDF<br/><small>googleDrive</small>"]
-        N3["Read PDF Text<br/><small>extractFromFile</small>"]
-        N4["Prepare Source Text<br/><small>code</small>"]
-        N5{{"Readable Text?<br/><small>if</small>"}}
-        N6["Write Study Pack<br/><small>informationExtractor</small>"]
-        N7["Claude (Tutor)<br/><small>lmChatAnthropic</small>"]
-        N8["Format Study Doc<br/><small>code</small>"]
-        N9["Create Study Doc<br/><small>googleDocs</small>"]
-        N10["Write Pack into Doc<br/><small>googleDocs</small>"]
-        N11["Email Study Pack Link<br/><small>gmail</small>"]
-        N12["Tell Me It Is Scanned<br/><small>gmail</small>"]
-    end
-    subgraph G1 ["Error handling"]
-        N13(["On Workflow Error<br/><small>errorTrigger</small>"])
-        N14["Describe Failure<br/><small>code</small>"]
-        N15["Alert Ops on Slack<br/><small>slack</small>"]
-    end
+flowchart TD
+    N0(["New File in Study Folder<br/><small>googleDriveTrigger</small>"])
+    N1["Study Pack Settings<br/><small>set</small>"]
+    N2{{"Is it a PDF?<br/><small>if</small>"}}
+    N3["Download PDF<br/><small>googleDrive</small>"]
+    N4["Read PDF Text<br/><small>extractFromFile</small>"]
+    N5["Prepare Source Text<br/><small>set</small>"]
+    N6{{"Readable Text?<br/><small>if</small>"}}
+    N7["Write Study Pack with AI<br/><small>chainLlm</small>"]
+    N8["Claude Model<br/><small>lmChatAnthropic</small>"]
+    N9["Study Pack Schema<br/><small>outputParserStructured</small>"]
+    N10["Build Study Doc Text<br/><small>code</small>"]
+    N11["Create Study Doc<br/><small>googleDocs</small>"]
+    N12["Fill Study Doc<br/><small>googleDocs</small>"]
+    N13["Email Study Pack Link<br/><small>gmail</small>"]
+    N14["Email Scanned PDF Notice<br/><small>gmail</small>"]
     N0 --> N1
     N1 --> N2
     N2 --> N3
     N3 --> N4
     N4 --> N5
-    N5 -->|true| N6
-    N5 -->|false| N12
-    N6 --> N8
-    N8 --> N9
-    N9 --> N10
+    N5 --> N6
+    N6 -->|true| N7
+    N6 -->|false| N14
+    N7 --> N10
     N10 --> N11
-    N13 --> N14
-    N14 --> N15
-    N7 -.languageModel.-> N6
+    N11 --> N12
+    N12 --> N13
+    N8 -.languageModel.-> N7
+    N9 -.outputParser.-> N7
 
     class N0 trigger
-    class N13 errorPath
-    class N7 aiSubnode
+    class N8,N9 aiSubnode
     classDef trigger stroke-width:3px
     classDef aiSubnode stroke-dasharray:5 3
     classDef errorPath stroke-width:3px,stroke-dasharray:2 2

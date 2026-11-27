@@ -4,7 +4,7 @@
 ![Workflow canvas](canvas.png)
 <!-- CANVAS:END -->
 
-A complete small newsletter service in one workflow: a sign-up form, a one-click unsubscribe link, and a 7am job that reads each topic's RSS feed, has Claude write one short digest per topic, and emails it to every reader who is due.
+A complete small newsletter service in one flow: a sign-up form, a one-click unsubscribe link, and a 7am job that reads each topic's RSS feed, has Claude write one short digest per topic, and emails it to every reader who is due.
 
 Built for creators, agencies and communities who want a curated topic digest without paying for a newsletter platform.
 
@@ -12,47 +12,38 @@ Built for creators, agencies and communities who want a curated topic digest wit
 
 ## What it does
 
-**Sign-up**
-1. **Subscribe Form** (n8n Form): email, topic, daily or weekly.
-2. **Clean Sign-up** (Code) normalises the email and creates a random unsubscribe token.
-3. **Save Subscriber** (Google Sheets, append or update by email) → **Send Welcome Email** (Gmail).
-
-**Unsubscribe**
-4. **Unsubscribe Link** (Webhook, GET) → **Mark Unsubscribed** (Google Sheets, matched by token) → **Show Goodbye Page**.
-
-**Daily send**
-5. **Every Morning 7am** (Schedule) → **Load Topic Feeds** and **Load Subscribers** (Google Sheets, once each).
-6. **Group Due Readers by Topic** (Code): active readers only; weekly readers only on Mondays (with a 7-day look-back).
-7. **One Topic at a Time** (Loop) → **Read Topic Feed** (RSS) → **Pick Fresh Articles** (Code, up to 8 recent items) → **Any News?**
-8. **Write Digest** (Basic LLM Chain, **Claude (Editor)**) writes the HTML digest once per topic → **One Email per Reader** (Code, adds each reader's own unsubscribe link) → **Send Digest** (Gmail).
-9. **On Workflow Error** → **Describe Failure** → **Alert Ops on Slack**.
+1. Three entry points feed one flow: **Subscribe Form** (n8n Form), **Unsubscribe Link** (Webhook) and **Every Morning 7am** (Schedule). **Digest Settings** (Set) holds the sheet ID, unsubscribe URL and article cap, and notes which entry started the run.
+2. **Route by Entry** (Switch) sends each run to its branch:
+   - *Sign-up:* **Clean Sign-up** (Code) normalises the email and creates a random unsubscribe token → **Save Subscriber** (Google Sheets, update by email) → **Send Welcome Email** (Gmail).
+   - *Unsubscribe:* **Mark Unsubscribed** (Google Sheets, matched by token) → **Show Goodbye Page**.
+   - *Daily send:* **Load Topic Feeds** and **Load Subscribers** (Google Sheets) → **Group Due Readers by Topic** (Code; weekly readers only on Mondays) → **One Topic at a Time** (Loop) → **Read Topic Feed** (RSS) → **Pick Fresh Articles** (Code) → **Any News?** (If) → **Write Digest with AI** (Basic LLM Chain with **Claude Model**) → **One Email per Reader** (Code) → **Send Digest** (Gmail).
 
 ## Sample digest
 
-From a test run against a live AI news feed (two active readers, one unsubscribed reader skipped):
+From a test run against a live AI news feed (one active reader; an unsubscribed reader was skipped):
 
 ```html
 <h3>AI Digest</h3>
-<p>Here are five AI stories getting attention on Hacker News today.</p>
+<p>Here are four AI stories getting attention on Hacker News today.</p>
 <ul>
-  <li><a href="https://janlukas.blog/posts/ai-self-hosting">AI made self-hosting fun again</a>: This was the most discussed piece here, ...</li>
+  <li><a href="https://janlukas.blog/posts/ai-self-hosting">AI made self-hosting fun again</a>: It's the most-discussed item here, ...</li>
   ...
 </ul>
 ```
 
 ## Setup (about 15 minutes)
 
-1. **Google Sheets:** one spreadsheet with tabs `Subscribers` (`Email, Topic, Frequency, Status, Token, Subscribed At`) and `Topics` (`Topic, Feed URL`). Put its ID on all Sheets nodes.
-2. **Topics:** keep the form's dropdown options and the `Topics` tab in sync.
-3. **Links:** replace `YOUR-N8N` with your n8n address in **Send Welcome Email** and **One Email per Reader**.
-4. **Gmail**, **Claude** and **Slack:** connect accounts. For larger lists, swap Gmail for your SMTP or email provider.
+1. **Digest Settings** — set the sheet ID, your unsubscribe URL (`https://YOUR-N8N/webhook/digest-unsubscribe`) and the article cap.
+2. **Google Sheets** — tabs `Subscribers` (`Email, Topic, Frequency, Status, Token, Subscribed At`) and `Topics` (`Topic, Feed URL`). Keep the form's topic list and the `Topics` tab in sync.
+3. **Gmail** — connect an account on **Send Welcome Email** and **Send Digest**. For larger lists, swap in your email provider.
+4. **Anthropic** — connect an account on **Claude Model**.
+5. **Error handling:** import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
 
 ## Design choices
 
 - **One AI call per topic, not per reader.** Cost stays flat as the list grows.
 - **Unguessable unsubscribe links.** Tokens, not email addresses, in every link.
 - **Quiet days are skipped.** No news, no email.
-- **Errors in the same workflow.**
 
 ---
 
@@ -60,61 +51,53 @@ From a test run against a live AI news feed (two active readers, one unsubscribe
 ## Architecture
 
 ```mermaid
-flowchart LR
-    subgraph G0 ["Subscribe Form"]
-        N0(["Subscribe Form<br/><small>formTrigger</small>"])
-        N1["Clean Sign-up<br/><small>code</small>"]
-        N2["Save Subscriber<br/><small>googleSheets</small>"]
-        N3["Send Welcome Email<br/><small>gmail</small>"]
-    end
-    subgraph G1 ["Unsubscribe Link / Show Goodbye Page"]
-        N4(["Unsubscribe Link<br/><small>webhook</small>"])
-        N5["Mark Unsubscribed<br/><small>googleSheets</small>"]
-        N6(["Show Goodbye Page<br/><small>respondToWebhook</small>"])
-    end
-    subgraph G2 ["Every Morning 7am"]
-        N7(["Every Morning 7am<br/><small>scheduleTrigger</small>"])
-        N8["Load Topic Feeds<br/><small>googleSheets</small>"]
-        N9["Load Subscribers<br/><small>googleSheets</small>"]
-        N10["Group Due Readers by Topic<br/><small>code</small>"]
-        N11["Read Topic Feed<br/><small>rssFeedRead</small>"]
-        N12["Pick Fresh Articles<br/><small>code</small>"]
-        N13{{"Any News?<br/><small>if</small>"}}
-        N14["Write Digest<br/><small>chainLlm</small>"]
-        N15["Claude (Editor)<br/><small>lmChatAnthropic</small>"]
-        N16["One Email per Reader<br/><small>code</small>"]
-        N17["Send Digest<br/><small>gmail</small>"]
-        N18["One Topic at a Time<br/><small>splitInBatches</small>"]
-    end
-    subgraph G3 ["Error handling"]
-        N19(["On Workflow Error<br/><small>errorTrigger</small>"])
-        N20["Describe Failure<br/><small>code</small>"]
-        N21["Alert Ops on Slack<br/><small>slack</small>"]
-    end
+flowchart TD
+    N0(["Subscribe Form<br/><small>formTrigger</small>"])
+    N1["Digest Settings<br/><small>set</small>"]
+    N2(["Unsubscribe Link<br/><small>webhook</small>"])
+    N3(["Every Morning 7am<br/><small>scheduleTrigger</small>"])
+    N4{{"Route by Entry<br/><small>switch</small>"}}
+    N5["Clean Sign-up<br/><small>code</small>"]
+    N6["Save Subscriber<br/><small>googleSheets</small>"]
+    N7["Send Welcome Email<br/><small>gmail</small>"]
+    N8["Mark Unsubscribed<br/><small>googleSheets</small>"]
+    N9(["Show Goodbye Page<br/><small>respondToWebhook</small>"])
+    N10["Load Topic Feeds<br/><small>googleSheets</small>"]
+    N11["Load Subscribers<br/><small>googleSheets</small>"]
+    N12["Group Due Readers by Topic<br/><small>code</small>"]
+    N13["Read Topic Feed<br/><small>rssFeedRead</small>"]
+    N14["Pick Fresh Articles<br/><small>code</small>"]
+    N15{{"Any News?<br/><small>if</small>"}}
+    N16["Write Digest with AI<br/><small>chainLlm</small>"]
+    N17["Claude Model<br/><small>lmChatAnthropic</small>"]
+    N18["One Email per Reader<br/><small>code</small>"]
+    N19["Send Digest<br/><small>gmail</small>"]
+    N20["One Topic at a Time<br/><small>splitInBatches</small>"]
     N0 --> N1
-    N1 --> N2
-    N2 --> N3
-    N4 --> N5
+    N1 --> N4
+    N2 --> N1
+    N3 --> N1
+    N4 -->|Sign-up| N5
+    N4 -->|Unsubscribe| N8
+    N4 -->|Daily send| N10
     N5 --> N6
-    N7 --> N8
+    N6 --> N7
     N8 --> N9
-    N9 --> N10
-    N10 --> N18
+    N10 --> N11
     N11 --> N12
-    N12 --> N13
-    N13 -->|true| N14
-    N13 -->|false| N18
-    N14 --> N16
-    N16 --> N17
-    N17 --> N18
-    N18 -->|loop| N11
+    N12 --> N20
+    N13 --> N14
+    N14 --> N15
+    N15 -->|true| N16
+    N15 -->|false| N20
+    N16 --> N18
+    N18 --> N19
     N19 --> N20
-    N20 --> N21
-    N15 -.languageModel.-> N14
+    N20 -->|loop| N13
+    N17 -.languageModel.-> N16
 
-    class N0,N4,N6,N7 trigger
-    class N19 errorPath
-    class N15 aiSubnode
+    class N0,N2,N3,N9 trigger
+    class N17 aiSubnode
     classDef trigger stroke-width:3px
     classDef aiSubnode stroke-dasharray:5 3
     classDef errorPath stroke-width:3px,stroke-dasharray:2 2

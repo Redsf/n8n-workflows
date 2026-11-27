@@ -1,0 +1,553 @@
+{
+  "name": "RFP Response Drafter",
+  "nodes": [
+    {
+      "id": "f6d98d15-79df-4f2d-bffa-cb16e2b67151",
+      "name": "RFP Upload Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.7,
+      "position": [
+        0,
+        112
+      ],
+      "parameters": {
+        "formTitle": "New RFP",
+        "formDescription": "Upload the RFP or supplier questionnaire as a PDF. A first-draft response appears in Google Docs.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "RFP (PDF)",
+              "fieldName": "data",
+              "fieldType": "file",
+              "multipleFiles": false,
+              "acceptFileTypes": ".pdf",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Client name",
+              "fieldName": "client",
+              "fieldType": "text",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Submission deadline",
+              "fieldName": "deadline",
+              "fieldType": "date",
+              "requiredField": false
+            }
+          ]
+        },
+        "responseMode": "onReceived",
+        "options": {
+          "appendAttribution": false,
+          "path": "rfp-upload",
+          "respondWithOptions": {
+            "values": {
+              "respondWith": "text",
+              "formSubmittedText": "Got it. The draft response will be posted in Slack in a few minutes."
+            }
+          }
+        }
+      },
+      "webhookId": "e08f7629-3f24-4884-9765-4e1d8c40e314"
+    },
+    {
+      "id": "17bc8c9b-5f35-4d38-9f4d-a44f8a9197ac",
+      "name": "RFP Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        112
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "companyName",
+              "value": "Your Company",
+              "type": "string"
+            },
+            {
+              "id": "s2",
+              "name": "capabilityDocUrl",
+              "value": "https://docs.google.com/document/d/PLACEHOLDER_CAPABILITY_LIBRARY_DOC_ID/edit",
+              "type": "string"
+            },
+            {
+              "id": "s3",
+              "name": "outputFolderId",
+              "value": "PLACEHOLDER_RFP_FOLDER_ID",
+              "type": "string"
+            },
+            {
+              "id": "s4",
+              "name": "bidChannel",
+              "value": "bids",
+              "type": "string"
+            },
+            {
+              "id": "s5",
+              "name": "maxQuestions",
+              "value": 60,
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "4c3a7be2-e7ed-4890-a337-2f1c6afa1bfb",
+      "name": "Read RFP Text",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        112
+      ],
+      "parameters": {
+        "operation": "pdf",
+        "options": {
+          "joinPages": true,
+          "maxPages": 80
+        }
+      }
+    },
+    {
+      "id": "37506db5-38b9-40a4-8c7f-f3b9d8317a74",
+      "name": "Load Capability Library",
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        672,
+        112
+      ],
+      "parameters": {
+        "resource": "document",
+        "operation": "get",
+        "authentication": "oAuth2",
+        "documentURL": "={{ $('RFP Settings').first().json.capabilityDocUrl }}",
+        "simple": true
+      },
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Docs account"
+        }
+      }
+    },
+    {
+      "id": "61cef03d-5e3e-4f29-b3c8-8a9685ab8b08",
+      "name": "List Questions with AI",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        896,
+        112
+      ],
+      "parameters": {
+        "promptType": "define",
+        "hasOutputParser": true,
+        "text": "={{ String($('Read RFP Text').first().json.text).slice(0, 80000) }}",
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "=Extract every question or requirement the supplier must respond to from this RFP, in document order, at most {{ $('RFP Settings').first().json.maxQuestions }}. Keep the RFP's own numbering when it has one. Copy the wording faithfully. Skip instructions to bidders that need no answer (fonts, deadlines, page limits)."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "b06ef27b-ce39-4d78-9f1a-7ca3791750ff",
+      "name": "Claude Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        912,
+        336
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 6000,
+          "temperature": 0
+        }
+      },
+      "credentials": {
+        "anthropicApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "id": "78271797-7802-4ab7-913e-78b7579feb74",
+      "name": "Question List Schema",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1040,
+        336
+      ],
+      "parameters": {
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{ \"questions\": [{ \"number\": \"3.2\", \"section\": \"Security\", \"question\": \"Describe how customer data is encrypted at rest and in transit.\" }] }"
+      }
+    },
+    {
+      "id": "8b49a51e-056f-4cab-a080-feb86895b2d4",
+      "name": "One Item per Question",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        1248,
+        112
+      ],
+      "parameters": {
+        "fieldToSplitOut": "output.questions",
+        "options": {}
+      }
+    },
+    {
+      "id": "a0bd0b52-596c-4a57-bac7-b90e28a8379b",
+      "name": "Answer Question with AI",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        1472,
+        112
+      ],
+      "parameters": {
+        "promptType": "define",
+        "hasOutputParser": true,
+        "text": "=RFP question {{ $json.number }} ({{ $json.section }}): {{ $json.question }}",
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "=You draft RFP answers for {{ $('RFP Settings').first().json.companyName }}. Use ONLY this capability library:\n---\n{{ String($('Load Capability Library').first().json.content).slice(0, 40000) }}\n---\nWrite in confident, plain business English, 60-150 words, first person plural. Never invent certifications, numbers, clients or features. If the library does not fully cover the question, write the best honest partial answer and say what is missing in gap, in at most two short sentences; leave gap empty when nothing is missing. confidence: high, medium or low."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "dcef5812-ee30-4239-9cad-c98e82cceee5",
+      "name": "Claude Answer Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        1488,
+        336
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 1500,
+          "temperature": 0.2
+        }
+      },
+      "credentials": {
+        "anthropicApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "id": "878785b7-c998-4a3d-8ffa-e3c09fad092a",
+      "name": "Answer Schema",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1616,
+        336
+      ],
+      "parameters": {
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{ \"answer\": \"All customer data is encrypted at rest with AES-256 and in transit with TLS 1.2+...\", \"confidence\": \"high\", \"gap\": \"\" }"
+      }
+    },
+    {
+      "id": "9248e8ca-a52f-4ff6-8f8b-20e18e1bbea8",
+      "name": "Build Response Draft",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1824,
+        112
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Pair each answer with its question (same order as the split), list gaps first so the bid team\n// sees what needs a human before they read the rest.\nconst form = $('RFP Settings').first().json;\nconst questions = $('One Item per Question').all().map((i) => i.json);\nconst answers = $input.all().map((i) => i.json.output || {});\nconst rows = questions.map((q, i) => ({ ...q, ...answers[i] }));\nconst gaps = rows.filter((r) => r.gap || r.confidence === 'low');\nconst lines = [\n  `${form.companyName}: response to ${form.client} RFP`,\n  form.deadline ? `Submission deadline: ${form.deadline}` : '',\n  `First draft written ${new Date().toISOString().slice(0, 10)}. ${rows.length} questions, ${gaps.length} need attention.`,\n  '',\n  'NEEDS ATTENTION',\n  ...(gaps.length ? gaps.map((g) => `• ${g.number || ''} ${g.question}\\n  Gap: ${g.gap || 'low confidence'}`) : ['• None']),\n  '',\n  'RESPONSES',\n];\nlet section = '';\nfor (const r of rows) {\n  if (r.section && r.section !== section) { section = r.section; lines.push('', section.toUpperCase()); }\n  lines.push('', `${r.number || ''} ${r.question}`.trim(), r.answer || '[No answer drafted]', `(confidence: ${r.confidence || 'n/a'})`);\n}\nreturn [{ json: { title: `RFP response - ${form.client} - draft`, body: lines.filter((l) => l !== undefined).join('\\n'), total: rows.length, gapCount: gaps.length } }];\n"
+      }
+    },
+    {
+      "id": "8429d76e-3c02-430c-9548-01ac2edb6e86",
+      "name": "Create Response Doc",
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        2048,
+        112
+      ],
+      "parameters": {
+        "resource": "document",
+        "operation": "create",
+        "authentication": "oAuth2",
+        "title": "={{ $json.title }}",
+        "folderId": "={{ $('RFP Settings').first().json.outputFolderId }}"
+      },
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Docs account"
+        }
+      }
+    },
+    {
+      "id": "c8014a4f-01dc-45da-b644-4449d3e110a7",
+      "name": "Fill Response Doc",
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        2272,
+        112
+      ],
+      "parameters": {
+        "resource": "document",
+        "operation": "update",
+        "authentication": "oAuth2",
+        "documentURL": "={{ $json.id }}",
+        "actionsUi": {
+          "actionFields": [
+            {
+              "object": "text",
+              "action": "insert",
+              "locationChoice": "endOfSegmentLocation",
+              "text": "={{ $('Build Response Draft').first().json.body }}"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Docs account"
+        }
+      }
+    },
+    {
+      "id": "9d5f28a2-06da-4ff0-9577-36e00689dfa5",
+      "name": "Tell Bid Team",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        2496,
+        112
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "bids"
+        },
+        "messageType": "text",
+        "text": "=:page_with_curl: First-draft response for *{{ $('RFP Settings').first().json.client }}* is ready: {{ $('Build Response Draft').first().json.total }} questions answered, *{{ $('Build Response Draft').first().json.gapCount }} need a person*.\nhttps://docs.google.com/document/d/{{ $('Create Response Doc').first().json.id }}/edit",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      },
+      "webhookId": "fcc8f9ff-773e-40ad-973d-99b4a9030a80"
+    }
+  ],
+  "connections": {
+    "RFP Upload Form": {
+      "main": [
+        [
+          {
+            "node": "RFP Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RFP Settings": {
+      "main": [
+        [
+          {
+            "node": "Read RFP Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read RFP Text": {
+      "main": [
+        [
+          {
+            "node": "Load Capability Library",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Capability Library": {
+      "main": [
+        [
+          {
+            "node": "List Questions with AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List Questions with AI": {
+      "main": [
+        [
+          {
+            "node": "One Item per Question",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "List Questions with AI",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Question List Schema": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "List Questions with AI",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One Item per Question": {
+      "main": [
+        [
+          {
+            "node": "Answer Question with AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Answer Question with AI": {
+      "main": [
+        [
+          {
+            "node": "Build Response Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude Answer Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Answer Question with AI",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Answer Schema": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Answer Question with AI",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Response Draft": {
+      "main": [
+        [
+          {
+            "node": "Create Response Doc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Response Doc": {
+      "main": [
+        [
+          {
+            "node": "Fill Response Doc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fill Response Doc": {
+      "main": [
+        [
+          {
+            "node": "Tell Bid Team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

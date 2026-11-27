@@ -23,8 +23,6 @@ These solve real operational problems: recovering abandoned carts, qualifying an
 | [Cold Email Outreach Automation](cold_email_outreach_automation) | B2B SaaS | **−87%** manual work · **10–12 meetings/mo** booked |
 | [AI Applicant Screening (CV pipeline)](cv_processing_workflow) | HR / recruiting | **200+ CVs/opening** · **−80%** screening time |
 | [Automated Client Ad Reporting](automated_client_ad_reporting) | Agency ops | **12 hrs/mo saved per client** · 100% reports on time |
-| [Instagram Trend Content Generator](instagram_trend_content_generator) | Social / marketing | **3x** posting cadence with the same one-person team |
-| [Zoom AI Meeting Assistant](zoom_meeting_assistant_clickup) | Client services | **100%** of meetings get follow-up tasks logged same-day |
 
 ## Architecture diagrams
 
@@ -58,7 +56,7 @@ across all 81 workflows, plus a gitleaks scan of the working tree.
 - Disabled nodes left on the canvas
 
 The advisory checks are deliberately not blocking, because they describe
-reliability posture rather than correctness. Worth knowing: **43 of 81
+reliability posture rather than correctness. Worth knowing: **50 of 81
 workflows have error handling**, either their own Error Trigger or the shared
 [Workflow Error Handler](workflow_error_handler). The rest will fail silently
 if you activate them as-is. The validator tells you which ones on every run.
@@ -86,7 +84,7 @@ Add `--strict` to treat the advisory warnings as failures.
 | 07 | [Customer Service Agent with RAG](customer_service_agent_rag) | Reads incoming support emails and drafts grounded replies from a Supabase vector store. |
 | 08 | [RAG Model with Supabase & Postgres](rag_model_supabase_postgres) | Adds Telegram as a second interface and Postgres-backed chat memory on top of a Supabase RAG pipeline. |
 | 09 | [Chat With Files in Supabase Storage](supabase_storage_file_chat_agent) | Agent that answers questions against files held in Supabase Storage without a separate ingestion step. |
-| 10 | [Zoom AI Meeting Assistant](zoom_meeting_assistant_clickup) | Turns a Zoom recording into a mailed summary, ClickUp tasks, and a scheduled follow-up call. |
+| 10 | [Zoom Meeting Follow-up to ClickUp](zoom_meeting_followup_clickup) | Turns a finished Zoom transcript into minutes, decisions and ClickUp tasks for every action someone took on, with a Slack recap. |
 | 11 | [Website Chat Assistant with Lead Capture](website_chat_assistant_lead_capture) | Brand-voice website chat that answers only from your company-guide Google Doc and turns quote or booking requests into leads in Sheets and Slack. |
 | 12 | [Chat With PDFs (Cited Sources)](pdf_chat_with_citations) | Pinecone-backed PDF Q&A agent that quotes the exact source passage behind every answer. |
 | 13 | [Stock Earnings Report RAG Analysis](stock_earnings_rag_analysis) | Ingests earnings-call PDFs and answers analyst questions with a Gemini + Pinecone retrieval agent. |
@@ -99,12 +97,12 @@ Add `--strict` to treat the advisory warnings as failures.
 | 15 | [Cold Email Outreach Automation](cold_email_outreach_automation) | Batches prospects from a sheet, personalizes outreach with an LLM, and sends with rate limiting. |
 | 16 | [Gmail AI Auto-Reply Agent](gmail_ai_auto_reply_agent) | Watches a Gmail inbox and drafts context-aware replies automatically. |
 | 17 | [Gmail Customer Support Agent](gmail_customer_support_agent) | Triages and answers customer support emails with an LLM agent and conversation memory. |
-| 18 | [Modular AI Email Routing Classifier](modular_email_routing_classifier) | Configurable text-classifier front end that routes incoming e-commerce emails to the right handling branch. |
+| 18 | [Email Department Router](email_department_router) | Sorts a shared inbox: forwards each email to the right team with a summary, archives spam, and flags urgent ones on Slack. |
 | 19 | [WhatsApp AI Auto-Responder](whatsapp_ai_auto_responder) | Answers incoming WhatsApp messages automatically with an LLM agent, no manual reply needed. |
 | 20 | [AI Sales Meeting Prep via WhatsApp (Apify)](whatsapp_sales_meeting_prep_apify) | Scrapes a prospect's public profile with Apify, briefs an LLM, and delivers a meeting-prep summary over WhatsApp. |
 | 21 | [Customer Support Issue Classifier & Resolution](support_issue_classifier_resolution) | Classifies incoming support issues by type/severity with an AI text classifier and routes them to resolution. |
 | 22 | [Inbox Triage with Slack Approval](inbox_triage_slack_approval) | Claude summarises each real email and drafts a reply; nothing is sent until you approve it in Slack. Newsletters are filtered out first. |
-| 23 | [Outlook AI Email Assistant (Monday + Airtable)](outlook_ai_assistant_monday_airtable) | Drafts Outlook replies with contact context pulled live from Monday.com and Airtable. |
+| 23 | [Outlook Action Items to monday.com](outlook_action_items_monday) | Finds the tasks you personally need to do in new Outlook email and creates monday.com items with due dates. |
 | 24 | [Complete Business WhatsApp RAG Chatbot](whatsapp_business_rag_chatbot) | Full retrieval-augmented WhatsApp Business chatbot answering from a Qdrant knowledge base. |
 | 25 | [AI Voice Chatbot for Restaurants (ElevenLabs)](voice_chatbot_elevenlabs_restaurants) | Voice-in, voice-out customer service agent for restaurants using ElevenLabs speech synthesis over an n8n RAG backend. |
 
@@ -141,8 +139,8 @@ Add `--strict` to treat the advisory warnings as failures.
 | 42 | [AI Newsletter Generator (RSS → Email)](ai_newsletter_generator_rss_to_email) | Aggregates RSS feeds, curates and writes a newsletter draft, and emails it out. |
 | 43 | [Comment Responder for LinkedIn](linkedin_comment_responder) | Scheduled scan of LinkedIn post comments with AI-drafted replies logged for review. |
 | 44 | [LinkedIn Post Scraper](linkedin_post_scraper) | Form-triggered LinkedIn scraping and AI analysis pipeline with results written to Google Sheets. |
-| 45 | [Instagram Trend Content Generator](instagram_trend_content_generator) | Finds trending topics and generates on-brand Instagram post copy and images with AI image generation. |
-| 46 | [FAQ Enrichment at Scale](faq_enrichment_at_scale) | Scans website pages and auto-generates FAQ sections at scale using AI, batched for SEO content coverage. |
+| 45 | [Instagram Content Planner](instagram_content_planner) | Every Monday, reads your niche's trend feeds and has Claude plan the week's Instagram posts as drafts in a content calendar for the team to approve. |
+| 46 | [FAQ Answer Writer](faq_answer_writer) | Answers unanswered FAQ rows from your knowledge doc only, quotes its source, and marks weak answers for review. |
 | 47 | [Topic Digest Subscriptions](topic_digest_subscriptions) | Sign-up form, token unsubscribe and a 7am RSS digest written by Claude once per topic and emailed to each reader. |
 | 48 | [AI-Powered Social Media Amplifier](social_media_amplifier) | Pulls trending Hacker News/GitHub items and drafts ready-to-post Twitter/LinkedIn amplification content. |
 
@@ -156,10 +154,10 @@ Add `--strict` to treat the advisory warnings as failures.
 | 52 | [Job Application CV Processing Workflow](cv_processing_workflow) | Parses submitted CVs with an LLM, scores candidates, and logs structured results. |
 | 53 | [Study Pack Generator (Google Drive)](study_pack_generator_drive) | Drop a PDF in Drive and get a Google Doc with section notes, key terms and an 8-question self-test. |
 | 54 | [AI Screening Interview (Chat)](ai_screening_interview_chat) | Chat interview that asks each role's questions from a Google Sheet one at a time and saves neutral scores and a summary. |
-| 55 | [RFP Process Automation (OpenAI Assistants)](rfp_automation_openai_assistants) | Automates RFP intake and first-draft response generation using an OpenAI Assistant with file search. |
+| 55 | [RFP Response Drafter](rfp_response_drafter) | Lists every question in an RFP, drafts answers from your capability library, flags gaps, and writes the first draft into Google Docs. |
 | 56 | [Invoice Extraction with Human-in-the-Loop (Cradl AI)](invoice_extraction_human_in_loop_cradl) | Extracts invoice data via Cradl AI, routes low-confidence fields to a human reviewer, and auto-trains the model from corrections. |
 | 57 | [Airtable Rule-Driven Document Extractor](airtable_rule_driven_extractor) | Extracts fields from PDFs in Airtable; what to extract lives in a Field Rules table, and missing values are flagged for review. |
-| 58 | [Resume Data Extraction & PDF Generation (Gotenberg)](resume_data_extraction_pdf_gotenberg) | Parses a submitted resume, restructures it, and renders a clean output PDF via a self-hosted Gotenberg service. |
+| 58 | [Resume Parser to Google Sheets](resume_parser_sheets) | Hosted upload form that turns PDF resumes into clean candidate rows in Google Sheets and tells the recruiter. |
 | 59 | [ERPNext Applicant Screener](erpnext_applicant_screener) | Scores each new ERPNext applicant's resume against the job opening, saves the score back, and shortlists by a plain rule. Never auto-rejects. |
 
 ### Lead Generation & Sales

@@ -14,7 +14,7 @@ from pathlib import Path
 repo = Path(__file__).resolve().parent.parent; out = repo / "assets" / "portfolio-hero.png"
 TILES = [
  ("abandoned_cart_recovery_engine", "Abandoned Cart Recovery", "14% of carts recovered · +9% revenue"),
- ("woocommerce_ai_support_agent", "WooCommerce AI Support Agent", "68% of tickets resolved without a human"),
+ ("cold_email_outreach_automation", "Cold Email Outreach", "−87% manual work · 10–12 meetings/mo"),
  ("automated_invoice_document_processing", "Automated Invoice Processing", "Month-end close: 3 days → near zero"),
  ("cv_processing_workflow", "AI Applicant Screening", "200+ CVs per opening · −80% screening time"),
  ("order_fulfillment_sync_automation", "Order & Fulfillment Sync", "1,500+ orders/mo · −95% entry errors"),

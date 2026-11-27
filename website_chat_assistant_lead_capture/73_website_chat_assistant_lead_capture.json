@@ -1,0 +1,388 @@
+{
+  "name": "Website Chat Assistant with Lead Capture",
+  "nodes": [
+    {
+      "id": "828d0650-3687-4a53-af01-21fb84d8b0c6",
+      "name": "Website Chat",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        112
+      ],
+      "parameters": {
+        "public": true,
+        "mode": "hostedChat",
+        "authentication": "none",
+        "initialMessages": "Hi! I can answer questions about our services, prices and opening hours.\nWhat can I help you with?"
+      },
+      "webhookId": "cd6b7bf1-5a68-439c-be57-f8d7d6c2a1d6"
+    },
+    {
+      "id": "01df0f2f-3afb-4486-be38-3f12d572d348",
+      "name": "Brand Assistant",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        416,
+        0
+      ],
+      "parameters": {
+        "promptType": "auto",
+        "options": {
+          "maxIterations": 6,
+          "systemMessage": "You are the website assistant for the business described in the company guide. Speak in the brand voice the guide describes; if it does not describe one, be warm, short and plain.\n\nRules:\n1. Before answering any question about services, prices, hours, locations or policies, call the tool \"Read Company Guide\" and answer ONLY from it. If the guide does not cover the question, say you are not sure and offer to have a person follow up.\n2. Never invent prices, discounts, dates or promises.\n3. When the visitor wants a quote, a booking, a call back, or asks something the guide cannot answer, ask for their name, email and a one-line description of what they need. Once you have all three, call \"Save Lead\" and then \"Notify Sales Team\", and tell the visitor someone will reply within one business day.\n4. Do not ask for the same detail twice. Do not ask for phone numbers, payment details or passwords.\n5. Replies: 1-3 short sentences, no markdown headings."
+        }
+      }
+    },
+    {
+      "id": "8cf116d4-3d20-4312-b833-26bf653bbcbb",
+      "name": "Claude (Assistant)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        224,
+        224
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 500,
+          "temperature": 0.3
+        }
+      },
+      "credentials": {
+        "anthropicApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "id": "5cbcb19e-fbd9-477e-9144-d1d681422f56",
+      "name": "Visitor Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        352,
+        224
+      ],
+      "parameters": {
+        "sessionIdType": "fromInput",
+        "contextWindowLength": 12
+      }
+    },
+    {
+      "id": "fbd0ddd3-5f55-444d-9444-a5979fbae8ea",
+      "name": "Read Company Guide",
+      "type": "n8n-nodes-base.googleDocsTool",
+      "typeVersion": 2,
+      "position": [
+        480,
+        224
+      ],
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Returns the company guide: services, prices, hours, locations, policies and brand voice. Call it before answering any factual question.",
+        "resource": "document",
+        "operation": "get",
+        "authentication": "oAuth2",
+        "documentURL": "REPLACE_WITH_COMPANY_GUIDE_DOC_URL",
+        "simple": true
+      },
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Docs account"
+        }
+      }
+    },
+    {
+      "id": "5c22dff9-7356-4548-b5d3-442ca87565f4",
+      "name": "Save Lead",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        608,
+        224
+      ],
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Saves a visitor who wants a quote, booking or call back. Only call it once you have their name, email and need.",
+        "resource": "sheet",
+        "operation": "append",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SPREADSHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Website Leads"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Name": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('name', \"Visitor's full name\") }}",
+            "Email": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('email', \"Visitor's email address\") }}",
+            "Need": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('need', 'One line describing what the visitor needs') }}",
+            "Chat ID": "={{ $json.sessionId }}",
+            "Received At": "={{ $now.toISO() }}"
+          },
+          "schema": [
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Need",
+              "displayName": "Need",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Chat ID",
+              "displayName": "Chat ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Received At",
+              "displayName": "Received At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "37511346-4908-46c5-9a66-f4f64279fd91",
+      "name": "Notify Sales Team",
+      "type": "n8n-nodes-base.slackTool",
+      "typeVersion": 2.3,
+      "position": [
+        736,
+        224
+      ],
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Posts a new website lead to the sales channel. Call it right after Save Lead.",
+        "resource": "message",
+        "operation": "post",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "sales-leads"
+        },
+        "messageType": "text",
+        "text": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('summary', 'One Slack line: name, email and what they need') }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "webhookId": "d01d4e49-20e8-48b5-8394-a55d9f89c528",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "id": "95d86c76-f34e-4a2b-915b-92e34c1f2578",
+      "name": "On Workflow Error",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        432
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "cbe0ec4b-ee3e-4b52-b939-701d15aec848",
+      "name": "Describe Failure",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        432
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// One readable line for the ops channel.\nconst e = $input.first().json;\nreturn [{ json: {\n  workflow: e.workflow?.name || 'Website Chat Assistant',\n  failedNode: e.execution?.lastNodeExecuted || e.trigger?.error?.node?.name || 'unknown node',\n  message: String(e.execution?.error?.message || e.trigger?.error?.message || 'Unknown error').slice(0, 500),\n  executionUrl: e.execution?.url || '',\n} }];\n"
+      }
+    },
+    {
+      "id": "ac83e5f6-e217-415b-82e1-8dcf77d16c94",
+      "name": "Alert Ops on Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        432
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "ops-alerts"
+        },
+        "messageType": "text",
+        "text": "=:rotating_light: *{{ $json.workflow }}* failed at *{{ $json.failedNode }}*: {{ $json.message }}\n{{ $json.executionUrl }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "webhookId": "358735f5-34ca-4e6b-873b-e91ba6db7a01",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Website Chat": {
+      "main": [
+        [
+          {
+            "node": "Brand Assistant",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude (Assistant)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Brand Assistant",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Visitor Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Brand Assistant",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Company Guide": {
+      "ai_tool": [
+        [
+          {
+            "node": "Brand Assistant",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Lead": {
+      "ai_tool": [
+        [
+          {
+            "node": "Brand Assistant",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify Sales Team": {
+      "ai_tool": [
+        [
+          {
+            "node": "Brand Assistant",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "On Workflow Error": {
+      "main": [
+        [
+          {
+            "node": "Describe Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Describe Failure": {
+      "main": [
+        [
+          {
+            "node": "Alert Ops on Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

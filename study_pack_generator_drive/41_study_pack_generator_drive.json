@@ -1,0 +1,556 @@
+{
+  "name": "Study Pack Generator",
+  "nodes": [
+    {
+      "id": "f5a074e6-81ec-40fa-afbc-a5dbc07f15f9",
+      "name": "New File in Study Folder",
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        256
+      ],
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyX",
+              "value": 5,
+              "unit": "minutes"
+            }
+          ]
+        },
+        "authentication": "oAuth2",
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_FOLDER_ID"
+        },
+        "event": "fileCreated",
+        "options": {
+          "fileType": "all"
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "id": "db4dfe8d-3088-43ec-a455-181ee02150b4",
+      "name": "Is it a PDF?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        224,
+        256
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.mimeType }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "application/pdf"
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "2d7e2bd1-f984-491d-9497-f19f82f0e48f",
+      "name": "Download PDF",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        448,
+        256
+      ],
+      "parameters": {
+        "resource": "file",
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.id }}"
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "id": "7f07e4e3-bc33-4da4-b928-fb65c033105a",
+      "name": "Read PDF Text",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        672,
+        256
+      ],
+      "parameters": {
+        "operation": "pdf",
+        "options": {
+          "joinPages": true,
+          "maxPages": 60
+        }
+      }
+    },
+    {
+      "id": "297f3e0b-4f79-4ea9-86a6-820795979d0e",
+      "name": "Prepare Source Text",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        256
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Clean the extracted text and cap it so very long books don't blow the model's context.\n// Scanned PDFs come back empty: stop early with a clear reason instead of asking the AI to invent notes.\nconst raw = String($input.first().json.text || '');\nconst text = raw.replace(/\\u0000/g, '').replace(/[ \\t]+/g, ' ').replace(/\\n{3,}/g, '\\n\\n').trim();\nconst file = $('New File in Study Folder').first().json;\nconst LIMIT = 60000;\nreturn [{ json: {\n  fileName: String(file.name || 'Untitled').replace(/\\.pdf$/i, ''),\n  fileLink: file.webViewLink || '',\n  hasText: text.length >= 400,\n  truncated: text.length > LIMIT,\n  text: text.slice(0, LIMIT),\n} }];\n"
+      }
+    },
+    {
+      "id": "2c3f5ac9-37d0-4349-9fd2-3c2645ffdca9",
+      "name": "Readable Text?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        256
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.hasText }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "2ea17542-b0fe-4dd3-89d1-0ded5fab0c2d",
+      "name": "Write Study Pack",
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
+      "position": [
+        1344,
+        0
+      ],
+      "parameters": {
+        "text": "={{ $json.text }}",
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"title\": { \"type\": \"string\" },\n    \"one_paragraph_summary\": { \"type\": \"string\" },\n    \"sections\": { \"type\": \"array\", \"items\": { \"type\": \"object\", \"properties\": { \"heading\": { \"type\": \"string\" }, \"notes\": { \"type\": \"array\", \"items\": { \"type\": \"string\" } } }, \"required\": [\"heading\", \"notes\"] } },\n    \"key_terms\": { \"type\": \"array\", \"items\": { \"type\": \"object\", \"properties\": { \"term\": { \"type\": \"string\" }, \"meaning\": { \"type\": \"string\" } }, \"required\": [\"term\", \"meaning\"] } },\n    \"quiz\": { \"type\": \"array\", \"items\": { \"type\": \"object\", \"properties\": { \"question\": { \"type\": \"string\" }, \"choices\": { \"type\": \"array\", \"items\": { \"type\": \"string\" } }, \"answer\": { \"type\": \"string\" }, \"why\": { \"type\": \"string\" } }, \"required\": [\"question\", \"choices\", \"answer\", \"why\"] } }\n  },\n  \"required\": [\"title\", \"one_paragraph_summary\", \"sections\", \"key_terms\", \"quiz\"]\n}",
+        "options": {
+          "systemPromptTemplate": "You turn course material into a study pack for a student revising for an exam. Use only facts in the text. Sections follow the order of the material, 3-6 short notes each. 8-15 key terms. 8 multiple-choice questions with 4 choices, one correct, testing understanding not trivia, each with a one-line explanation. Plain language."
+        }
+      }
+    },
+    {
+      "id": "6cf3529c-3c51-4b95-928a-c7a75fcca5db",
+      "name": "Claude (Tutor)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        1424,
+        224
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 6000,
+          "temperature": 0.2
+        }
+      },
+      "credentials": {
+        "anthropicApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "id": "4ef2b608-305b-48c8-abc6-12c8fd8cc4f9",
+      "name": "Format Study Doc",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1696,
+        112
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Lay the pack out as plain text for Google Docs. Answers go at the end so the quiz can be done honestly.\nconst p = $input.first().json.output || {};\nconst src = $('Prepare Source Text').first().json;\nconst lines = [];\nlines.push(p.title || src.fileName, '', 'Summary', p.one_paragraph_summary || '', '');\nfor (const s of p.sections || []) {\n  lines.push(s.heading);\n  for (const n of s.notes || []) lines.push('  • ' + n);\n  lines.push('');\n}\nlines.push('Key terms');\nfor (const k of p.key_terms || []) lines.push('  • ' + k.term + ': ' + k.meaning);\nlines.push('', 'Self-test');\n(p.quiz || []).forEach((q, i) => {\n  lines.push(`${i + 1}. ${q.question}`);\n  (q.choices || []).forEach((c, j) => lines.push(`   ${'ABCD'[j] || '-'}) ${c}`));\n});\nlines.push('', 'Answers');\n(p.quiz || []).forEach((q, i) => lines.push(`${i + 1}. ${q.answer} - ${q.why}`));\nif (src.truncated) lines.push('', 'Note: the source was long, so only the first part was used.');\nlines.push('', 'Source: ' + (src.fileLink || src.fileName));\nreturn [{ json: { docTitle: `Study pack - ${src.fileName}`, body: lines.join('\\n'), questionCount: (p.quiz || []).length } }];\n"
+      }
+    },
+    {
+      "id": "95416896-5821-4235-ba70-92508392d628",
+      "name": "Create Study Doc",
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        112
+      ],
+      "parameters": {
+        "resource": "document",
+        "operation": "create",
+        "authentication": "oAuth2",
+        "title": "={{ $json.docTitle }}",
+        "folderId": "REPLACE_WITH_OUTPUT_FOLDER_ID"
+      },
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Docs account"
+        }
+      }
+    },
+    {
+      "id": "e8161968-784c-4473-8f83-9a1e62de8c59",
+      "name": "Write Pack into Doc",
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        2144,
+        112
+      ],
+      "parameters": {
+        "resource": "document",
+        "operation": "update",
+        "authentication": "oAuth2",
+        "documentURL": "={{ $json.id }}",
+        "actionsUi": {
+          "actionFields": [
+            {
+              "object": "text",
+              "action": "insert",
+              "locationChoice": "endOfSegmentLocation",
+              "text": "={{ $('Format Study Doc').first().json.body }}"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Docs account"
+        }
+      }
+    },
+    {
+      "id": "831d04da-1c36-47e9-b136-1d3f164b1533",
+      "name": "Email Study Pack Link",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2368,
+        112
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "authentication": "oAuth2",
+        "sendTo": "you@example.com",
+        "subject": "=Study pack ready: {{ $('Prepare Source Text').first().json.fileName }}",
+        "emailType": "text",
+        "message": "=Your study pack is ready ({{ $('Format Study Doc').first().json.questionCount }} quiz questions):\nhttps://docs.google.com/document/d/{{ $('Create Study Doc').first().json.id }}/edit",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "webhookId": "69609c94-dd4b-44ac-b67f-ab9ae387c221",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "id": "64eda83f-bb78-419c-8eb7-877d1a7b652a",
+      "name": "Tell Me It Is Scanned",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1408,
+        400
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "authentication": "oAuth2",
+        "sendTo": "you@example.com",
+        "subject": "=Could not read: {{ $json.fileName }}",
+        "emailType": "text",
+        "message": "=\"{{ $json.fileName }}\" has no selectable text (probably a scan or photo), so no study pack was made. Export it with OCR or upload a text PDF.",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "webhookId": "fc4b3887-72c5-4e59-bea2-171c08dcc805",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "id": "df239a73-0e49-4064-a8f3-1cf12f3f0860",
+      "name": "On Workflow Error",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        624
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "7f0c7c50-fbe2-4800-b455-64b173c233eb",
+      "name": "Describe Failure",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        624
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const e = $input.first().json;\nreturn [{ json: {\n  workflow: e.workflow?.name || 'Study Pack Generator',\n  failedNode: e.execution?.lastNodeExecuted || e.trigger?.error?.node?.name || 'unknown node',\n  message: String(e.execution?.error?.message || e.trigger?.error?.message || 'Unknown error').slice(0, 500),\n  executionUrl: e.execution?.url || '',\n} }];\n"
+      }
+    },
+    {
+      "id": "aabf98eb-7342-46ac-977f-b6be879e17ad",
+      "name": "Alert Ops on Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        624
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "ops-alerts"
+        },
+        "messageType": "text",
+        "text": "=:rotating_light: *{{ $json.workflow }}* failed at *{{ $json.failedNode }}*: {{ $json.message }}\n{{ $json.executionUrl }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "webhookId": "37792ac3-c463-4c11-8414-430ede271f86",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "New File in Study Folder": {
+      "main": [
+        [
+          {
+            "node": "Is it a PDF?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is it a PDF?": {
+      "main": [
+        [
+          {
+            "node": "Download PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download PDF": {
+      "main": [
+        [
+          {
+            "node": "Read PDF Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read PDF Text": {
+      "main": [
+        [
+          {
+            "node": "Prepare Source Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Source Text": {
+      "main": [
+        [
+          {
+            "node": "Readable Text?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Readable Text?": {
+      "main": [
+        [
+          {
+            "node": "Write Study Pack",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Tell Me It Is Scanned",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Study Pack": {
+      "main": [
+        [
+          {
+            "node": "Format Study Doc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude (Tutor)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Write Study Pack",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Study Doc": {
+      "main": [
+        [
+          {
+            "node": "Create Study Doc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Study Doc": {
+      "main": [
+        [
+          {
+            "node": "Write Pack into Doc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Pack into Doc": {
+      "main": [
+        [
+          {
+            "node": "Email Study Pack Link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "On Workflow Error": {
+      "main": [
+        [
+          {
+            "node": "Describe Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Describe Failure": {
+      "main": [
+        [
+          {
+            "node": "Alert Ops on Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

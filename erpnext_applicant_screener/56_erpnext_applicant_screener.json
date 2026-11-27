@@ -1,0 +1,569 @@
+{
+  "name": "ERPNext Applicant Screener",
+  "nodes": [
+    {
+      "id": "aee00a14-39af-4ec1-afd2-13c44aa88d10",
+      "name": "New Job Applicant",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        208
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "erpnext-job-applicant",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "8de71848-9361-41ba-93fb-aedf72d63f9f"
+    },
+    {
+      "id": "eb53ca29-d246-4c05-a320-27fef897a82d",
+      "name": "Load Applicant",
+      "type": "n8n-nodes-base.erpNext",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        208
+      ],
+      "parameters": {
+        "resource": "document",
+        "operation": "get",
+        "docType": "Job Applicant",
+        "documentName": "={{ $json.body.name }}"
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "erpNextApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "ERPNext account"
+        }
+      }
+    },
+    {
+      "id": "82a5c381-4bb9-4e33-bbc3-823c7390cae7",
+      "name": "Load Job Opening",
+      "type": "n8n-nodes-base.erpNext",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        208
+      ],
+      "parameters": {
+        "resource": "document",
+        "operation": "get",
+        "docType": "Job Opening",
+        "documentName": "={{ $('Load Applicant').first().json.job_title }}"
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "erpNextApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "ERPNext account"
+        }
+      }
+    },
+    {
+      "id": "d1c06635-e3ec-458f-a77c-17ea57d8b553",
+      "name": "Resume Attached?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        208
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $('Load Applicant').first().json.resume_attachment }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "ac7d6589-4411-43e4-98f0-f1ae980d3592",
+      "name": "Download Resume",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        896,
+        112
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://YOUR-ERPNEXT-SITE{{ $('Load Applicant').first().json.resume_attachment }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "erpNextApi",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "credentials": {
+        "erpNextApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "ERPNext account"
+        }
+      }
+    },
+    {
+      "id": "1d92189d-deb2-46b0-bea0-d15fb2303582",
+      "name": "Read Resume Text",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        1120,
+        112
+      ],
+      "parameters": {
+        "operation": "pdf",
+        "options": {
+          "joinPages": true,
+          "maxPages": 6
+        }
+      }
+    },
+    {
+      "id": "ba735406-289a-4893-a2bb-927385553029",
+      "name": "Score Fit for Role",
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
+      "position": [
+        1344,
+        112
+      ],
+      "parameters": {
+        "text": "=JOB OPENING: {{ $('Load Job Opening').first().json.job_title }}\n{{ $('Load Job Opening').first().json.description }}\n\nRESUME:\n{{ $json.text.slice(0, 15000) }}",
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"fit_score\": { \"type\": \"number\", \"description\": \"0-100: how well the resume meets the opening's stated requirements\" },\n    \"requirements_met\": { \"type\": \"array\", \"items\": { \"type\": \"string\" } },\n    \"requirements_missing\": { \"type\": \"array\", \"items\": { \"type\": \"string\" } },\n    \"years_relevant_experience\": { \"type\": \"number\" },\n    \"summary\": { \"type\": \"string\", \"description\": \"Two sentences a recruiter can read in 10 seconds\" },\n    \"recommendation\": { \"type\": \"string\", \"enum\": [\"shortlist\", \"review\", \"not_a_fit\"] }\n  },\n  \"required\": [\"fit_score\", \"requirements_met\", \"requirements_missing\", \"summary\", \"recommendation\"]\n}",
+        "options": {
+          "systemPromptTemplate": "You screen resumes against one job opening. Judge only skills, experience and qualifications that the opening asks for. Ignore name, age, gender, nationality, photos, gaps explained by life events, and school prestige. If the resume does not mention a requirement, count it as missing, do not assume it. Be strict and consistent."
+        }
+      }
+    },
+    {
+      "id": "930c8912-b340-4667-8884-b9cb529a197e",
+      "name": "Claude (Screening)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        1424,
+        336
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 800,
+          "temperature": 0
+        }
+      },
+      "credentials": {
+        "anthropicApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "id": "b938aca5-7697-48f4-8660-d31637b404aa",
+      "name": "Apply Shortlist Rule",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1696,
+        112
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// The AI suggests; this rule decides. Shortlist only with a high score AND no missing must-haves.\n// Nobody is rejected automatically: weak fits go to 'review' for a person.\nconst r = $input.first().json.output || {};\nconst applicant = $('Load Applicant').first().json;\nconst score = Math.max(0, Math.min(100, Number(r.fit_score) || 0));\nconst missing = Array.isArray(r.requirements_missing) ? r.requirements_missing : [];\nconst shortlisted = score >= 75 && missing.length === 0;\nreturn [{ json: {\n  applicantId: applicant.name,\n  applicantName: applicant.applicant_name,\n  opening: applicant.job_title,\n  score,\n  shortlisted,\n  decision: shortlisted ? 'shortlist' : 'review',\n  summary: String(r.summary || '').slice(0, 600),\n  missing: missing.join('; ') || 'none',\n} }];\n"
+      }
+    },
+    {
+      "id": "890527f7-4d75-48b3-a23e-d2889df4602a",
+      "name": "Save Score to ERPNext",
+      "type": "n8n-nodes-base.erpNext",
+      "typeVersion": 1.1,
+      "position": [
+        1920,
+        112
+      ],
+      "parameters": {
+        "resource": "document",
+        "operation": "update",
+        "docType": "Job Applicant",
+        "documentName": "={{ $json.applicantId }}",
+        "properties": {
+          "customProperty": [
+            {
+              "field": "custom_ai_fit_score",
+              "value": "={{ $json.score }}"
+            },
+            {
+              "field": "custom_ai_summary",
+              "value": "={{ $json.summary }}"
+            },
+            {
+              "field": "custom_ai_missing",
+              "value": "={{ $json.missing }}"
+            },
+            {
+              "field": "status",
+              "value": "={{ $json.shortlisted ? 'Hold' : 'Open' }}"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "erpNextApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "ERPNext account"
+        }
+      }
+    },
+    {
+      "id": "7d220a5f-15d2-485a-b5a5-a73a59ba3ef0",
+      "name": "Shortlisted?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2144,
+        112
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $('Apply Shortlist Rule').first().json.shortlisted }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "b7cd406c-0766-4128-940f-36d2766c1d19",
+      "name": "Tell Recruiter",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        2368,
+        112
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "hiring"
+        },
+        "messageType": "text",
+        "text": "=:star: *{{ $('Apply Shortlist Rule').first().json.applicantName }}* shortlisted for *{{ $('Apply Shortlist Rule').first().json.opening }}* (fit {{ $('Apply Shortlist Rule').first().json.score }}/100)\n> {{ $('Apply Shortlist Rule').first().json.summary }}\nOpen in ERPNext: Job Applicant {{ $('Apply Shortlist Rule').first().json.applicantId }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "webhookId": "95bf1536-aa60-4f01-9f5f-3a38fbecc85a",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "id": "40442f8e-2b5f-4760-af52-7c4cab70bf74",
+      "name": "Flag Missing Resume",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        896,
+        304
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "hiring"
+        },
+        "messageType": "text",
+        "text": "=:page_facing_up: {{ $('Load Applicant').first().json.applicant_name }} applied for {{ $('Load Applicant').first().json.job_title }} without a resume. Not scored.",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "webhookId": "ffe6510c-d7a7-4417-ac3a-1b8fd18b4194",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "id": "aedcbad8-640a-4f71-ab30-695899693e42",
+      "name": "On Workflow Error",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        528
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "7f154012-cd3b-48b4-8547-3d0da754f587",
+      "name": "Describe Failure",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        528
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const e = $input.first().json;\nreturn [{ json: {\n  workflow: e.workflow?.name || 'ERPNext Applicant Screener',\n  failedNode: e.execution?.lastNodeExecuted || e.trigger?.error?.node?.name || 'unknown node',\n  message: String(e.execution?.error?.message || e.trigger?.error?.message || 'Unknown error').slice(0, 500),\n  executionUrl: e.execution?.url || '',\n} }];\n"
+      }
+    },
+    {
+      "id": "b1b26f86-7bb7-427d-9138-3f027661f274",
+      "name": "Alert Ops on Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        528
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "ops-alerts"
+        },
+        "messageType": "text",
+        "text": "=:rotating_light: *{{ $json.workflow }}* failed at *{{ $json.failedNode }}*: {{ $json.message }}\n{{ $json.executionUrl }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "webhookId": "f7d1370f-7fa9-40bf-9afb-23312d9c2abf",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "New Job Applicant": {
+      "main": [
+        [
+          {
+            "node": "Load Applicant",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Applicant": {
+      "main": [
+        [
+          {
+            "node": "Load Job Opening",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Job Opening": {
+      "main": [
+        [
+          {
+            "node": "Resume Attached?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resume Attached?": {
+      "main": [
+        [
+          {
+            "node": "Download Resume",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Flag Missing Resume",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Resume": {
+      "main": [
+        [
+          {
+            "node": "Read Resume Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Resume Text": {
+      "main": [
+        [
+          {
+            "node": "Score Fit for Role",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score Fit for Role": {
+      "main": [
+        [
+          {
+            "node": "Apply Shortlist Rule",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude (Screening)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Score Fit for Role",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apply Shortlist Rule": {
+      "main": [
+        [
+          {
+            "node": "Save Score to ERPNext",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Score to ERPNext": {
+      "main": [
+        [
+          {
+            "node": "Shortlisted?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Shortlisted?": {
+      "main": [
+        [
+          {
+            "node": "Tell Recruiter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "On Workflow Error": {
+      "main": [
+        [
+          {
+            "node": "Describe Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Describe Failure": {
+      "main": [
+        [
+          {
+            "node": "Alert Ops on Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

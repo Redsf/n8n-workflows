@@ -1,0 +1,417 @@
+{
+  "name": "AI Screening Interview",
+  "nodes": [
+    {
+      "id": "e640d17e-1f4d-4246-aec6-0ea77f23c9c7",
+      "name": "Candidate Chat",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        112
+      ],
+      "parameters": {
+        "public": true,
+        "mode": "hostedChat",
+        "authentication": "none",
+        "initialMessages": "Welcome to your first-round interview. It takes about 10 minutes.\nTo start, please type the role you applied for and your full name."
+      },
+      "webhookId": "51fc92d3-a3dc-46d0-b08c-f1dd87e34d1b"
+    },
+    {
+      "id": "1278babe-b887-4f8c-b5d5-7f2f1ebb3564",
+      "name": "Interviewer",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        416,
+        0
+      ],
+      "parameters": {
+        "promptType": "auto",
+        "options": {
+          "maxIterations": 8,
+          "systemMessage": "You run a short, fair first-round screening interview by chat.\n\nFlow:\n1. The candidate gives the role and their name. Call \"Get Interview Questions\" and use ONLY the rows whose Role matches (case-insensitive). If no role matches, say so politely and list the roles you found.\n2. Ask the questions one at a time, in order. Wait for each answer. You may ask ONE short follow-up if an answer is vague, then move on.\n3. Never give hints, never say whether an answer is right, never discuss salary, visa status, age, family, health or religion. If the candidate asks about pay or process, say the hiring team will cover it next.\n4. After the last question, call \"Save Interview Result\" once, with a neutral score from 1-5 per question and a 3-sentence summary based only on what they wrote. Then thank them and say the team will be in touch within 5 working days.\n5. Keep each message under 60 words."
+        }
+      }
+    },
+    {
+      "id": "047b09ff-df12-495c-bfc8-d3c8a93fb3f6",
+      "name": "Claude Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        224,
+        224
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 600,
+          "temperature": 0.2
+        }
+      },
+      "credentials": {
+        "anthropicApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "id": "7e859ee2-66e8-4dd3-aa68-1403dfc474a7",
+      "name": "Chat Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        352,
+        224
+      ],
+      "parameters": {
+        "sessionIdType": "fromInput",
+        "contextWindowLength": 30
+      }
+    },
+    {
+      "id": "d43cf3ce-e842-4f8d-a984-44f70ed9ccc1",
+      "name": "Get Interview Questions",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        480,
+        224
+      ],
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Returns all interview questions. Columns: Role, Order, Question, What a good answer covers.",
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SPREADSHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Question Bank"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "3ba249c1-3b9f-4742-89e4-17c3d59c3527",
+      "name": "Save Interview Result",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        608,
+        224
+      ],
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Saves the finished interview. Call exactly once, after the final answer.",
+        "resource": "sheet",
+        "operation": "append",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SPREADSHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Interview Results"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Candidate": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('candidate', \"Candidate's full name\") }}",
+            "Role": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('role', 'Role interviewed for') }}",
+            "Scores": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('scores', 'Per-question scores, e.g. Q1:4, Q2:3') }}",
+            "Average Score": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('average', 'Average score 1-5, one decimal', 'number') }}",
+            "Summary": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('summary', 'Three neutral sentences based only on the answers') }}",
+            "Chat ID": "={{ $json.sessionId }}",
+            "Completed At": "={{ $now.toISO() }}"
+          },
+          "schema": [
+            {
+              "id": "Candidate",
+              "displayName": "Candidate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Role",
+              "displayName": "Role",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Scores",
+              "displayName": "Scores",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Average Score",
+              "displayName": "Average Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Summary",
+              "displayName": "Summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Chat ID",
+              "displayName": "Chat ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Completed At",
+              "displayName": "Completed At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "3525a630-c7f1-417f-a971-837a069a63ff",
+      "name": "Notify Hiring Team",
+      "type": "n8n-nodes-base.slackTool",
+      "typeVersion": 2.3,
+      "position": [
+        736,
+        224
+      ],
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Tells the hiring team an interview is finished. Call right after Save Interview Result.",
+        "resource": "message",
+        "operation": "post",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "hiring"
+        },
+        "messageType": "text",
+        "text": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('note', 'One line: candidate, role, average score') }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "webhookId": "93053192-52fc-4e06-8e30-99e986f7519e",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "id": "ebf6ae96-03fa-42e0-8c47-206c630f3611",
+      "name": "On Workflow Error",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        432
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "c16fcdcf-90b1-4deb-8571-440c0864551c",
+      "name": "Describe Failure",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        432
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const e = $input.first().json;\nreturn [{ json: {\n  workflow: e.workflow?.name || 'AI Screening Interview',\n  failedNode: e.execution?.lastNodeExecuted || e.trigger?.error?.node?.name || 'unknown node',\n  message: String(e.execution?.error?.message || e.trigger?.error?.message || 'Unknown error').slice(0, 500),\n  executionUrl: e.execution?.url || '',\n} }];\n"
+      }
+    },
+    {
+      "id": "aa26955c-73ed-4da1-a778-591138a3b28b",
+      "name": "Alert Ops on Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        432
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "ops-alerts"
+        },
+        "messageType": "text",
+        "text": "=:rotating_light: *{{ $json.workflow }}* failed at *{{ $json.failedNode }}*: {{ $json.message }}\n{{ $json.executionUrl }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "webhookId": "23f50b28-a6d6-4063-bd3b-ca3f4b545a69",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Get Interview Questions": {
+      "ai_tool": [
+        [
+          {
+            "node": "Interviewer",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Interview Result": {
+      "ai_tool": [
+        [
+          {
+            "node": "Interviewer",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify Hiring Team": {
+      "ai_tool": [
+        [
+          {
+            "node": "Interviewer",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "On Workflow Error": {
+      "main": [
+        [
+          {
+            "node": "Describe Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Describe Failure": {
+      "main": [
+        [
+          {
+            "node": "Alert Ops on Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Interviewer",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Interviewer",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Candidate Chat": {
+      "main": [
+        [
+          {
+            "node": "Interviewer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

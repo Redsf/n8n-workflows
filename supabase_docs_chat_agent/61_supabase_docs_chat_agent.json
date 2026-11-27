@@ -1,0 +1,569 @@
+{
+  "name": "Supabase Docs Chat Agent",
+  "nodes": [
+    {
+      "id": "5522e025-7caf-4d3b-9e2d-7b80d2d324ea",
+      "name": "New File in Storage",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        320
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "supabase-storage-upload",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "fd2d8430-5381-4595-a364-e10b5eacb770"
+    },
+    {
+      "id": "4def497e-f124-4b80-a262-242782944b86",
+      "name": "Docs Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        416
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "supabaseUrl",
+              "value": "https://YOUR-PROJECT.supabase.co",
+              "type": "string"
+            },
+            {
+              "id": "s2",
+              "name": "bucket",
+              "value": "team-docs",
+              "type": "string"
+            },
+            {
+              "id": "s3",
+              "name": "vectorTable",
+              "value": "documents",
+              "type": "string"
+            },
+            {
+              "id": "s4",
+              "name": "entry",
+              "value": "={{ $json.chatInput ? 'question' : 'new_file' }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "f92716ba-289f-41b2-b73d-63fdabf9cd0f",
+      "name": "Team Docs Chat",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        512
+      ],
+      "parameters": {
+        "public": false,
+        "options": {}
+      },
+      "webhookId": "aade13a2-667a-46f0-be42-71550b98916b"
+    },
+    {
+      "id": "30f0c028-3bfd-4ba4-a11b-0af5527af100",
+      "name": "Route by Entry",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        448,
+        416
+      ],
+      "parameters": {
+        "mode": "rules",
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.entry }}",
+                    "rightValue": "new_file",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Index new file"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.entry }}",
+                    "rightValue": "question",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Answer question"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "98404595-10e4-4dac-9872-e8cb19441bf5",
+      "name": "Supported File Type",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        208
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.body.record.bucket_id }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "={{ $json.bucket }}"
+            },
+            {
+              "leftValue": "={{ $json.body.record.name }}",
+              "operator": {
+                "type": "string",
+                "operation": "regex"
+              },
+              "rightValue": "\\.(pdf|txt|md|docx|csv)$"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "e7bf0dae-59e2-44e6-b41d-85223ed41366",
+      "name": "Download from Storage",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1296,
+        208
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.supabaseUrl }}/storage/v1/object/{{ $json.bucket }}/{{ $json.body.record.name }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "credentials": {
+        "supabaseApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "id": "f3034e16-333a-4424-9ee2-aa53a8fe662f",
+      "name": "Index in Supabase",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.4,
+      "position": [
+        1552,
+        208
+      ],
+      "parameters": {
+        "mode": "insert",
+        "tableName": {
+          "__rl": true,
+          "mode": "id",
+          "value": "documents"
+        },
+        "options": {
+          "queryName": "match_documents"
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "id": "600979da-c242-40cf-ab6a-1156a57b673a",
+      "name": "Embeddings (Indexing)",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1520,
+        432
+      ],
+      "parameters": {
+        "model": "text-embedding-3-small",
+        "options": {}
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "id": "12c17207-009c-4cbf-83f3-a812d5f5989b",
+      "name": "File Loader",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        1648,
+        432
+      ],
+      "parameters": {
+        "dataType": "binary",
+        "binaryMode": "allInputData",
+        "loader": "auto",
+        "textSplittingMode": "custom",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "file",
+                "value": "={{ $('Docs Settings').first().json.body.record.name }}"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "76a16a3d-5aab-42e1-bd91-688ffda52e87",
+      "name": "Split into Chunks",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        1728,
+        640
+      ],
+      "parameters": {
+        "chunkSize": 1200,
+        "chunkOverlap": 120
+      }
+    },
+    {
+      "id": "534140d1-95e3-461d-8187-43543a488d71",
+      "name": "Docs Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        736,
+        608
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }}",
+        "options": {
+          "maxIterations": 5,
+          "systemMessage": "You answer the team's questions from their own documents. Always call \"Search Team Docs\" first. Answer only from what it returns and name the file(s) you used in brackets, e.g. (onboarding.pdf). If the documents don't cover it, say so and suggest who might know. Short, plain answers."
+        }
+      }
+    },
+    {
+      "id": "59636831-f3ad-432d-80b2-8e67543ee173",
+      "name": "Claude Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        672,
+        832
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 800,
+          "temperature": 0.1
+        }
+      },
+      "credentials": {
+        "anthropicApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "id": "f03ae271-d877-4f0b-99bc-cf494fa371ba",
+      "name": "Chat Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        800,
+        832
+      ],
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Team Docs Chat').first().json.sessionId }}",
+        "contextWindowLength": 8
+      }
+    },
+    {
+      "id": "5deef354-9e94-4c20-a294-41abe6bc38b4",
+      "name": "Search Team Docs",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.4,
+      "position": [
+        928,
+        832
+      ],
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Searches the team documents stored in Supabase. Returns the most relevant passages with their file names.",
+        "tableName": {
+          "__rl": true,
+          "mode": "id",
+          "value": "documents"
+        },
+        "topK": 5,
+        "includeDocumentMetadata": true,
+        "options": {
+          "queryName": "match_documents"
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "id": "2dde129e-ecda-44d6-8bf5-3cb17d98b57f",
+      "name": "Embeddings (Search)",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1008,
+        1040
+      ],
+      "parameters": {
+        "model": "text-embedding-3-small",
+        "options": {}
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "OpenAI account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "New File in Storage": {
+      "main": [
+        [
+          {
+            "node": "Docs Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Docs Settings": {
+      "main": [
+        [
+          {
+            "node": "Route by Entry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Team Docs Chat": {
+      "main": [
+        [
+          {
+            "node": "Docs Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Entry": {
+      "main": [
+        [
+          {
+            "node": "Supported File Type",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Docs Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supported File Type": {
+      "main": [
+        [
+          {
+            "node": "Download from Storage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download from Storage": {
+      "main": [
+        [
+          {
+            "node": "Index in Supabase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings (Indexing)": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Index in Supabase",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "File Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Index in Supabase",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split into Chunks": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "File Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Docs Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Docs Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Team Docs": {
+      "ai_tool": [
+        [
+          {
+            "node": "Docs Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings (Search)": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Search Team Docs",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

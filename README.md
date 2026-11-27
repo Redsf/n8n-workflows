@@ -56,7 +56,7 @@ across all 81 workflows, plus a gitleaks scan of the working tree.
 - Disabled nodes left on the canvas
 
 The advisory checks are deliberately not blocking, because they describe
-reliability posture rather than correctness. Worth knowing: **50 of 81
+reliability posture rather than correctness. Worth knowing: **57 of 81
 workflows have error handling**, either their own Error Trigger or the shared
 [Workflow Error Handler](workflow_error_handler). The rest will fail silently
 if you activate them as-is. The validator tells you which ones on every run.
@@ -83,11 +83,11 @@ Add `--strict` to treat the advisory warnings as failures.
 | 06 | [HR & IT Helpdesk Chatbot with Audio Transcription](hr_it_helpdesk_chatbot_audio_transcription) | Telegram helpdesk bot that transcribes voice notes and answers from a PGVector knowledge base. |
 | 07 | [Customer Service Agent with RAG](customer_service_agent_rag) | Reads incoming support emails and drafts grounded replies from a Supabase vector store. |
 | 08 | [RAG Model with Supabase & Postgres](rag_model_supabase_postgres) | Adds Telegram as a second interface and Postgres-backed chat memory on top of a Supabase RAG pipeline. |
-| 09 | [Chat With Files in Supabase Storage](supabase_storage_file_chat_agent) | Agent that answers questions against files held in Supabase Storage without a separate ingestion step. |
+| 09 | [Supabase Docs Chat Agent](supabase_docs_chat_agent) | Auto-indexes files uploaded to Supabase Storage into pgvector; a team chat agent answers from them and names its sources. |
 | 10 | [Zoom Meeting Follow-up to ClickUp](zoom_meeting_followup_clickup) | Turns a finished Zoom transcript into minutes, decisions and ClickUp tasks for every action someone took on, with a Slack recap. |
 | 11 | [Website Chat Assistant with Lead Capture](website_chat_assistant_lead_capture) | Brand-voice website chat that answers only from your company-guide Google Doc and turns quote or booking requests into leads in Sheets and Slack. |
-| 12 | [Chat With PDFs (Cited Sources)](pdf_chat_with_citations) | Pinecone-backed PDF Q&A agent that quotes the exact source passage behind every answer. |
-| 13 | [Stock Earnings Report RAG Analysis](stock_earnings_rag_analysis) | Ingests earnings-call PDFs and answers analyst questions with a Gemini + Pinecone retrieval agent. |
+| 12 | [PDF Q&A with Page Citations](pdf_qa_page_citations) | Indexes PDFs from a Drive folder page by page in Pinecone and answers questions with numbered page citations and a source list. |
+| 13 | [Earnings Report Analyst](earnings_report_analyst) | Turns an earnings report PDF into a one-page briefing with figures exactly as reported, saved to Google Docs and emailed. Not investment advice. |
 
 ### Customer Communication & Support
 
@@ -100,11 +100,11 @@ Add `--strict` to treat the advisory warnings as failures.
 | 18 | [Email Department Router](email_department_router) | Sorts a shared inbox: forwards each email to the right team with a summary, archives spam, and flags urgent ones on Slack. |
 | 19 | [WhatsApp AI Auto-Responder](whatsapp_ai_auto_responder) | Answers incoming WhatsApp messages automatically with an LLM agent, no manual reply needed. |
 | 20 | [AI Sales Meeting Prep via WhatsApp (Apify)](whatsapp_sales_meeting_prep_apify) | Scrapes a prospect's public profile with Apify, briefs an LLM, and delivers a meeting-prep summary over WhatsApp. |
-| 21 | [Customer Support Issue Classifier & Resolution](support_issue_classifier_resolution) | Classifies incoming support issues by type/severity with an AI text classifier and routes them to resolution. |
+| 21 | [Zendesk Ticket Triage](zendesk_ticket_triage) | Categorises, prioritises and mood-tags new Zendesk tickets, adds a draft reply as a private note, and escalates urgent or angry ones. |
 | 22 | [Inbox Triage with Slack Approval](inbox_triage_slack_approval) | Claude summarises each real email and drafts a reply; nothing is sent until you approve it in Slack. Newsletters are filtered out first. |
 | 23 | [Outlook Action Items to monday.com](outlook_action_items_monday) | Finds the tasks you personally need to do in new Outlook email and creates monday.com items with due dates. |
 | 24 | [Complete Business WhatsApp RAG Chatbot](whatsapp_business_rag_chatbot) | Full retrieval-augmented WhatsApp Business chatbot answering from a Qdrant knowledge base. |
-| 25 | [AI Voice Chatbot for Restaurants (ElevenLabs)](voice_chatbot_elevenlabs_restaurants) | Voice-in, voice-out customer service agent for restaurants using ElevenLabs speech synthesis over an n8n RAG backend. |
+| 25 | [Restaurant Voice Agent Tools](restaurant_voice_agent_tools) | Webhook tools for a restaurant phone agent: menu answers from Sheets, capacity checks and bookings in Google Calendar. |
 
 ### E-commerce & Operations
 
@@ -117,7 +117,7 @@ Add `--strict` to treat the advisory warnings as failures.
 | 30 | [Daily Product Pricing Monitor](daily_product_pricing_monitor) | Scheduled competitor price checks with Slack/email alerts when prices move outside range. |
 | 31 | [Real-Time Inventory & Auto-Reorder Pipeline](realtime_inventory_auto_reorder_pipeline) | Monitors stock levels and uses an AI agent to decide and trigger reorders before stockouts. |
 | 32 | [WooCommerce Order Support Agent](woocommerce_order_support_agent) | Answers order questions from real WooCommerce data only after verifying the customer email; refunds and complaints go to a person on Slack. |
-| 33 | [Personal Shopper RAG Chatbot (WooCommerce)](personal_shopper_rag_woocommerce) | Product-recommendation chatbot grounded in a Google Drive catalog via retrieval-augmented generation. |
+| 33 | [WooCommerce Product Finder Chat](woocommerce_product_finder_chat) | Personal-shopper chat that searches live in-stock WooCommerce products and recommends up to three with price, reason and link. |
 
 ### Real Estate & Appointment Scheduling
 
@@ -142,7 +142,7 @@ Add `--strict` to treat the advisory warnings as failures.
 | 45 | [Instagram Content Planner](instagram_content_planner) | Every Monday, reads your niche's trend feeds and has Claude plan the week's Instagram posts as drafts in a content calendar for the team to approve. |
 | 46 | [FAQ Answer Writer](faq_answer_writer) | Answers unanswered FAQ rows from your knowledge doc only, quotes its source, and marks weak answers for review. |
 | 47 | [Topic Digest Subscriptions](topic_digest_subscriptions) | Sign-up form, token unsubscribe and a 7am RSS digest written by Claude once per topic and emailed to each reader. |
-| 48 | [AI-Powered Social Media Amplifier](social_media_amplifier) | Pulls trending Hacker News/GitHub items and drafts ready-to-post Twitter/LinkedIn amplification content. |
+| 48 | [Blog Post to Social Posts](blog_to_social_posts) | Turns each new blog post into a LinkedIn and an X post with Claude, published after one-tap Slack approval. |
 
 ### HR & Document Automation
 

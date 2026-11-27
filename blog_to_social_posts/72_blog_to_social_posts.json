@@ -1,0 +1,475 @@
+{
+  "name": "Blog Post to Social Posts",
+  "nodes": [
+    {
+      "id": "565cb7f0-c97f-4942-a9e4-dd2329f53266",
+      "name": "New Blog Post",
+      "type": "n8n-nodes-base.rssFeedReadTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        112
+      ],
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyHour"
+            }
+          ]
+        },
+        "feedUrl": "https://yourblog.com/feed"
+      }
+    },
+    {
+      "id": "467dad8e-61ca-4bd2-b4cb-ac77e338718f",
+      "name": "Social Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        112
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "brand",
+              "value": "Your Brand",
+              "type": "string"
+            },
+            {
+              "id": "s2",
+              "name": "voice",
+              "value": "clear, confident, a little informal; no hype, max one emoji",
+              "type": "string"
+            },
+            {
+              "id": "s3",
+              "name": "linkedinPersonUrn",
+              "value": "PLACEHOLDER_LINKEDIN_PERSON_ID",
+              "type": "string"
+            },
+            {
+              "id": "s4",
+              "name": "approvalChannel",
+              "value": "social-approvals",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "fa3cc982-2400-4058-a9e3-f52632ca73d0",
+      "name": "Fetch Article",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        448,
+        112
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.link }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "html"
+            }
+          }
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3
+    },
+    {
+      "id": "60e830c0-8c69-4cdf-95b7-0d6f1af1a7ac",
+      "name": "Extract Article Text",
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1.2,
+      "position": [
+        672,
+        112
+      ],
+      "parameters": {
+        "operation": "extractHtmlContent",
+        "sourceData": "json",
+        "dataPropertyName": "html",
+        "extractionValues": {
+          "values": [
+            {
+              "key": "body",
+              "cssSelector": "article, main",
+              "returnValue": "text"
+            }
+          ]
+        },
+        "options": {
+          "trimValues": true,
+          "cleanUpText": false
+        }
+      }
+    },
+    {
+      "id": "0be92b14-e7b7-4595-85d4-a7b040143c81",
+      "name": "Write Social Posts with AI",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        896,
+        112
+      ],
+      "parameters": {
+        "promptType": "define",
+        "hasOutputParser": true,
+        "text": "=Title: {{ $('Social Settings').item.json.title }}\nLink: {{ $('Social Settings').item.json.link }}\n\n{{ String($json.body || $('Social Settings').item.json.contentSnippet || '').slice(0, 12000) }}",
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "=You turn a new blog post from {{ $('Social Settings').item.json.brand }} into social posts. Voice: {{ $('Social Settings').item.json.voice }}. LinkedIn: 80-150 words, a strong first line, one key takeaway, ends with the link. X: under 260 characters including the link. Use only claims made in the article; no invented stats."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "328821a4-390c-44d2-b899-fb1dcef22cb8",
+      "name": "Claude Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        912,
+        336
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 2000,
+          "temperature": 0.6
+        }
+      },
+      "credentials": {
+        "anthropicApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "id": "aed116bb-0937-4ace-93f6-8a9f2c82dfbc",
+      "name": "Social Posts Schema",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1040,
+        336
+      ],
+      "parameters": {
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{ \"linkedin\": \"Most teams measure the wrong thing...\\n\\nhttps://yourblog.com/post\", \"x\": \"Most teams measure the wrong thing. Here's what to track instead: https://yourblog.com/post\" }"
+      }
+    },
+    {
+      "id": "48a92c59-24a7-4efb-86db-c1bd215521d4",
+      "name": "Approve Posts",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1248,
+        112
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendAndWait",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "social-approvals"
+        },
+        "message": "=:mega: New post: *{{ $('Social Settings').item.json.title }}*\n\n*LinkedIn:*\n{{ $json.output.linkedin }}\n\n*X:*\n{{ $json.output.x }}",
+        "responseType": "approval",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "approveLabel": "Publish both",
+            "disapproveLabel": "Skip"
+          }
+        },
+        "options": {
+          "limitWaitTime": {
+            "values": {
+              "limitType": "afterTimeInterval",
+              "resumeAmount": 2,
+              "resumeUnit": "days"
+            }
+          },
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      },
+      "webhookId": "1a210776-9fce-4b6f-a07f-dd76e7059952"
+    },
+    {
+      "id": "9131e616-841f-44d7-8499-c892cc5e956e",
+      "name": "Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1472,
+        112
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.data.approved }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "9e19a695-ce33-44cf-a43d-d620241680b2",
+      "name": "Post to LinkedIn",
+      "type": "n8n-nodes-base.linkedIn",
+      "typeVersion": 1,
+      "position": [
+        1696,
+        16
+      ],
+      "parameters": {
+        "resource": "post",
+        "operation": "create",
+        "postAs": "person",
+        "person": "={{ $('Social Settings').item.json.linkedinPersonUrn }}",
+        "text": "={{ $('Write Social Posts with AI').item.json.output.linkedin }}",
+        "shareMediaCategory": "NONE",
+        "additionalFields": {
+          "visibility": "PUBLIC"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "credentials": {
+        "linkedInOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "LinkedIn account"
+        }
+      }
+    },
+    {
+      "id": "a4c40abc-8c2e-40a8-b5a7-9a955d6588e7",
+      "name": "Post to X",
+      "type": "n8n-nodes-base.twitter",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        16
+      ],
+      "parameters": {
+        "resource": "tweet",
+        "operation": "create",
+        "text": "={{ $('Write Social Posts with AI').item.json.output.x }}",
+        "additionalFields": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "credentials": {
+        "twitterOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "X account"
+        }
+      }
+    },
+    {
+      "id": "f1e32cfd-2eca-4209-b344-894afa446a3c",
+      "name": "Note Posts Skipped",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1696,
+        208
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "social-approvals"
+        },
+        "messageType": "text",
+        "text": "=:fast_forward: Not published: *{{ $('Social Settings').item.json.title }}*. Drafts stay in this thread if you want to post them by hand.",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      },
+      "webhookId": "367dd80b-e7de-4865-b61a-4c8230aa610f"
+    }
+  ],
+  "connections": {
+    "New Blog Post": {
+      "main": [
+        [
+          {
+            "node": "Social Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Social Settings": {
+      "main": [
+        [
+          {
+            "node": "Fetch Article",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Article": {
+      "main": [
+        [
+          {
+            "node": "Extract Article Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Article Text": {
+      "main": [
+        [
+          {
+            "node": "Write Social Posts with AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Social Posts with AI": {
+      "main": [
+        [
+          {
+            "node": "Approve Posts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Write Social Posts with AI",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Social Posts Schema": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Write Social Posts with AI",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approve Posts": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Post to LinkedIn",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Note Posts Skipped",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post to LinkedIn": {
+      "main": [
+        [
+          {
+            "node": "Post to X",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

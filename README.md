@@ -56,7 +56,7 @@ across all 81 workflows, plus a gitleaks scan of the working tree.
 - Disabled nodes left on the canvas
 
 The advisory checks are deliberately not blocking, because they describe
-reliability posture rather than correctness. Worth knowing: **57 of 81
+reliability posture rather than correctness. Worth knowing: **64 of 81
 workflows have error handling**, either their own Error Trigger or the shared
 [Workflow Error Handler](workflow_error_handler). The rest will fail silently
 if you activate them as-is. The validator tells you which ones on every run.
@@ -76,11 +76,11 @@ Add `--strict` to treat the advisory warnings as failures.
 | # | Workflow | Summary |
 |---|----------|---------|
 | 01 | [Multilingual AI Hotel Guest Assistant](multilingual_guest_assistant) | WhatsApp/Viber guest support agent that answers in the guest's language, grounded in a hotel knowledge base, with front-desk escalation. |
-| 02 | [Financial Documents Assistant (Qdrant + Mistral AI)](financial_documents_assistant_qdrant_mistral) | Ingests financial PDFs into a Qdrant vector store using Mistral embeddings for retrieval-augmented Q&A. |
+| 02 | [Finance Docs Q&A in Slack](finance_docs_qa_slack) | Indexes emailed invoices and statements in Qdrant and answers /finance questions in Slack, including what is overdue. |
 | 03 | [Autonomous AI Crawler](autonomous_ai_crawler) | Agent-driven web crawler that follows links autonomously and persists findings to Supabase. |
-| 04 | [BambooHR AI Policies & Benefits Chatbot](bamboohr_policies_benefits_chatbot) | HR chatbot that answers policy and benefits questions by combining a vector store with live BambooHR employee data. |
+| 04 | [HR Policy Assistant (BambooHR)](hr_policy_assistant_bamboohr) | Chat assistant that answers policy and benefits questions from the handbook, finds forms in BambooHR and hands personal matters to HR on Slack. |
 | 05 | [RAG-Powered Internal Knowledge Chatbot](rag_internal_knowledge_chatbot) | Nightly sync from Notion and Google Drive into Pinecone, with a Slack-triggered Q&A agent. |
-| 06 | [HR & IT Helpdesk Chatbot with Audio Transcription](hr_it_helpdesk_chatbot_audio_transcription) | Telegram helpdesk bot that transcribes voice notes and answers from a PGVector knowledge base. |
+| 06 | [Telegram IT & HR Helpdesk (Voice Notes)](telegram_helpdesk_voice) | Telegram helpdesk that transcribes voice notes, answers from the IT/HR handbook and logs tickets in Google Sheets. |
 | 07 | [Customer Service Agent with RAG](customer_service_agent_rag) | Reads incoming support emails and drafts grounded replies from a Supabase vector store. |
 | 08 | [RAG Model with Supabase & Postgres](rag_model_supabase_postgres) | Adds Telegram as a second interface and Postgres-backed chat memory on top of a Supabase RAG pipeline. |
 | 09 | [Supabase Docs Chat Agent](supabase_docs_chat_agent) | Auto-indexes files uploaded to Supabase Storage into pgvector; a team chat agent answers from them and names its sources. |
@@ -98,12 +98,12 @@ Add `--strict` to treat the advisory warnings as failures.
 | 16 | [Gmail AI Auto-Reply Agent](gmail_ai_auto_reply_agent) | Watches a Gmail inbox and drafts context-aware replies automatically. |
 | 17 | [Gmail Customer Support Agent](gmail_customer_support_agent) | Triages and answers customer support emails with an LLM agent and conversation memory. |
 | 18 | [Email Department Router](email_department_router) | Sorts a shared inbox: forwards each email to the right team with a summary, archives spam, and flags urgent ones on Slack. |
-| 19 | [WhatsApp AI Auto-Responder](whatsapp_ai_auto_responder) | Answers incoming WhatsApp messages automatically with an LLM agent, no manual reply needed. |
-| 20 | [AI Sales Meeting Prep via WhatsApp (Apify)](whatsapp_sales_meeting_prep_apify) | Scrapes a prospect's public profile with Apify, briefs an LLM, and delivers a meeting-prep summary over WhatsApp. |
+| 19 | [WhatsApp After-Hours Responder](whatsapp_after_hours_responder) | Passes WhatsApp messages to staff on Slack during opening hours; after hours, Claude answers from an FAQ sheet and leaves a morning note. |
+| 20 | [Sales Meeting Prep Brief](sales_meeting_prep_brief) | Each weekday morning, sends a WhatsApp prep brief for every external meeting using the calendar, HubSpot and the company website. |
 | 21 | [Zendesk Ticket Triage](zendesk_ticket_triage) | Categorises, prioritises and mood-tags new Zendesk tickets, adds a draft reply as a private note, and escalates urgent or angry ones. |
 | 22 | [Inbox Triage with Slack Approval](inbox_triage_slack_approval) | Claude summarises each real email and drafts a reply; nothing is sent until you approve it in Slack. Newsletters are filtered out first. |
 | 23 | [Outlook Action Items to monday.com](outlook_action_items_monday) | Finds the tasks you personally need to do in new Outlook email and creates monday.com items with due dates. |
-| 24 | [Complete Business WhatsApp RAG Chatbot](whatsapp_business_rag_chatbot) | Full retrieval-augmented WhatsApp Business chatbot answering from a Qdrant knowledge base. |
+| 24 | [WhatsApp Knowledge Base Bot](whatsapp_knowledge_base_bot) | Learns every document dropped in a Drive folder (Qdrant) and answers WhatsApp customers only from those documents. |
 | 25 | [Restaurant Voice Agent Tools](restaurant_voice_agent_tools) | Webhook tools for a restaurant phone agent: menu answers from Sheets, capacity checks and bookings in Google Calendar. |
 
 ### E-commerce & Operations
@@ -132,7 +132,7 @@ Add `--strict` to treat the advisory warnings as failures.
 | 35 | [Negative Review Monitor](negative_review_monitor) | Polls review sources on a schedule and alerts the team the moment a negative review appears. |
 | 36 | [AI Review & Reputation Manager](ai_review_reputation_manager) | LLM-drafted responses to incoming reviews, batched hourly with Slack approval routing. |
 | 37 | [Automated Client Ad Reporting](automated_client_ad_reporting) | Weekly ad-performance pull, summarized by an LLM, and emailed to clients automatically. |
-| 38 | [Hacker News "Who is Hiring" Scraper](hacker_news_hiring_scraper) | Extracts and filters relevant job listings from the monthly HN hiring thread into Airtable. |
+| 38 | [HN Who's Hiring Matcher](hn_hiring_matcher) | Monthly: finds the new HN Who is hiring thread, scores each post against your profile with Claude, saves strong matches and emails a digest. |
 | 39 | [AI Content Repurposing & Social Publishing](ai_content_repurposing_social_publishing) | Turns one submitted piece of content into multiple platform-ready posts and tracks weekly performance. |
 | 40 | [SEO & Competitor Intelligence Pipeline](seo_competitor_intelligence_pipeline) | Weekly SEO and competitor data pull, summarized by an LLM and delivered by email. |
 | 41 | [AI LinkedIn Content Machine](ai_linkedin_content_machine) | Sources trending topics via Apify/SerpAPI and drafts and publishes LinkedIn posts with AI. |

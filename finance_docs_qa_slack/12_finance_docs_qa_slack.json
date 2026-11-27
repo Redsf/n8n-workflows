@@ -1,0 +1,614 @@
+{
+  "name": "Finance Docs Q&A in Slack",
+  "nodes": [
+    {
+      "id": "7e2d11b4-9098-4efe-8cee-3865efb55546",
+      "name": "New Finance Email",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        320
+      ],
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyHour"
+            }
+          ]
+        },
+        "authentication": "oAuth2",
+        "event": "messageReceived",
+        "simple": false,
+        "filters": {
+          "q": "label:finance has:attachment filename:pdf",
+          "readStatus": "both"
+        },
+        "options": {
+          "downloadAttachments": true,
+          "dataPropertyAttachmentsPrefixName": "attachment_"
+        }
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "id": "f2a62c45-6220-4e9f-9bd8-4f944a5db466",
+      "name": "Finance Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        416
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "collection",
+              "value": "finance-docs",
+              "type": "string"
+            },
+            {
+              "id": "s2",
+              "name": "allowedChannel",
+              "value": "finance",
+              "type": "string"
+            },
+            {
+              "id": "s3",
+              "name": "entry",
+              "value": "={{ $json.body?.command ? 'question' : 'new_email' }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "2ae268d1-821d-4f89-aeac-d6a256ceeb31",
+      "name": "Slack /finance Command",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        512
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "slack-finance-question",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "4b5e2d31-ef19-4def-865f-535f1c75aa4e"
+    },
+    {
+      "id": "06730139-6d7c-4d4d-87f7-f5d2dac205e2",
+      "name": "Route by Entry",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        448,
+        416
+      ],
+      "parameters": {
+        "mode": "rules",
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.entry }}",
+                    "rightValue": "new_email",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Store documents"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.entry }}",
+                    "rightValue": "question",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Answer question"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a7c3b0d7-a185-467e-9598-c4d5b201afa6",
+      "name": "Store in Qdrant",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+      "typeVersion": 1.4,
+      "position": [
+        704,
+        0
+      ],
+      "parameters": {
+        "mode": "insert",
+        "qdrantCollection": {
+          "__rl": true,
+          "mode": "id",
+          "value": "finance-docs"
+        },
+        "embeddingBatchSize": 100,
+        "options": {}
+      },
+      "credentials": {
+        "qdrantApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Qdrant account"
+        }
+      }
+    },
+    {
+      "id": "d3cdf311-b8e0-43e1-8d37-9b755820a832",
+      "name": "Embeddings (Storing)",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        672,
+        224
+      ],
+      "parameters": {
+        "model": "text-embedding-3-small",
+        "options": {}
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "id": "29bcb616-bfc2-4e96-a9c3-f7e6e0379d76",
+      "name": "Attachment Loader",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        800,
+        224
+      ],
+      "parameters": {
+        "dataType": "binary",
+        "binaryMode": "allInputData",
+        "loader": "pdfLoader",
+        "textSplittingMode": "custom",
+        "options": {
+          "splitPages": true,
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "from",
+                "value": "={{ $('Finance Settings').first().json.from?.value?.[0]?.address || '' }}"
+              },
+              {
+                "name": "subject",
+                "value": "={{ $('Finance Settings').first().json.subject || '' }}"
+              },
+              {
+                "name": "received",
+                "value": "={{ $('Finance Settings').first().json.date || '' }}"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "a1c6d9f1-f948-4b03-993b-09dc83a28b5a",
+      "name": "Split into Chunks",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        880,
+        432
+      ],
+      "parameters": {
+        "chunkSize": 1200,
+        "chunkOverlap": 150
+      }
+    },
+    {
+      "id": "12f316b4-cb5b-45b9-8251-f5eac5115656",
+      "name": "Finance Channel Only",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        816,
+        608
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.body.channel_name }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "={{ $json.allowedChannel }}"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "45f87742-31be-46fb-bb46-6eaa756abd17",
+      "name": "Tell Slack We Are On It",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1168,
+        608
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"response_type\": \"ephemeral\", \"text\": \"Searching the finance documents...\"}",
+        "options": {}
+      }
+    },
+    {
+      "id": "592e4b23-d1da-40af-b0a3-6b47e7af0fa7",
+      "name": "Search Finance Docs",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+      "typeVersion": 1.4,
+      "position": [
+        1392,
+        608
+      ],
+      "parameters": {
+        "mode": "load",
+        "qdrantCollection": {
+          "__rl": true,
+          "mode": "id",
+          "value": "finance-docs"
+        },
+        "prompt": "={{ $('Finance Settings').first().json.body.text }}",
+        "topK": 6,
+        "includeDocumentMetadata": true,
+        "options": {}
+      },
+      "credentials": {
+        "qdrantApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Qdrant account"
+        }
+      }
+    },
+    {
+      "id": "bb3dbb5a-8486-41bd-8692-dd620980898b",
+      "name": "Embeddings (Search)",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1472,
+        832
+      ],
+      "parameters": {
+        "model": "text-embedding-3-small",
+        "options": {}
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "id": "7a9af626-3373-4349-95b4-f32aca18ba36",
+      "name": "Gather Passages",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1744,
+        608
+      ],
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "passages",
+        "options": {}
+      }
+    },
+    {
+      "id": "53b09e20-3be0-410b-ad32-52c12315c781",
+      "name": "Answer from Documents",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        1968,
+        608
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=Question: {{ $('Finance Settings').first().json.body.text }}\n\nPassages:\n{{ $json.passages.map((p, i) => '[' + (i + 1) + '] ' + (p.document?.metadata?.subject || 'document') + ' (' + (p.document?.metadata?.from || '') + ', ' + String(p.document?.metadata?.received || '').slice(0, 16) + ')\\n' + String(p.document?.pageContent || '').slice(0, 1500)).join('\\n\\n') }}",
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "=Today is {{ $now.toISODate() }}. You answer finance questions from invoices, statements and receipts. Use only the passages. Quote amounts, dates and invoice numbers exactly as written and name the document each came from. You may work out due dates from stated payment terms; say when you did. If the passages do not contain the answer, say so. Never do tax or legal interpretation. Slack formatting, under 120 words."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "f9d2d8b0-252e-47c7-b264-bfe2e98d26a6",
+      "name": "Claude Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        2048,
+        832
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 900,
+          "temperature": 0
+        }
+      },
+      "credentials": {
+        "anthropicApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "id": "b387d463-5e59-436f-a028-b7c90891ed54",
+      "name": "Post Answer in Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        2320,
+        608
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Finance Settings').first().json.body.channel_id }}"
+        },
+        "messageType": "text",
+        "text": "=*Q ({{ $('Finance Settings').first().json.body.user_name }}):* {{ $('Finance Settings').first().json.body.text }}\n{{ $json.text }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      },
+      "webhookId": "9f23d7e7-66ae-4e78-8e07-4f1c283e0e58"
+    }
+  ],
+  "connections": {
+    "New Finance Email": {
+      "main": [
+        [
+          {
+            "node": "Finance Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finance Settings": {
+      "main": [
+        [
+          {
+            "node": "Route by Entry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack /finance Command": {
+      "main": [
+        [
+          {
+            "node": "Finance Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Entry": {
+      "main": [
+        [
+          {
+            "node": "Store in Qdrant",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Finance Channel Only",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings (Storing)": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Store in Qdrant",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attachment Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Store in Qdrant",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split into Chunks": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Attachment Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finance Channel Only": {
+      "main": [
+        [
+          {
+            "node": "Tell Slack We Are On It",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell Slack We Are On It": {
+      "main": [
+        [
+          {
+            "node": "Search Finance Docs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Finance Docs": {
+      "main": [
+        [
+          {
+            "node": "Gather Passages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings (Search)": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Search Finance Docs",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gather Passages": {
+      "main": [
+        [
+          {
+            "node": "Answer from Documents",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Answer from Documents": {
+      "main": [
+        [
+          {
+            "node": "Post Answer in Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Answer from Documents",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

@@ -1,0 +1,455 @@
+{
+  "name": "Sales Meeting Prep Brief",
+  "nodes": [
+    {
+      "id": "872ca3f6-dbed-4079-865f-f1e231315c18",
+      "name": "Weekdays 7:30am",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        112
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "30 7 * * 1-5"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "cbdd8b72-89eb-403e-adba-656985c657b4",
+      "name": "Prep Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        112
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "calendarId",
+              "value": "primary",
+              "type": "string"
+            },
+            {
+              "id": "s2",
+              "name": "ownDomain",
+              "value": "yourcompany.com",
+              "type": "string"
+            },
+            {
+              "id": "s3",
+              "name": "repWhatsApp",
+              "value": "447700900123",
+              "type": "string"
+            },
+            {
+              "id": "s4",
+              "name": "phoneNumberId",
+              "value": "PLACEHOLDER_WHATSAPP_PHONE_NUMBER_ID",
+              "type": "string"
+            },
+            {
+              "id": "s5",
+              "name": "whatWeSell",
+              "value": "workflow automation for finance teams",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "c5507b50-308e-4679-bf0a-6f6319599e68",
+      "name": "Get Today's Meetings",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        448,
+        112
+      ],
+      "parameters": {
+        "resource": "event",
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.calendarId }}"
+        },
+        "returnAll": true,
+        "options": {
+          "timeMin": "={{ $now.startOf('day').toISO() }}",
+          "timeMax": "={{ $now.endOf('day').toISO() }}",
+          "singleEvents": true,
+          "orderBy": "startTime"
+        }
+      },
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Calendar account"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "4be1af2d-ec75-4f9c-a5d0-1724d93f221c",
+      "name": "External Meetings Only",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        112
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Keep meetings with at least one guest from outside your company; prep is about the first such guest.\nconst own = $('Prep Settings').first().json.ownDomain.toLowerCase();\nconst out = [];\nfor (const { json: e } of $input.all()) {\n  if (!e.id || e.status === 'cancelled') continue;\n  const guest = (e.attendees || []).find((a) => a.email && !a.email.toLowerCase().endsWith('@' + own) && !a.resource);\n  if (!guest) continue;\n  out.push({ json: {\n    meeting: e.summary || 'Meeting',\n    startsAt: e.start?.dateTime || e.start?.date,\n    guestEmail: guest.email.toLowerCase(),\n    guestName: guest.displayName || guest.email.split('@')[0],\n    companyDomain: guest.email.split('@')[1].toLowerCase(),\n    agenda: String(e.description || '').replace(/<[^>]+>/g, ' ').slice(0, 1000),\n  } });\n}\nreturn out;\n"
+      }
+    },
+    {
+      "id": "767d0d44-6cec-4859-b9d8-fdf508e3a1bd",
+      "name": "Look Up Contact in HubSpot",
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.3,
+      "position": [
+        896,
+        112
+      ],
+      "parameters": {
+        "resource": "contact",
+        "operation": "search",
+        "authentication": "appToken",
+        "returnAll": false,
+        "limit": 1,
+        "filterGroupsUi": {
+          "filterGroupsValues": [
+            {
+              "filtersUi": {
+                "filterValues": [
+                  {
+                    "propertyName": "email|string",
+                    "operator": "EQ",
+                    "value": "={{ $json.guestEmail }}"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "properties": [
+            "firstname",
+            "lastname",
+            "jobtitle",
+            "company",
+            "lifecyclestage",
+            "hs_lead_status",
+            "notes_last_contacted",
+            "num_notes"
+          ]
+        }
+      },
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "HubSpot account"
+        }
+      }
+    },
+    {
+      "id": "2ac7ff9b-245a-48cc-a4ab-e0b7dffa7da6",
+      "name": "Fetch Company Website",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1120,
+        112
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://{{ $('External Meetings Only').item.json.companyDomain }}",
+        "options": {
+          "timeout": 10000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": true
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "html"
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "48ed81d2-4345-4fb9-aee0-e4eeab6acb40",
+      "name": "Extract Website Text",
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1.2,
+      "position": [
+        1344,
+        112
+      ],
+      "parameters": {
+        "operation": "extractHtmlContent",
+        "sourceData": "json",
+        "dataPropertyName": "html",
+        "extractionValues": {
+          "values": [
+            {
+              "key": "title",
+              "cssSelector": "title",
+              "returnValue": "text"
+            },
+            {
+              "key": "about",
+              "cssSelector": "h1, h2, p",
+              "returnValue": "text",
+              "returnArray": true
+            }
+          ]
+        },
+        "options": {
+          "trimValues": true
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "a0413746-afc0-40bb-ba5f-cd5b2480c8f9",
+      "name": "Write Prep Brief with AI",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        1568,
+        112
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=Meeting: {{ $('External Meetings Only').item.json.meeting }} at {{ DateTime.fromISO($('External Meetings Only').item.json.startsAt, { setZone: true }).toFormat('HH:mm') }}\nGuest: {{ $('External Meetings Only').item.json.guestName }} <{{ $('External Meetings Only').item.json.guestEmail }}>\nAgenda: {{ $('External Meetings Only').item.json.agenda || 'none' }}\n\nCRM record: {{ JSON.stringify($('Look Up Contact in HubSpot').item.json.properties || 'not in CRM') }}\n\nWebsite ({{ $('External Meetings Only').item.json.companyDomain }}): {{ $json.title || '' }} {{ ($json.about || []).join(' ').slice(0, 3000) }}",
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "=Write a WhatsApp prep brief for a salesperson who sells {{ $('Prep Settings').first().json.whatWeSell }}. Format: first line '*Time - Company - Guest (role)*', then 3 short bullets: who they are, what the company does, where we stand in the CRM; then one line 'Ask:' with a good opening question. Use only the facts given; write 'unknown' where something is missing. Under 90 words."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "b18af3e8-6f1a-4145-8476-c1249c392d53",
+      "name": "Claude Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        1648,
+        336
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 800,
+          "temperature": 0.3
+        }
+      },
+      "credentials": {
+        "anthropicApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "id": "0d799f91-79df-490c-a4c0-348b80908c9f",
+      "name": "Collect Briefs",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1920,
+        112
+      ],
+      "parameters": {
+        "aggregate": "aggregateIndividualFields",
+        "fieldsToAggregate": {
+          "fieldToAggregate": [
+            {
+              "fieldToAggregate": "text"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "545bb3c1-5af6-4f76-a0a3-38c3fdd2e84b",
+      "name": "Send Brief on WhatsApp",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        2144,
+        112
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "phoneNumberId": "={{ $('Prep Settings').first().json.phoneNumberId }}",
+        "recipientPhoneNumber": "={{ $('Prep Settings').first().json.repWhatsApp }}",
+        "messageType": "text",
+        "textBody": "=Good morning! {{ $json.text.length }} external meeting(s) today:\n\n{{ $json.text.join('\\n\\n') }}",
+        "additionalFields": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "webhookId": "3450462b-2e15-4927-9afe-1b69653eecaf",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "WhatsApp account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Weekdays 7:30am": {
+      "main": [
+        [
+          {
+            "node": "Prep Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prep Settings": {
+      "main": [
+        [
+          {
+            "node": "Get Today's Meetings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Today's Meetings": {
+      "main": [
+        [
+          {
+            "node": "External Meetings Only",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "External Meetings Only": {
+      "main": [
+        [
+          {
+            "node": "Look Up Contact in HubSpot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Look Up Contact in HubSpot": {
+      "main": [
+        [
+          {
+            "node": "Fetch Company Website",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Company Website": {
+      "main": [
+        [
+          {
+            "node": "Extract Website Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Website Text": {
+      "main": [
+        [
+          {
+            "node": "Write Prep Brief with AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Prep Brief with AI": {
+      "main": [
+        [
+          {
+            "node": "Collect Briefs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Write Prep Brief with AI",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect Briefs": {
+      "main": [
+        [
+          {
+            "node": "Send Brief on WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

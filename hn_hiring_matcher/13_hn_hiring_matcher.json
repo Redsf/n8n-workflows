@@ -1,0 +1,547 @@
+{
+  "name": "HN Who's Hiring Matcher",
+  "nodes": [
+    {
+      "id": "237fbc31-3bb5-4200-b8b9-3d5dfa7333f3",
+      "name": "Monthly on the 2nd",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        112
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "months",
+              "monthsInterval": 1,
+              "triggerAtDayOfMonth": 2,
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "699c2b0d-86ec-4162-b070-509ff7b3acba",
+      "name": "Job Search Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        112
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "profile",
+              "value": "Automation engineer, 4 years. Strong: n8n, Python, TypeScript, REST APIs, LLM workflows (Claude/OpenAI), Postgres. Want: remote or EU timezone, contract or full-time, small-to-mid companies. Not interested in: crypto, on-site only US roles.",
+              "type": "string"
+            },
+            {
+              "id": "s2",
+              "name": "minScore",
+              "value": 7,
+              "type": "number"
+            },
+            {
+              "id": "s3",
+              "name": "maxPostsToScore",
+              "value": 150,
+              "type": "number"
+            },
+            {
+              "id": "s4",
+              "name": "matchesSheetId",
+              "value": "PLACEHOLDER_JOB_MATCHES_SHEET_ID",
+              "type": "string"
+            },
+            {
+              "id": "s5",
+              "name": "email",
+              "value": "you@example.com",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "5f48435c-aba0-49d3-b3b7-d85f04f0f063",
+      "name": "Pick Latest Thread",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        112
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// The monthly thread is posted by the 'whoishiring' account as 'Ask HN: Who is hiring? (Month Year)'.\n// The search is newest-first, so the first match is this month's thread.\nconst hits = $input.first().json.hits || [];\nconst thread = hits\n  .filter((t) => /^Ask HN: Who is hiring\\? \\(/i.test(t.title || ''))\n  .sort((a, b) => (b.created_at_i || 0) - (a.created_at_i || 0))[0];\nif (!thread) throw new Error(\"No 'Who is hiring?' thread found\");\nreturn [{ json: { threadId: thread.objectID, title: thread.title } }];\n"
+      }
+    },
+    {
+      "id": "a87234af-388c-4cf7-a655-644b14bbe74f",
+      "name": "Load Thread Comments",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        896,
+        112
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://hn.algolia.com/api/v1/items/{{ $json.threadId }}",
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3
+    },
+    {
+      "id": "04cf35bf-d9a6-4f5f-9ae3-25a976e02e1f",
+      "name": "One Item per Job Post",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        112
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Top-level comments are the job posts. Strip HTML, drop deleted ones, cap how many go to the AI.\nconst max = $('Job Search Settings').first().json.maxPostsToScore;\nconst clean = (h) => String(h || '').replace(/<p>/g, '\\n').replace(/<[^>]+>/g, '').replace(/&#x27;/g, \"'\").replace(/&quot;/g, '\"').replace(/&amp;/g, '&').replace(/&#x2F;/g, '/').trim();\nreturn ($input.first().json.children || [])\n  .filter((c) => c.text && c.author)\n  .slice(0, max)\n  .map((c) => ({ json: { postId: c.id, firstLine: clean(c.text).split('\\n')[0].slice(0, 200), text: clean(c.text).slice(0, 3000), link: `https://news.ycombinator.com/item?id=${c.id}` } }));\n"
+      }
+    },
+    {
+      "id": "9fe33b27-ee85-40f8-a7a2-f3a479f8b2c2",
+      "name": "Score Fit with AI",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        1344,
+        112
+      ],
+      "parameters": {
+        "promptType": "define",
+        "hasOutputParser": true,
+        "text": "=Job post:\n{{ $json.text }}",
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "=Score how well this Hacker News job post fits the candidate below, 0-10. Be strict: 7+ only if the core skills match AND location/remote rules fit. Extract company, role and location exactly as written; 'unknown' if not stated. reason: one sentence.\n\nCandidate: {{ $('Job Search Settings').first().json.profile }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "670aaa42-7282-4ed3-af19-6e5e5f3af7e6",
+      "name": "Claude Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        1360,
+        336
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 600,
+          "temperature": 0
+        }
+      },
+      "credentials": {
+        "anthropicApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "id": "58cce466-8f2f-47e2-a068-b4f9f4f03fed",
+      "name": "Fit Schema",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1488,
+        336
+      ],
+      "parameters": {
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{ \"company\": \"Acme Robotics\", \"role\": \"Automation Engineer\", \"location\": \"Remote (EU)\", \"score\": 8, \"reason\": \"Wants n8n and Python for internal tooling, remote within EU.\" }"
+      }
+    },
+    {
+      "id": "de7146ba-c745-4917-92dc-c78027c84990",
+      "name": "Strong Matches Only",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        1696,
+        112
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.output.score }}",
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              },
+              "rightValue": "={{ $('Job Search Settings').first().json.minScore }}"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "2af88e9e-5696-41c2-9f8d-4761fa57cbee",
+      "name": "Build Match Row",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1920,
+        112
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "r1",
+              "name": "Month",
+              "value": "={{ $('Pick Latest Thread').first().json.title }}",
+              "type": "string"
+            },
+            {
+              "id": "r2",
+              "name": "Score",
+              "value": "={{ $json.output.score }}",
+              "type": "number"
+            },
+            {
+              "id": "r3",
+              "name": "Company",
+              "value": "={{ $json.output.company }}",
+              "type": "string"
+            },
+            {
+              "id": "r4",
+              "name": "Role",
+              "value": "={{ $json.output.role }}",
+              "type": "string"
+            },
+            {
+              "id": "r5",
+              "name": "Location",
+              "value": "={{ $json.output.location }}",
+              "type": "string"
+            },
+            {
+              "id": "r6",
+              "name": "Why",
+              "value": "={{ $json.output.reason }}",
+              "type": "string"
+            },
+            {
+              "id": "r7",
+              "name": "Link",
+              "value": "={{ $('One Item per Job Post').item.json.link }}",
+              "type": "string"
+            },
+            {
+              "id": "r8",
+              "name": "Status",
+              "value": "To review",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "49f023b8-971a-47ba-a241-6a8f1d9e63cc",
+      "name": "Save Matches",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2144,
+        112
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Job Search Settings').first().json.matchesSheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Matches"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "f4c88180-ea0e-4bf8-a39d-5f2a6fd58947",
+      "name": "Collect Matches",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        2368,
+        112
+      ],
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "matches",
+        "options": {}
+      }
+    },
+    {
+      "id": "b50dd644-4ae3-4be0-972a-828f585f41dd",
+      "name": "Email Match Digest",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2592,
+        112
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "authentication": "oAuth2",
+        "sendTo": "={{ $('Job Search Settings').first().json.email }}",
+        "subject": "={{ $json.matches.length }} job matches from {{ $('Pick Latest Thread').first().json.title }}",
+        "emailType": "text",
+        "message": "={{ $json.matches.sort((a, b) => b.Score - a.Score).map(m => m.Score + '/10  ' + m.Company + ' - ' + m.Role + ' (' + m.Location + ')\\n' + m.Why + '\\n' + m.Link).join('\\n\\n') }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      },
+      "webhookId": "8b011950-fb84-426a-b33e-350280f8de08"
+    },
+    {
+      "id": "a5697c9d-294a-4ac7-bedc-7b7806bba91d",
+      "name": "Find Who's Hiring Threads",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        448,
+        112
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://hn.algolia.com/api/v1/search_by_date",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "tags",
+              "value": "story,author_whoishiring"
+            },
+            {
+              "name": "hitsPerPage",
+              "value": "10"
+            }
+          ]
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Monthly on the 2nd": {
+      "main": [
+        [
+          {
+            "node": "Job Search Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick Latest Thread": {
+      "main": [
+        [
+          {
+            "node": "Load Thread Comments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Thread Comments": {
+      "main": [
+        [
+          {
+            "node": "One Item per Job Post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One Item per Job Post": {
+      "main": [
+        [
+          {
+            "node": "Score Fit with AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score Fit with AI": {
+      "main": [
+        [
+          {
+            "node": "Strong Matches Only",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Score Fit with AI",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fit Schema": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Score Fit with AI",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Strong Matches Only": {
+      "main": [
+        [
+          {
+            "node": "Build Match Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Match Row": {
+      "main": [
+        [
+          {
+            "node": "Save Matches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Matches": {
+      "main": [
+        [
+          {
+            "node": "Collect Matches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect Matches": {
+      "main": [
+        [
+          {
+            "node": "Email Match Digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Job Search Settings": {
+      "main": [
+        [
+          {
+            "node": "Find Who's Hiring Threads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Who's Hiring Threads": {
+      "main": [
+        [
+          {
+            "node": "Pick Latest Thread",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

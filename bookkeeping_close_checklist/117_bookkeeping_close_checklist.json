@@ -1,0 +1,608 @@
+{
+  "id": "yPy6mp0IxAHuNYrw",
+  "name": "Monthly Bookkeeping Close",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 1 * *"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        208
+      ],
+      "id": "5ebeafdb-d8ee-5a02-ae4f-4de8e5ca1152",
+      "name": "1st of Month 8 AM"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f0",
+              "name": "firmName",
+              "value": "Your Bookkeeping Co.",
+              "type": "string"
+            },
+            {
+              "id": "f1",
+              "name": "senderName",
+              "value": "Sam, Your Bookkeeping Co.",
+              "type": "string"
+            },
+            {
+              "id": "f2",
+              "name": "sheetId",
+              "value": "REPLACE_WITH_SPREADSHEET_ID",
+              "type": "string"
+            },
+            {
+              "id": "f3",
+              "name": "clickupTeamId",
+              "value": "REPLACE_WITH_TEAM_ID",
+              "type": "string"
+            },
+            {
+              "id": "f4",
+              "name": "clickupSpaceId",
+              "value": "REPLACE_WITH_SPACE_ID",
+              "type": "string"
+            },
+            {
+              "id": "f5",
+              "name": "clickupListId",
+              "value": "REPLACE_WITH_LIST_ID",
+              "type": "string"
+            },
+            {
+              "id": "f6",
+              "name": "closeDueDay",
+              "value": 10,
+              "type": "number"
+            },
+            {
+              "id": "f7",
+              "name": "teamChannel",
+              "value": "month-end",
+              "type": "string"
+            },
+            {
+              "id": "f8",
+              "name": "checklist",
+              "value": "Reconcile bank and credit card accounts\nReview uncategorized transactions\nMatch receipts over $75\nReview AR and AP aging\nBook payroll and accruals\nReview P&L vs last month\nSend reports to client",
+              "type": "string"
+            },
+            {
+              "id": "f9",
+              "name": "month",
+              "value": "={{ $now.minus(1, 'month').toFormat('MMMM yyyy') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        208
+      ],
+      "id": "c0b82b3b-86ad-5d66-b3a9-5ad61c8e63b2",
+      "name": "Close Settings"
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Close Settings').first().json.sheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Clients"
+        },
+        "options": {},
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "status",
+              "lookupValue": "active"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        448,
+        208
+      ],
+      "id": "a206fb18-6f98-58eb-a2f8-46b425a189fa",
+      "name": "Read Bookkeeping Clients",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "task",
+        "operation": "create",
+        "authentication": "accessToken",
+        "team": "={{ $('Close Settings').first().json.clickupTeamId }}",
+        "space": "={{ $('Close Settings').first().json.clickupSpaceId }}",
+        "folderless": true,
+        "list": "={{ $('Close Settings').first().json.clickupListId }}",
+        "name": "={{ $json.client }}: {{ $('Close Settings').first().json.month }} close",
+        "additionalFields": {
+          "content": "=**Client:** {{ $json.client }}\n**Bookkeeper:** {{ $json.bookkeeper }}\n\n{{ $('Close Settings').first().json.checklist.split('\\n').map(l => '- [ ] ' + l).join('\\n') }}",
+          "dueDate": "={{ $now.set({ day: $('Close Settings').first().json.closeDueDay }).toISO() }}",
+          "markdownContent": true
+        }
+      },
+      "type": "n8n-nodes-base.clickUp",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        208
+      ],
+      "id": "2c57f096-eadc-553f-bac8-2a31c0ed1ee1",
+      "name": "Create Close Task",
+      "credentials": {
+        "clickUpApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "ClickUp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Close Settings').first().json.sheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Questions"
+        },
+        "options": {},
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "status",
+              "lookupValue": "open"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        896,
+        208
+      ],
+      "id": "02a1744f-5182-5f88-9a20-f0f67ad83c8e",
+      "name": "Read Open Questions",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Bookkeepers log raw questions in the Questions tab during the month. One item per client, with their task link.\nconst clients = $('Read Bookkeeping Clients').all().map((i) => i.json);\nconst tasks = $('Create Close Task').all().map((i) => i.json);\nconst qs = $input.all().map((i) => i.json).filter((q) => q && q.client);\nreturn clients.map((c, i) => {\n  const mine = qs.filter((q) => String(q.client).toLowerCase() === String(c.client).toLowerCase());\n  return { json: { client: c.client, contactName: (c.contactName || 'there').split(' ')[0], email: c.email, bookkeeper: c.bookkeeper,\n    taskUrl: tasks[i]?.url || '', questions: mine.map((q) => ({ date: q.date, amount: q.amount, payee: q.payee, note: q.note })), questionCount: mine.length } };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        208
+      ],
+      "id": "ab74346f-ba4a-53fe-8e0e-b1bdfca5bf69",
+      "name": "Group Questions by Client"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Client: {{ $json.client }} (contact {{ $json.contactName }})\nMonth: {{ $('Close Settings').first().json.month }}\nRaw notes:\n{{ $json.questions.map(q => '- ' + [q.date, q.amount ? '$' + q.amount : '', q.payee, q.note].filter(Boolean).join(' | ')).join('\\n') }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "=You turn a bookkeeper's raw notes into a short, plain-English email from {{ $('Close Settings').first().json.senderName }} to a small-business client. Number each question. Keep date, amount and payee so the client can find it. Ask what the expense was for or which category fits, never accuse. Under 220 words. No accounting jargon."
+            }
+          ]
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        2016,
+        208
+      ],
+      "id": "b8117b9a-5de7-5ca3-b561-c4082102852b",
+      "name": "Write Client Questions"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-haiku-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 900,
+          "temperature": 0.3
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        2032,
+        432
+      ],
+      "id": "946eb5b0-580a-58b6-a463-9c5675769fe8",
+      "name": "Claude Model",
+      "credentials": {
+        "anthropicApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{\n \"subject\": \"A few quick questions for your October books\",\n \"body\": \"Hi Dana, ...\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        2160,
+        432
+      ],
+      "id": "950f9cfc-0f8c-5883-8481-5504af3db4b1",
+      "name": "Questions Schema"
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $('Group Questions by Client').item.json.email }}",
+        "subject": "={{ $json.output.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.output.body }}\n\nJust reply to this email with your answers.\n\n{{ $('Close Settings').first().json.senderName }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2352,
+        208
+      ],
+      "id": "cb252af7-4fb5-5dbd-adb3-40deebe544f2",
+      "name": "Email Questions to Client",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      },
+      "webhookId": "6c4e9704-d739-4e70-afd4-6be597abdb96"
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Close Settings').first().json.sheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Close Log"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "month": "={{ $('Close Settings').first().json.month }}",
+            "client": "={{ $('Group Questions by Client').item.json.client }}",
+            "taskUrl": "={{ $('Group Questions by Client').item.json.taskUrl }}",
+            "openQuestions": "={{ $('Group Questions by Client').item.json.questionCount }}",
+            "startedAt": "={{ $now.toISO() }}"
+          },
+          "schema": [
+            {
+              "id": "month",
+              "displayName": "month",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "client",
+              "displayName": "client",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "taskUrl",
+              "displayName": "taskUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "openQuestions",
+              "displayName": "openQuestions",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "startedAt",
+              "displayName": "startedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1344,
+        208
+      ],
+      "id": "35046e0c-214b-5ce8-afeb-a1936928e3eb",
+      "name": "Log Close Started",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Close Settings').first().json.teamChannel }}"
+        },
+        "messageType": "text",
+        "text": "=:calendar: *{{ $('Close Settings').first().json.month }} close started* for {{ $('Read Bookkeeping Clients').all().length }} clients. Tasks are in ClickUp, due on the {{ $('Close Settings').first().json.closeDueDay }}th. Questions went to {{ $('Group Questions by Client').all().filter(c => c.json.questionCount > 0).length }} clients.",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1568,
+        208
+      ],
+      "id": "340a35d6-d400-5dfc-9ea3-83e5951ac1a4",
+      "name": "Post Close Kickoff",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      },
+      "executeOnce": true,
+      "webhookId": "c77ec598-7715-46bd-8cb8-a94b2c50c509"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $('Group Questions by Client').all().filter((i) => i.json.questionCount > 0);"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1792,
+        208
+      ],
+      "id": "fca85ae9-9e85-512c-aedb-7b080bfe6a71",
+      "name": "Clients with Questions"
+    }
+  ],
+  "connections": {
+    "Claude Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Write Client Questions",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Questions Schema": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Write Client Questions",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1st of Month 8 AM": {
+      "main": [
+        [
+          {
+            "node": "Close Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Close Settings": {
+      "main": [
+        [
+          {
+            "node": "Read Bookkeeping Clients",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Bookkeeping Clients": {
+      "main": [
+        [
+          {
+            "node": "Create Close Task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Close Task": {
+      "main": [
+        [
+          {
+            "node": "Read Open Questions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Open Questions": {
+      "main": [
+        [
+          {
+            "node": "Group Questions by Client",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Group Questions by Client": {
+      "main": [
+        [
+          {
+            "node": "Log Close Started",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Close Started": {
+      "main": [
+        [
+          {
+            "node": "Post Close Kickoff",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post Close Kickoff": {
+      "main": [
+        [
+          {
+            "node": "Clients with Questions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clients with Questions": {
+      "main": [
+        [
+          {
+            "node": "Write Client Questions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Client Questions": {
+      "main": [
+        [
+          {
+            "node": "Email Questions to Client",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "nodeGroups": [],
+  "tags": []
+}

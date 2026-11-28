@@ -1,0 +1,800 @@
+{
+  "id": "Kc250QiLNo1A2FcW",
+  "name": "Engagement Letter and Intake",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "new-engagement",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        208
+      ],
+      "id": "20d1af72-2da2-52e9-b3eb-ee7583853168",
+      "name": "New Engagement",
+      "webhookId": "76985618-9504-58bb-b4d8-dd8f1cc1d1f2"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f0",
+              "name": "firmName",
+              "value": "Your CPA Firm",
+              "type": "string"
+            },
+            {
+              "id": "f1",
+              "name": "partnerName",
+              "value": "Alex Morgan, CPA",
+              "type": "string"
+            },
+            {
+              "id": "f2",
+              "name": "templateDocId",
+              "value": "REPLACE_WITH_LETTER_TEMPLATE_DOC_ID",
+              "type": "string"
+            },
+            {
+              "id": "f3",
+              "name": "lettersFolderId",
+              "value": "REPLACE_WITH_FOLDER_ID",
+              "type": "string"
+            },
+            {
+              "id": "f4",
+              "name": "intakeFormLink",
+              "value": "https://forms.example.com/tax-intake",
+              "type": "string"
+            },
+            {
+              "id": "f5",
+              "name": "partnerChannel",
+              "value": "engagements",
+              "type": "string"
+            },
+            {
+              "id": "f6",
+              "name": "sheetId",
+              "value": "REPLACE_WITH_SPREADSHEET_ID",
+              "type": "string"
+            },
+            {
+              "id": "f7",
+              "name": "taxYear",
+              "value": "={{ $now.minus(1, 'year').toFormat('yyyy') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        208
+      ],
+      "id": "1fadeefb-6651-5663-9b92-1f89584635cb",
+      "name": "Engagement Settings"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f0",
+              "name": "clientName",
+              "value": "={{ ($json.body.clientName || '').trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "f1",
+              "name": "email",
+              "value": "={{ ($json.body.email || '').trim().toLowerCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "f2",
+              "name": "service",
+              "value": "={{ $json.body.service || 'Individual tax return (Form 1040)' }}",
+              "type": "string"
+            },
+            {
+              "id": "f3",
+              "name": "fee",
+              "value": "={{ Number($json.body.fee) || 0 }}",
+              "type": "string"
+            },
+            {
+              "id": "f4",
+              "name": "entityType",
+              "value": "={{ $json.body.entityType || 'Individual' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        448,
+        208
+      ],
+      "id": "402b3fcc-47fa-5b28-96ad-a052576d9ed9",
+      "name": "Normalize Client"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "c0",
+              "leftValue": "={{ /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test($json.email) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.clientName.length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "c2",
+              "leftValue": "={{ $json.fee > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        208
+      ],
+      "id": "32ea51d4-1347-5fa8-ae2f-93fc1100f146",
+      "name": "Valid Client?"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"ok\": true, \"message\": \"Engagement letter is being prepared\"}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        896,
+        208
+      ],
+      "id": "39bd7cc5-0cc6-52c4-a7b8-19e0532d841e",
+      "name": "Confirm Engagement"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"ok\": false, \"message\": \"clientName, a valid email and a fee are required\"}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        896,
+        400
+      ],
+      "id": "2ead58af-2c43-55be-9580-e81925a849d6",
+      "name": "Reject Bad Data"
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "operation": "copy",
+        "authentication": "oAuth2",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Engagement Settings').first().json.templateDocId }}"
+        },
+        "name": "={{ $('Normalize Client').item.json.clientName }} - {{ $('Engagement Settings').first().json.taxYear }} Engagement Letter",
+        "sameFolder": false,
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Engagement Settings').first().json.lettersFolderId }}"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1120,
+        208
+      ],
+      "id": "951a3f01-bf5c-51c2-b81e-b3be916963f5",
+      "name": "Copy Letter Template",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "document",
+        "operation": "update",
+        "authentication": "oAuth2",
+        "documentURL": "={{ $json.id }}",
+        "simple": true,
+        "actionsUi": {
+          "actionFields": [
+            {
+              "object": "text",
+              "action": "replaceAll",
+              "text": "{{client_name}}",
+              "replaceText": "={{ $('Normalize Client').item.json.clientName }}",
+              "matchCase": true
+            },
+            {
+              "object": "text",
+              "action": "replaceAll",
+              "text": "{{service}}",
+              "replaceText": "={{ $('Normalize Client').item.json.service }}",
+              "matchCase": true
+            },
+            {
+              "object": "text",
+              "action": "replaceAll",
+              "text": "{{fee}}",
+              "replaceText": "={{ '$' + $('Normalize Client').item.json.fee.toLocaleString('en-US') }}",
+              "matchCase": true
+            },
+            {
+              "object": "text",
+              "action": "replaceAll",
+              "text": "{{tax_year}}",
+              "replaceText": "={{ $('Engagement Settings').first().json.taxYear }}",
+              "matchCase": true
+            },
+            {
+              "object": "text",
+              "action": "replaceAll",
+              "text": "{{entity_type}}",
+              "replaceText": "={{ $('Normalize Client').item.json.entityType }}",
+              "matchCase": true
+            },
+            {
+              "object": "text",
+              "action": "replaceAll",
+              "text": "{{date}}",
+              "replaceText": "={{ $now.toFormat('MMMM d, yyyy') }}",
+              "matchCase": true
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        208
+      ],
+      "id": "a0ae9cc5-c573-519b-85ad-3dcbb2e64d6b",
+      "name": "Fill Letter",
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Docs account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "operation": "share",
+        "authentication": "oAuth2",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Copy Letter Template').item.json.id }}"
+        },
+        "permissionsUi": {
+          "permissionsValues": {
+            "role": "commenter",
+            "type": "user",
+            "emailAddress": "={{ $('Normalize Client').item.json.email }}"
+          }
+        },
+        "options": {
+          "sendNotificationEmail": false
+        }
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1568,
+        208
+      ],
+      "id": "dbd22e26-96bc-5663-81c7-ef4c47bbfb08",
+      "name": "Share Letter with Client",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendAndWait",
+        "sendTo": "={{ $('Normalize Client').item.json.email }}",
+        "subject": "=Your {{ $('Engagement Settings').first().json.taxYear }} engagement letter from {{ $('Engagement Settings').first().json.firmName }}",
+        "message": "=Hi {{ $('Normalize Client').item.json.clientName }},\n\nPlease read your engagement letter for {{ $('Normalize Client').item.json.service }} (fee {{ '$' + $('Normalize Client').item.json.fee.toLocaleString('en-US') }}):\nhttps://docs.google.com/document/d/{{ $('Copy Letter Template').item.json.id }}/view\n\nIf you agree to the terms, click Accept below. Your click is recorded with the date and time.\n\n{{ $('Engagement Settings').first().json.partnerName }}",
+        "responseType": "approval",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "approveLabel": "I accept the terms",
+            "disapproveLabel": "I have questions"
+          }
+        },
+        "options": {
+          "appendAttribution": false,
+          "limitWaitTime": {
+            "values": {
+              "limitType": "afterTimeInterval",
+              "resumeAmount": 14,
+              "resumeUnit": "days"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1792,
+        208
+      ],
+      "id": "1af25d83-c3b0-535a-9e93-8220aeecde6a",
+      "name": "Ask Client to Accept",
+      "webhookId": "7481cc7f-4306-5353-9702-699a804ef134",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "c0",
+              "leftValue": "={{ $json.data.approved === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2016,
+        208
+      ],
+      "id": "d0f75619-d8d5-5c22-b0e3-b9b21cc4d79c",
+      "name": "Accepted?"
+    },
+    {
+      "parameters": {
+        "resource": "contact",
+        "operation": "upsert",
+        "authentication": "appToken",
+        "email": "={{ $('Normalize Client').item.json.email }}",
+        "additionalFields": {
+          "lifeCycleStage": "customer",
+          "companyName": "={{ $('Normalize Client').item.json.clientName }}"
+        }
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        2240,
+        208
+      ],
+      "id": "2c021ca6-903f-5267-8900-c503a63c4664",
+      "name": "Save Client to HubSpot",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "HubSpot account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $('Normalize Client').item.json.email }}",
+        "subject": "=Next step: your {{ $('Engagement Settings').first().json.taxYear }} intake",
+        "emailType": "text",
+        "message": "=Thank you, {{ $('Normalize Client').item.json.clientName }}. We have your signed engagement.\n\nPlease fill in the intake form and upload your documents here:\n{{ $('Engagement Settings').first().json.intakeFormLink }}?email={{ encodeURIComponent($('Normalize Client').item.json.email) }}\n\n{{ $('Engagement Settings').first().json.partnerName }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2464,
+        208
+      ],
+      "id": "3629e68f-b17c-59be-93c1-e2a1a4df2366",
+      "name": "Send Intake Form",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      },
+      "webhookId": "35db24bb-3243-4dad-9296-8bfc94efb6eb"
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Engagement Settings').first().json.sheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Engagements"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "client": "={{ $('Normalize Client').item.json.clientName }}",
+            "email": "={{ $('Normalize Client').item.json.email }}",
+            "service": "={{ $('Normalize Client').item.json.service }}",
+            "fee": "={{ $('Normalize Client').item.json.fee }}",
+            "letterId": "={{ $('Copy Letter Template').item.json.id }}",
+            "acceptedAt": "={{ $now.toISO() }}",
+            "taxYear": "={{ $('Engagement Settings').first().json.taxYear }}"
+          },
+          "schema": [
+            {
+              "id": "client",
+              "displayName": "client",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "service",
+              "displayName": "service",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "fee",
+              "displayName": "fee",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "letterId",
+              "displayName": "letterId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "acceptedAt",
+              "displayName": "acceptedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "taxYear",
+              "displayName": "taxYear",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2688,
+        208
+      ],
+      "id": "62e66042-b18c-53a7-b16d-91838e9e3351",
+      "name": "Log Acceptance",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Engagement Settings').first().json.partnerChannel }}"
+        },
+        "messageType": "text",
+        "text": "=:raising_hand: *{{ $('Normalize Client').item.json.clientName }}* did not accept the {{ $('Engagement Settings').first().json.taxYear }} engagement letter (clicked 'questions' or no reply in 14 days). Please call them. Letter: https://docs.google.com/document/d/{{ $('Copy Letter Template').item.json.id }}/edit",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        2240,
+        400
+      ],
+      "id": "fe0b1855-49cb-5381-b415-b6df95c67847",
+      "name": "Alert Partner",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      },
+      "webhookId": "4e2f1a71-76b0-47a2-b4d4-c0463ffc43ee"
+    }
+  ],
+  "connections": {
+    "New Engagement": {
+      "main": [
+        [
+          {
+            "node": "Engagement Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Engagement Settings": {
+      "main": [
+        [
+          {
+            "node": "Normalize Client",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Client": {
+      "main": [
+        [
+          {
+            "node": "Valid Client?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid Client?": {
+      "main": [
+        [
+          {
+            "node": "Confirm Engagement",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reject Bad Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirm Engagement": {
+      "main": [
+        [
+          {
+            "node": "Copy Letter Template",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Copy Letter Template": {
+      "main": [
+        [
+          {
+            "node": "Fill Letter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fill Letter": {
+      "main": [
+        [
+          {
+            "node": "Share Letter with Client",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Share Letter with Client": {
+      "main": [
+        [
+          {
+            "node": "Ask Client to Accept",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask Client to Accept": {
+      "main": [
+        [
+          {
+            "node": "Accepted?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Accepted?": {
+      "main": [
+        [
+          {
+            "node": "Save Client to HubSpot",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Alert Partner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Client to HubSpot": {
+      "main": [
+        [
+          {
+            "node": "Send Intake Form",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Intake Form": {
+      "main": [
+        [
+          {
+            "node": "Log Acceptance",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "nodeGroups": [],
+  "tags": []
+}

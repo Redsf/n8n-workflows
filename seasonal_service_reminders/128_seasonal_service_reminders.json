@@ -1,0 +1,483 @@
+{
+  "id": "eh7n6JT5crx43dhg",
+  "name": "Seasonal Service Reminders",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * 1"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        208
+      ],
+      "id": "f4664f45-0160-5e45-8f32-0b7b4e169de1",
+      "name": "Mondays 9 AM"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f0",
+              "name": "businessName",
+              "value": "Your Home Services",
+              "type": "string"
+            },
+            {
+              "id": "f1",
+              "name": "senderName",
+              "value": "Sam, Your Home Services",
+              "type": "string"
+            },
+            {
+              "id": "f2",
+              "name": "sheetId",
+              "value": "REPLACE_WITH_SPREADSHEET_ID",
+              "type": "string"
+            },
+            {
+              "id": "f3",
+              "name": "bookingLink",
+              "value": "https://cal.com/your-company/seasonal",
+              "type": "string"
+            },
+            {
+              "id": "f4",
+              "name": "smsFromNumber",
+              "value": "+15550000000",
+              "type": "string"
+            },
+            {
+              "id": "f5",
+              "name": "weeklyLimit",
+              "value": 150,
+              "type": "number"
+            },
+            {
+              "id": "f6",
+              "name": "seasons",
+              "value": "spring: Mar-May: Spring cleanup, AC tune-up, gutter cleaning\nsummer: Jun-Aug: Irrigation check, pest treatment\nfall: Sep-Nov: Leaf removal, furnace tune-up, gutter cleaning, winterize irrigation\nwinter: Dec-Feb: Snow removal contract, holiday lights",
+              "type": "string"
+            },
+            {
+              "id": "f7",
+              "name": "today",
+              "value": "={{ $now.toFormat('yyyy-MM-dd') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        208
+      ],
+      "id": "82a8e4c4-9449-54be-a82f-ae1eb13cee24",
+      "name": "Season Settings"
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Season Settings').first().json.sheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Customers"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        448,
+        208
+      ],
+      "id": "7ab549b6-34fa-55f3-a52f-ab45b8f9b053",
+      "name": "Read Customers",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Current season from Settings. Offer each customer the seasonal services that match what they bought before. Once per season, capped per week.\nconst s = $('Season Settings').first().json;\nconst month = new Date(s.today + 'T00:00:00Z').getUTCMonth();\nconst MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];\nconst seasons = String(s.seasons).split('\\n').map((l) => { const [name, range, svc] = l.split(':').map((x) => x.trim()); const [a, b] = range.split('-').map((m) => MONTHS.indexOf(m));\n  return { name, months: a <= b ? Array.from({ length: b - a + 1 }, (_, i) => a + i) : [...Array.from({ length: 12 - a }, (_, i) => a + i), ...Array.from({ length: b + 1 }, (_, i) => i)], services: svc.split(',').map((x) => x.trim()) }; });\nconst season = seasons.find((x) => x.months.includes(month));\nconst key = `${season.name}-${s.today.slice(0, 4)}`;\nconst out = [];\nfor (const { json: c } of $input.all()) {\n  if (!c.email || c.seasonReminded === key || String(c.optOut).toLowerCase() === 'yes') continue;\n  const past = String(c.pastServices || '').toLowerCase();\n  const match = season.services.filter((svc) => svc.toLowerCase().split(' ').some((w) => w.length > 4 && past.includes(w)));\n  out.push({ json: { row_number: c.row_number, name: c.name, firstName: (c.name || 'there').split(' ')[0], email: c.email, phone: c.phone || '', city: c.city || '',\n    season: season.name, seasonKey: key, offer: (match.length ? match : season.services).slice(0, 2), returning: match.length > 0 } });\n}\nreturn out.slice(0, Number(s.weeklyLimit));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        208
+      ],
+      "id": "b31013b4-6728-57da-9006-5fa58b19a0b6",
+      "name": "Pick Seasonal Offers"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Customer: {{ $json.name }} in {{ $json.city || 'our area' }}\nSeason: {{ $json.season }}\nOffer: {{ $json.offer.join(' and ') }}\nReturning for this service: {{ $json.returning }}\nBooking link: {{ $('Season Settings').first().json.bookingLink }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "=You write a short seasonal reminder from {{ $('Season Settings').first().json.businessName }} to a past customer. Mention the season and the 1-2 services offered, and why now is the right time in one plain sentence (no scare tactics, no fake deadlines). If they are a returning customer for this service, say thanks for last time. Include the booking link exactly. Email: 3-5 sentences. SMS: under 300 characters ending with 'Reply STOP to opt out.'"
+            }
+          ]
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        896,
+        208
+      ],
+      "id": "2e25c5c6-1512-5cfc-93db-696341f6c46a",
+      "name": "Write Seasonal Reminder"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-haiku-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 700,
+          "temperature": 0.3
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        912,
+        432
+      ],
+      "id": "fc5226c1-2ccb-5a03-b719-401097070d04",
+      "name": "Claude Model",
+      "credentials": {
+        "anthropicApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{\n \"subject\": \"Fall is here: book your furnace tune-up\",\n \"email\": \"Hi Maria, ...\",\n \"sms\": \"Hi Maria, ... Reply STOP to opt out.\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1040,
+        432
+      ],
+      "id": "2995d01b-cf52-5da0-a030-81e5911c2fbc",
+      "name": "Reminder Schema"
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $('Pick Seasonal Offers').item.json.email }}",
+        "subject": "={{ $json.output.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.output.email }}\n\n{{ $('Season Settings').first().json.senderName }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1232,
+        208
+      ],
+      "id": "7e0ff759-c4f5-5277-88dd-5669091a8837",
+      "name": "Email Reminder",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      },
+      "webhookId": "8219f765-903c-4cfe-ba79-43ff335d5bb0"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "c0",
+              "leftValue": "={{ $('Pick Seasonal Offers').item.json.phone.length > 6 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1456,
+        208
+      ],
+      "id": "b0c24741-e55c-55d6-b898-582444f507b9",
+      "name": "Has Phone?"
+    },
+    {
+      "parameters": {
+        "resource": "sms",
+        "operation": "send",
+        "from": "={{ $('Season Settings').first().json.smsFromNumber }}",
+        "to": "={{ $('Pick Seasonal Offers').item.json.phone }}",
+        "message": "={{ $('Write Seasonal Reminder').item.json.output.sms }}",
+        "toWhatsapp": false,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        1680,
+        208
+      ],
+      "id": "954e44a7-0391-562e-b001-8310b45b2c98",
+      "name": "Text Reminder",
+      "credentials": {
+        "twilioApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Twilio account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "update",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Season Settings').first().json.sheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Customers"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "row_number"
+          ],
+          "value": {
+            "row_number": "={{ $('Pick Seasonal Offers').item.json.row_number }}",
+            "seasonReminded": "={{ $('Pick Seasonal Offers').item.json.seasonKey }}"
+          },
+          "schema": [
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true
+            },
+            {
+              "id": "seasonReminded",
+              "displayName": "seasonReminded",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1904,
+        208
+      ],
+      "id": "c7782927-3095-55bf-9855-cd2d69a3abd9",
+      "name": "Mark Season Reminded",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Claude Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Write Seasonal Reminder",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reminder Schema": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Write Seasonal Reminder",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mondays 9 AM": {
+      "main": [
+        [
+          {
+            "node": "Season Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Season Settings": {
+      "main": [
+        [
+          {
+            "node": "Read Customers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Customers": {
+      "main": [
+        [
+          {
+            "node": "Pick Seasonal Offers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick Seasonal Offers": {
+      "main": [
+        [
+          {
+            "node": "Write Seasonal Reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Seasonal Reminder": {
+      "main": [
+        [
+          {
+            "node": "Email Reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Reminder": {
+      "main": [
+        [
+          {
+            "node": "Has Phone?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Phone?": {
+      "main": [
+        [
+          {
+            "node": "Text Reminder",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Season Reminded",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Text Reminder": {
+      "main": [
+        [
+          {
+            "node": "Mark Season Reminded",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "nodeGroups": [],
+  "tags": []
+}

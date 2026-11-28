@@ -1,0 +1,776 @@
+{
+  "id": "3sek7yF6H9JZrvcB",
+  "name": "Patient Intake Before the Visit",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * *"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        208
+      ],
+      "id": "aac74644-43a4-551b-acfa-6d68977f5771",
+      "name": "Daily 8 AM"
+    },
+    {
+      "parameters": {
+        "formTitle": "New patient intake",
+        "formDescription": "Please complete this before your visit. It saves about 15 minutes at check-in.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Appointment reference (from your email)",
+              "fieldName": "appointmentId",
+              "fieldType": "text",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Full name",
+              "fieldName": "name",
+              "fieldType": "text",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Date of birth",
+              "fieldName": "dob",
+              "fieldType": "date",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldName": "email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Phone",
+              "fieldName": "phone",
+              "fieldType": "text",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Insurance provider",
+              "fieldName": "insurer",
+              "fieldType": "text",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Member ID",
+              "fieldName": "memberId",
+              "fieldType": "text",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Current medications",
+              "fieldName": "medications",
+              "fieldType": "textarea",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Allergies",
+              "fieldName": "allergies",
+              "fieldType": "textarea",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Reason for visit",
+              "fieldName": "reason",
+              "fieldType": "textarea",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Insurance card (photo)",
+              "fieldName": "insuranceCard",
+              "fieldType": "file",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "I confirm this information is accurate and agree to the privacy notice",
+              "fieldName": "consent",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "I agree"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "options": {
+          "path": "patient-intake",
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        448
+      ],
+      "id": "72ab4773-3a9b-57fe-b74c-ec100c1195dd",
+      "name": "Patient Intake Form",
+      "webhookId": "c87475cb-6e2e-51c9-8b5c-3970f985d3bc"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f0",
+              "name": "practiceName",
+              "value": "Your Dental Practice",
+              "type": "string"
+            },
+            {
+              "id": "f1",
+              "name": "calendarId",
+              "value": "REPLACE_WITH_APPOINTMENTS_CALENDAR_ID",
+              "type": "string"
+            },
+            {
+              "id": "f2",
+              "name": "sheetId",
+              "value": "REPLACE_WITH_SPREADSHEET_ID",
+              "type": "string"
+            },
+            {
+              "id": "f3",
+              "name": "cardsFolderId",
+              "value": "REPLACE_WITH_DRIVE_FOLDER_ID",
+              "type": "string"
+            },
+            {
+              "id": "f4",
+              "name": "frontDeskChannel",
+              "value": "front-desk",
+              "type": "string"
+            },
+            {
+              "id": "f5",
+              "name": "intakeLink",
+              "value": "https://YOUR-N8N/form/patient-intake",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        208
+      ],
+      "id": "7073b708-03bb-56da-8834-d1e48f191d94",
+      "name": "Intake Settings"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "renameOutput": true,
+              "outputKey": "send intake links",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "id": "r0",
+                    "leftValue": "={{ $json.reason === undefined }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "renameOutput": true,
+              "outputKey": "intake received",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "id": "r1",
+                    "leftValue": "={{ $json.reason !== undefined }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        448,
+        208
+      ],
+      "id": "f255592f-b3b3-50a4-b14c-fdae524c889a",
+      "name": "Which Trigger?"
+    },
+    {
+      "parameters": {
+        "resource": "event",
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Intake Settings').first().json.calendarId }}"
+        },
+        "returnAll": true,
+        "timeMin": "={{ $now.plus(2, 'days').startOf('day').toISO() }}",
+        "timeMax": "={{ $now.plus(2, 'days').endOf('day').toISO() }}",
+        "options": {
+          "orderBy": "startTime",
+          "recurringEventHandling": "expand"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.4,
+      "position": [
+        672,
+        208
+      ],
+      "id": "f32f0fae-cf77-5968-976c-917d3c6476d3",
+      "name": "Get Upcoming Appointments",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Appointments two days out whose title or description says \"New patient\" and that have a patient email as a guest. Skip ones already marked intake done.\nreturn $input.all().filter(({ json: e }) => /new patient/i.test((e.summary || '') + ' ' + (e.description || '')) && !/intake: done/i.test(e.description || ''))\n  .map(({ json: e }) => { const g = (e.attendees || []).find((a) => !a.self && a.email); return g ? { json: { eventId: e.id, email: g.email, name: g.displayName || 'there', start: e.start?.dateTime } } : null; })\n  .filter(Boolean);"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        208
+      ],
+      "id": "edde20d4-098a-510d-a050-eee456f65a95",
+      "name": "Pick New Patients"
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $json.email }}",
+        "subject": "=Before your visit to {{ $('Intake Settings').first().json.practiceName }}",
+        "emailType": "text",
+        "message": "=Hello {{ $json.name }},\n\nWe look forward to seeing you on {{ DateTime.fromISO($json.start).toFormat('cccc, MMMM d') }} at {{ DateTime.fromISO($json.start).toFormat('h:mm a') }}.\n\nPlease complete your intake form before the visit:\n{{ $('Intake Settings').first().json.intakeLink }}?appointmentId={{ $json.eventId }}\n\nYour appointment reference is {{ $json.eventId }}.\n\n{{ $('Intake Settings').first().json.practiceName }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        208
+      ],
+      "id": "65575ca1-6c6b-5418-9960-23ddd517ad7d",
+      "name": "Email Intake Link",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      },
+      "webhookId": "ea62b5ca-d81f-4dac-b793-ba38846c1011"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "language": "javaScript",
+        "jsCode": "// Deterministic checks only: no AI touches patient data. Flags what the front desk should confirm at check-in.\nconst p = $json;\nconst missing = [];\nif (!p.insurer || !p.memberId) missing.push('insurance details');\nif (!p.medications) missing.push('medication list');\nif (!p.allergies) missing.push('allergies');\nconst hasCard = !!($binary && $binary.insuranceCard);\nreturn { json: { appointmentId: String(p.appointmentId || '').trim(), name: p.name, dob: p.dob, email: p.email, phone: p.phone, insurer: p.insurer || '', memberId: p.memberId || '',\n  medications: p.medications || '', allergies: p.allergies || '', reason: p.reason, hasCard, missing, submittedAt: new Date().toISOString() }, binary: $binary };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        400
+      ],
+      "id": "d5afe341-bb02-52d3-898d-d0582683f1ed",
+      "name": "Check Completeness"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "c0",
+              "leftValue": "={{ $json.hasCard }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        896,
+        400
+      ],
+      "id": "15e137c4-df59-50ac-9f0c-b3232bb75648",
+      "name": "Card Uploaded?"
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "operation": "upload",
+        "authentication": "oAuth2",
+        "inputDataFieldName": "insuranceCard",
+        "name": "={{ $json.appointmentId }} - insurance card",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Intake Settings').first().json.cardsFolderId }}"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1120,
+        400
+      ],
+      "id": "23fa7833-ed66-5aa6-a190-0dbcb4fb8e3c",
+      "name": "Save Insurance Card",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Intake Settings').first().json.sheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Intake"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "submittedAt": "={{ $('Check Completeness').item.json.submittedAt }}",
+            "appointmentId": "={{ $('Check Completeness').item.json.appointmentId }}",
+            "name": "={{ $('Check Completeness').item.json.name }}",
+            "dob": "={{ $('Check Completeness').item.json.dob }}",
+            "email": "={{ $('Check Completeness').item.json.email }}",
+            "phone": "={{ $('Check Completeness').item.json.phone }}",
+            "insurer": "={{ $('Check Completeness').item.json.insurer }}",
+            "memberId": "={{ $('Check Completeness').item.json.memberId }}",
+            "medications": "={{ $('Check Completeness').item.json.medications }}",
+            "allergies": "={{ $('Check Completeness').item.json.allergies }}",
+            "reason": "={{ $('Check Completeness').item.json.reason }}",
+            "cardFileId": "={{ $json.id || \"\" }}"
+          },
+          "schema": [
+            {
+              "id": "submittedAt",
+              "displayName": "submittedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "appointmentId",
+              "displayName": "appointmentId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "dob",
+              "displayName": "dob",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "insurer",
+              "displayName": "insurer",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "memberId",
+              "displayName": "memberId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "medications",
+              "displayName": "medications",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "allergies",
+              "displayName": "allergies",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "cardFileId",
+              "displayName": "cardFileId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1344,
+        400
+      ],
+      "id": "0ebef5a0-c527-5007-9165-d1e231cd700e",
+      "name": "Save Intake",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "event",
+        "operation": "update",
+        "calendar": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Intake Settings').first().json.calendarId }}"
+        },
+        "eventId": "={{ $('Check Completeness').item.json.appointmentId }}",
+        "useDefaultReminders": true,
+        "updateFields": {
+          "description": "=Intake: done {{ $now.toFormat('yyyy-MM-dd HH:mm') }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.4,
+      "position": [
+        1568,
+        400
+      ],
+      "id": "24deec81-4788-5994-bd44-609992af27ac",
+      "name": "Mark Intake Done",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Calendar account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Intake Settings').first().json.frontDeskChannel }}"
+        },
+        "messageType": "text",
+        "text": "=:clipboard: Intake received for appointment *{{ $('Check Completeness').item.json.appointmentId }}*. {{ $('Check Completeness').item.json.missing.length ? 'Confirm at check-in: ' + $('Check Completeness').item.json.missing.join(', ') + '.' : 'Complete.' }} Details are in the intake sheet.",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1792,
+        400
+      ],
+      "id": "6dcb58ce-39ef-5926-80da-a6a520682b18",
+      "name": "Tell Front Desk",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      },
+      "webhookId": "0e89fdc8-c988-4ef8-af1a-80855feac813"
+    }
+  ],
+  "connections": {
+    "Daily 8 AM": {
+      "main": [
+        [
+          {
+            "node": "Intake Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Patient Intake Form": {
+      "main": [
+        [
+          {
+            "node": "Intake Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Intake Settings": {
+      "main": [
+        [
+          {
+            "node": "Which Trigger?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Which Trigger?": {
+      "main": [
+        [
+          {
+            "node": "Get Upcoming Appointments",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Check Completeness",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Upcoming Appointments": {
+      "main": [
+        [
+          {
+            "node": "Pick New Patients",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick New Patients": {
+      "main": [
+        [
+          {
+            "node": "Email Intake Link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Completeness": {
+      "main": [
+        [
+          {
+            "node": "Card Uploaded?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Card Uploaded?": {
+      "main": [
+        [
+          {
+            "node": "Save Insurance Card",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save Intake",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Insurance Card": {
+      "main": [
+        [
+          {
+            "node": "Save Intake",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Intake": {
+      "main": [
+        [
+          {
+            "node": "Mark Intake Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Intake Done": {
+      "main": [
+        [
+          {
+            "node": "Tell Front Desk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "nodeGroups": [],
+  "tags": []
+}

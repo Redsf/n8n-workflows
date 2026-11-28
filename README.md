@@ -4,7 +4,7 @@
 
 ![Six workflows from this repo as real n8n canvases: abandoned cart recovery, cold email outreach, invoice processing, applicant screening, order and fulfillment sync, and review management, each labelled with its production outcome](assets/portfolio-hero.png)
 
-A collection of 91 production-style n8n automations covering AI agents, RAG knowledge systems, e-commerce operations, real estate, and HR document processing. Each workflow lives in its own folder as a ready-to-import JSON file with a README explaining what it does, how it's wired, and how to configure it.
+A collection of 115 production-style n8n automations covering AI agents, RAG knowledge systems, e-commerce operations, real estate, and HR document processing. Each workflow lives in its own folder as a ready-to-import JSON file with a README explaining what it does, how it's wired, and how to configure it.
 
 These solve real operational problems: recovering abandoned carts, qualifying and routing leads, extracting data from invoices, answering questions with grounded AI, and keeping teams informed without manual busywork.
 
@@ -41,7 +41,7 @@ Credentials are referenced by name only. No API keys, tokens, or secrets are sto
 ## Quality checks
 
 Every push runs [`scripts/validate_workflows.py`](scripts/validate_workflows.py)
-across all 91 workflows, plus a gitleaks scan of the working tree.
+across all 115 workflows, plus a gitleaks scan of the working tree.
 
 **Blocking (fails the build):**
 
@@ -56,7 +56,7 @@ across all 91 workflows, plus a gitleaks scan of the working tree.
 - Disabled nodes left on the canvas
 
 The advisory checks are deliberately not blocking, because they describe
-reliability posture rather than correctness. Worth knowing: **75 of 91
+reliability posture rather than correctness. Worth knowing: **99 of 115
 workflows have error handling**, either their own Error Trigger or the shared
 [Workflow Error Handler](workflow_error_handler). The rest will fail silently
 if you activate them as-is. The validator tells you which ones on every run.
@@ -212,6 +212,37 @@ Money left on the table and the admin around it: quotes, no-shows, failed paymen
 | 89 | [Purchase & Expense Approval in Slack](purchase_approval_slack) | Purchase request form with auto-approval under a limit, Slack Approve/Reject buttons above it, and a spend log. |
 | 90 | [Webinar Registration & No-Show Replay](webinar_registration_followup) | Webinar sign-up with calendar invite and reminders, then a replay plus offer for attendees and a replay for no-shows. |
 | 91 | [Churn-Risk Win-back](churn_risk_winback) | Weekly Claude-written win-back emails with an offer code for customers who have not ordered in 60 days. |
+
+### Client Service & Industry Operations
+
+Work that keeps clients informed and firms compliant, from status updates and offboarding to industry jobs for accounting, wealth, insurance, real estate, construction, law and healthcare. Built on a Settings node per workflow; errors go to the shared [Workflow Error Handler](workflow_error_handler).
+
+| # | Workflow | Summary |
+|---|----------|---------|
+| 92 | [Weekly Client Status Update](weekly_client_status_update) | Friday status email per client from the week's ClickUp tasks, written by Claude: done, next, and anything waiting on the client. |
+| 93 | [Client Offboarding](client_offboarding) | Archives the client folder, marks them former in HubSpot, sends a thank-you with exit survey and posts an access-removal checklist. |
+| 94 | [Invoice on Job Complete](job_complete_invoice) | Finds or creates the QuickBooks customer, builds the invoice from job lines, emails it and logs it; $0 jobs are flagged. |
+| 95 | [NPS Survey with Detractor Alerts](nps_survey_followup) | Sends an NPS survey after each job; Claude tags comments, detractors go to the owner with a call-back task, promoters get a review link. |
+| 96 | [Service Renewal and Upsell Reminders](service_upsell_reminders) | Reminds customers before a repeat service is due, with an optional per-customer upsell, by email and SMS. |
+| 97 | [HubSpot to QuickBooks Customer Sync](hubspot_quickbooks_customer_sync) | Hourly one-way sync of HubSpot customers into QuickBooks: creates, updates changed fields, writes the QuickBooks ID back. |
+| 98 | [Engagement Letter and Intake](engagement_letter_intake) | Fills and shares the engagement letter, records the client's click-to-accept, then sends the intake form; no answer goes to the partner. |
+| 99 | [Monthly Bookkeeping Close](bookkeeping_close_checklist) | Opens a ClickUp close checklist per client on the 1st and turns the team's raw questions into one plain-English email per client. |
+| 100 | [Extension and Filing Deadline Reminders](tax_deadline_reminders) | Reminds clients before filing deadlines with what is still missing, and asks the preparer in Slack whether to file an extension. |
+| 101 | [Annual Client Review Scheduler](annual_review_scheduler) | Invites clients due for their annual review, skips anyone booked, creates advisor follow-ups and keeps a dated compliance log. |
+| 102 | [RMD and Life-Event Reminders](rmd_life_event_reminders) | Flags 59½, Medicare, first-RMD and untaken-RMD milestones to the advisor and saves a Claude-written client email as a Gmail draft. |
+| 103 | [Certificate of Insurance Requests](coi_request_handler) | Reads COI request emails with Claude, drafts the certificate from the policy sheet, and replies with the PDF after CSR approval. |
+| 104 | [Insurance Quote Comparison Sheet](insurance_quote_comparison) | Quote form to a ranked carrier shortlist from your appetite sheet, written into a new comparison spreadsheet for the agent. |
+| 105 | [Claim Status Updates](claim_status_updates) | Emails and texts clients a plain-words claim update when the status changes or a week passes with no news. |
+| 106 | [Wire Fraud Guard for Closings](wire_fraud_guard) | Checks closing emails for look-alike senders and changed wire instructions; high risk is held, the team alerted and clients warned. |
+| 107 | [Showing Feedback Collector](showing_feedback_collector) | Asks buyer agents for feedback after each showing, summarises it for the seller and flags hot buyers to the listing agent. |
+| 108 | [Job Scheduling and Crew Dispatch](crew_dispatch) | Each evening: arrival-window emails to tomorrow's customers, a run sheet text to each crew lead and a dispatch board in Slack. |
+| 109 | [Change Order Approvals](change_order_approvals) | Numbers the change order, fills the document, gets the client's approval by email and updates the job budget only when approved. |
+| 110 | [Seasonal Service Reminders](seasonal_service_reminders) | Weekly seasonal offers matched to each customer's past services, written by Claude, once per season with a weekly cap. |
+| 111 | [Client Intake with Conflict Check](law_intake_conflict_check) | Fuzzy-matches new clients and opposing parties against the conflict index; possible conflicts go to an attorney in Slack. |
+| 112 | [Court and Filing Deadline Tracker](court_deadline_tracker) | Computes deadlines from trigger dates with weekend and holiday roll-forward, calendars them, reminds attorneys and escalates overdue ones. |
+| 113 | [Time Entry Reminders and Billing Prep](time_entry_billing_prep) | Daily nudge for missing time; at month end a Claude-reviewed prebill per matter with block-billing and vague-entry flags. |
+| 114 | [Patient Intake Before the Visit](patient_intake_forms) | Emails new patients an intake form before the visit; answers and insurance card are saved, no patient data goes to AI or Slack. |
+| 115 | [Recall Reminders for Checkups](recall_reminders) | Recall email before the checkup is due, a text after, then the front desk call list; booked patients drop out. |
 
 ## Stack
 

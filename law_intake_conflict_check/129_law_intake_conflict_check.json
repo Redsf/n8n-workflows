@@ -1,0 +1,781 @@
+{
+  "id": "bkv1R77D9UHLDXHw",
+  "name": "Client Intake with Conflict Check",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "legal-intake",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        208
+      ],
+      "id": "102ebde8-6669-5ff0-9875-efe9ebf30904",
+      "name": "Intake Submitted",
+      "webhookId": "cf3e44db-f7f6-5a11-b5fe-902c7f1309c9"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f0",
+              "name": "firmName",
+              "value": "Your Law Firm",
+              "type": "string"
+            },
+            {
+              "id": "f1",
+              "name": "sheetId",
+              "value": "REPLACE_WITH_SPREADSHEET_ID",
+              "type": "string"
+            },
+            {
+              "id": "f2",
+              "name": "attorneyChannel",
+              "value": "intake-review",
+              "type": "string"
+            },
+            {
+              "id": "f3",
+              "name": "bookingLink",
+              "value": "https://cal.com/your-firm/consult",
+              "type": "string"
+            },
+            {
+              "id": "f4",
+              "name": "matchThreshold",
+              "value": 0.85,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        208
+      ],
+      "id": "d640af29-0001-58bb-ab68-dae2166bae9a",
+      "name": "Intake Settings"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f0",
+              "name": "name",
+              "value": "={{ ($json.body.name || '').trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "f1",
+              "name": "email",
+              "value": "={{ ($json.body.email || '').trim().toLowerCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "f2",
+              "name": "phone",
+              "value": "={{ $json.body.phone || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "f3",
+              "name": "matterType",
+              "value": "={{ $json.body.matterType || 'General' }}",
+              "type": "string"
+            },
+            {
+              "id": "f4",
+              "name": "summary",
+              "value": "={{ String($json.body.summary || '').slice(0, 3000) }}",
+              "type": "string"
+            },
+            {
+              "id": "f5",
+              "name": "opposingParties",
+              "value": "={{ JSON.stringify([].concat($json.body.opposingParties || []).map(String).filter(Boolean)) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        448,
+        208
+      ],
+      "id": "ea307a3a-b235-5096-adfa-f7402bca26b7",
+      "name": "Normalize Intake"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "c0",
+              "leftValue": "={{ /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test($json.email) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.name.length > 1 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        208
+      ],
+      "id": "dc8fc177-98db-515a-8525-cc8043fdb3ff",
+      "name": "Valid Intake?"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"ok\": true, \"message\": \"Thank you. We will contact you within one business day.\"}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        896,
+        208
+      ],
+      "id": "b67e7e04-a6f3-5a0f-b101-762bd90e2f3a",
+      "name": "Confirm Intake"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"ok\": false, \"message\": \"name and a valid email are required\"}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        896,
+        400
+      ],
+      "id": "b8512103-65f4-51c0-8fc0-b75204bf6e54",
+      "name": "Reject Bad Data"
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Intake Settings').first().json.sheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Conflict Index"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1120,
+        208
+      ],
+      "id": "ab4647da-4528-5780-8fe1-2ca81742ebc9",
+      "name": "Read Conflict Index",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Compare the new client and every opposing party against all past clients and adverse parties.\n// Normalised names, token overlap and edit distance; anything over the threshold is a possible match for an attorney to review.\nconst s = $('Intake Settings').first().json;\nconst intake = $('Normalize Intake').first().json;\nconst norm = (x) => String(x || '').toLowerCase().replace(/\\b(llc|inc|corp|co|ltd|the|mr|mrs|ms|dr)\\b|[^a-z0-9 ]/g, ' ').replace(/\\s+/g, ' ').trim();\nconst lev = (a, b) => { const m = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) m[0][j] = j;\n  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) m[i][j] = Math.min(m[i-1][j] + 1, m[i][j-1] + 1, m[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1)); return m[a.length][b.length]; };\nconst sim = (a, b) => { if (!a || !b) return 0; const ta = new Set(a.split(' ')), tb = new Set(b.split(' ')); const tok = [...ta].filter((t) => tb.has(t)).length / Math.max(ta.size, tb.size);\n  return Math.max(tok, 1 - lev(a, b) / Math.max(a.length, b.length)); };\nconst ours = [{ who: 'new client', name: intake.name }, ...JSON.parse(intake.opposingParties).map((n) => ({ who: 'opposing party', name: n }))];\nconst matches = [];\nfor (const { json: r } of $input.all()) for (const o of ours) {\n  const score = sim(norm(o.name), norm(r.name));\n  if (score >= Number(s.matchThreshold)) matches.push({ ours: `${o.who}: ${o.name}`, index: `${r.role} on matter ${r.matter}: ${r.name}`, score: Math.round(score * 100) / 100 });\n}\nreturn [{ json: { ...intake, matches, hasMatches: matches.length > 0 } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        208
+      ],
+      "id": "75f43190-394c-58df-b70a-f5c78e8ef453",
+      "name": "Check Conflicts"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "c0",
+              "leftValue": "={{ $json.hasMatches }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1568,
+        208
+      ],
+      "id": "3e9fa564-d9e5-569d-96db-1a7050e6d341",
+      "name": "Possible Conflict?"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=New matter: {{ $json.matterType }} for {{ $json.name }}\nSummary: {{ $json.summary }}\nPossible matches:\n{{ $json.matches.map(m => '- ' + m.ours + ' ~ ' + m.index + ' (similarity ' + m.score + ')').join('\\n') }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "You help a law firm's conflicts clerk. For each possible name match, say whether it looks like the same person or entity and why it may matter (e.g. new client was an adverse party; opposing party is a current client). Do not decide; recommend 'needs attorney review' or 'likely different person'. Be brief."
+            }
+          ]
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        1792,
+        208
+      ],
+      "id": "0211249f-bb65-5657-9761-e2576ae4b04e",
+      "name": "Explain Matches"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 600,
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        1808,
+        432
+      ],
+      "id": "d1c1a50d-24b5-5cd8-9eef-7adf288666d3",
+      "name": "Claude Model",
+      "credentials": {
+        "anthropicApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{\n \"assessment\": \"One strong match: the opposing party appears to be a current client.\",\n \"recommendation\": \"needs attorney review\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1936,
+        432
+      ],
+      "id": "ef1b0a85-8ef2-5adb-b123-4eb02e2790cc",
+      "name": "Conflict Schema"
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendAndWait",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Intake Settings').first().json.attorneyChannel }}"
+        },
+        "message": "=*Conflict check: {{ $('Check Conflicts').item.json.name }}* ({{ $('Check Conflicts').item.json.matterType }})\n{{ $('Check Conflicts').item.json.matches.map(m => '• ' + m.ours + ' ~ ' + m.index + ' (' + m.score + ')').join('\\n') }}\n\n_{{ $json.output.assessment }}_\nClear to proceed?",
+        "responseType": "approval",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "approveLabel": "Cleared",
+            "disapproveLabel": "Conflict - decline"
+          }
+        },
+        "options": {
+          "limitWaitTime": {
+            "values": {
+              "limitType": "afterTimeInterval",
+              "resumeAmount": 2,
+              "resumeUnit": "days"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        2128,
+        208
+      ],
+      "id": "fcdbb020-d6fc-5d9f-8612-c798bd5f2de0",
+      "name": "Attorney Clears Conflict",
+      "webhookId": "f67d2cd7-07be-558c-93ce-549f9e849d26",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "c0",
+              "leftValue": "={{ $json.data.approved === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2352,
+        208
+      ],
+      "id": "20c55cac-bde5-51ad-a3ec-77fe5f668ed4",
+      "name": "Cleared?"
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $('Check Conflicts').item.json.email }}",
+        "subject": "=Your inquiry to {{ $('Intake Settings').first().json.firmName }}",
+        "emailType": "text",
+        "message": "=Dear {{ $('Check Conflicts').item.json.name }},\n\nThank you for contacting {{ $('Intake Settings').first().json.firmName }}. After review, we are unable to represent you in this matter. This is not a judgment on the merits of your case. Time limits may apply to your claim, so we encourage you to contact another attorney promptly. Your state bar association offers a lawyer referral service.\n\nSincerely,\n{{ $('Intake Settings').first().json.firmName }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2576,
+        400
+      ],
+      "id": "b2800435-f29b-59b4-ad1a-3aefd322136a",
+      "name": "Decline Representation",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      },
+      "webhookId": "d40eaebf-e8a6-4fab-9b55-e38b539dd02e"
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $('Check Conflicts').item.json.email }}",
+        "subject": "=Next steps with {{ $('Intake Settings').first().json.firmName }}",
+        "emailType": "text",
+        "message": "=Dear {{ $('Check Conflicts').item.json.name }},\n\nThank you for reaching out about your {{ $('Check Conflicts').item.json.matterType.toLowerCase() }} matter. Please book a consultation here: {{ $('Intake Settings').first().json.bookingLink }}\n\nUntil we confirm in writing that we represent you, we are not your lawyers, so please do not send confidential documents yet.\n\n{{ $('Intake Settings').first().json.firmName }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2576,
+        208
+      ],
+      "id": "8603517d-dae1-5275-8f58-021e8b4644c9",
+      "name": "Send Next Steps",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      },
+      "webhookId": "777de512-470a-4e2c-b588-6e07ce1bafca"
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Intake Settings').first().json.sheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Intake Log"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "receivedAt": "={{ $now.toISO() }}",
+            "name": "={{ $('Check Conflicts').item.json.name }}",
+            "email": "={{ $('Check Conflicts').item.json.email }}",
+            "matterType": "={{ $('Check Conflicts').item.json.matterType }}",
+            "matches": "={{ $('Check Conflicts').item.json.matches.length }}",
+            "outcome": "={{ $('Check Conflicts').item.json.hasMatches ? ($('Attorney Clears Conflict').isExecuted && $('Attorney Clears Conflict').item.json.data.approved ? 'cleared by attorney' : 'declined') : 'no conflicts' }}"
+          },
+          "schema": [
+            {
+              "id": "receivedAt",
+              "displayName": "receivedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "matterType",
+              "displayName": "matterType",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "matches",
+              "displayName": "matches",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "outcome",
+              "displayName": "outcome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2800,
+        208
+      ],
+      "id": "b131a63f-6bc3-56fb-8186-3ad04846b918",
+      "name": "Log Intake",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Claude Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Explain Matches",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conflict Schema": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Explain Matches",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Intake Submitted": {
+      "main": [
+        [
+          {
+            "node": "Intake Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Intake Settings": {
+      "main": [
+        [
+          {
+            "node": "Normalize Intake",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Intake": {
+      "main": [
+        [
+          {
+            "node": "Valid Intake?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid Intake?": {
+      "main": [
+        [
+          {
+            "node": "Confirm Intake",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reject Bad Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirm Intake": {
+      "main": [
+        [
+          {
+            "node": "Read Conflict Index",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Conflict Index": {
+      "main": [
+        [
+          {
+            "node": "Check Conflicts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Conflicts": {
+      "main": [
+        [
+          {
+            "node": "Possible Conflict?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Possible Conflict?": {
+      "main": [
+        [
+          {
+            "node": "Explain Matches",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Next Steps",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Explain Matches": {
+      "main": [
+        [
+          {
+            "node": "Attorney Clears Conflict",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attorney Clears Conflict": {
+      "main": [
+        [
+          {
+            "node": "Cleared?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cleared?": {
+      "main": [
+        [
+          {
+            "node": "Send Next Steps",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Decline Representation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Next Steps": {
+      "main": [
+        [
+          {
+            "node": "Log Intake",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decline Representation": {
+      "main": [
+        [
+          {
+            "node": "Log Intake",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "nodeGroups": [],
+  "tags": []
+}

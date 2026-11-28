@@ -1,0 +1,535 @@
+{
+  "id": "E9PzPhWu3z5bm9ok",
+  "name": "HubSpot to QuickBooks Customer Sync",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "5 * * * *"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        208
+      ],
+      "id": "2f7a83e0-7475-5d57-a7d0-9fd0e0d482b2",
+      "name": "Every Hour"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f0",
+              "name": "lookbackMs",
+              "value": "={{ $now.minus(70, 'minutes').toMillis() }}",
+              "type": "string"
+            },
+            {
+              "id": "f1",
+              "name": "sheetId",
+              "value": "REPLACE_WITH_SPREADSHEET_ID",
+              "type": "string"
+            },
+            {
+              "id": "f2",
+              "name": "opsChannel",
+              "value": "ops",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        208
+      ],
+      "id": "70c179e2-a127-5204-aa7e-3aac52ab5b0b",
+      "name": "Sync Settings"
+    },
+    {
+      "parameters": {
+        "resource": "contact",
+        "operation": "search",
+        "authentication": "appToken",
+        "returnAll": true,
+        "filterGroupsUi": {
+          "filterGroupsValues": [
+            {
+              "filtersUi": {
+                "filterValues": [
+                  {
+                    "propertyName": "lifecyclestage|enumeration",
+                    "operator": "EQ",
+                    "value": "customer"
+                  },
+                  {
+                    "propertyName": "lastmodifieddate|datetime",
+                    "operator": "GTE",
+                    "value": "={{ $('Sync Settings').first().json.lookbackMs }}"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "properties": [
+            "email",
+            "firstname",
+            "lastname",
+            "company",
+            "phone",
+            "address",
+            "city",
+            "zip",
+            "state",
+            "quickbooks_id"
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        208
+      ],
+      "id": "107ec81a-d7c6-502c-b438-8ab19e363b01",
+      "name": "Get Changed Customers",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "HubSpot account"
+        }
+      },
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "resource": "customer",
+        "operation": "getAll",
+        "returnAll": true,
+        "filters": {}
+      },
+      "type": "n8n-nodes-base.quickbooks",
+      "typeVersion": 1,
+      "position": [
+        672,
+        208
+      ],
+      "id": "f006f7a0-2121-534a-8c1f-9f36c172637e",
+      "name": "Get QuickBooks Customers",
+      "credentials": {
+        "quickBooksOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "QuickBooks account"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Match each HubSpot customer to QuickBooks by stored ID, then by email. Decide create / update / skip.\nconst qb = $input.all().map((i) => i.json).filter((c) => c && c.Id);\nconst byId = Object.fromEntries(qb.map((c) => [String(c.Id), c]));\nconst byEmail = Object.fromEntries(qb.filter((c) => c.PrimaryEmailAddr?.Address).map((c) => [c.PrimaryEmailAddr.Address.toLowerCase(), c]));\nconst out = [];\nfor (const { json: h } of $('Get Changed Customers').all()) {\n  const p = h.properties || h;\n  const email = String(p.email || '').toLowerCase();\n  if (!email) continue;\n  const want = { displayName: p.company || [p.firstname, p.lastname].filter(Boolean).join(' ') || email, GivenName: p.firstname || '', FamilyName: p.lastname || '',\n    CompanyName: p.company || '', PrimaryEmailAddr: email, PrimaryPhone: p.phone || '', Line1: p.address || '', City: p.city || '', PostalCode: p.zip || '', State: p.state || '' };\n  const match = byId[String(p.quickbooks_id || '')] || byEmail[email];\n  let action = 'create', changed = [];\n  if (match) {\n    const have = { GivenName: match.GivenName || '', FamilyName: match.FamilyName || '', CompanyName: match.CompanyName || '', PrimaryPhone: match.PrimaryPhone?.FreeFormNumber || '', Line1: match.BillAddr?.Line1 || '', City: match.BillAddr?.City || '', PostalCode: match.BillAddr?.PostalCode || '' };\n    changed = Object.keys(have).filter((k) => want[k] && want[k] !== have[k]);\n    action = changed.length ? 'update' : 'skip';\n  }\n  out.push({ json: { action, changed, hubspotId: h.id, quickbooksId: match?.Id || '', ...want } });\n}\nreturn out;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        208
+      ],
+      "id": "09a0fdea-af9e-52c7-ace9-3c252ef78426",
+      "name": "Match and Compare"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "renameOutput": true,
+              "outputKey": "create",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "id": "r0",
+                    "leftValue": "={{ $json.action === 'create' }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "renameOutput": true,
+              "outputKey": "update",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "id": "r1",
+                    "leftValue": "={{ $json.action === 'update' }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1120,
+        208
+      ],
+      "id": "416265ae-2de4-5598-a41d-6d24acf9445a",
+      "name": "Route by Action"
+    },
+    {
+      "parameters": {
+        "resource": "customer",
+        "operation": "create",
+        "displayName": "={{ $json.displayName }}",
+        "additionalFields": {
+          "GivenName": "={{ $json.GivenName }}",
+          "FamilyName": "={{ $json.FamilyName }}",
+          "CompanyName": "={{ $json.CompanyName }}",
+          "PrimaryEmailAddr": "={{ $json.PrimaryEmailAddr }}",
+          "PrimaryPhone": "={{ $json.PrimaryPhone }}",
+          "BillAddr": {
+            "details": {
+              "Line1": "={{ $json.Line1 }}",
+              "City": "={{ $json.City }}",
+              "PostalCode": "={{ $json.PostalCode }}",
+              "CountrySubDivisionCode": "={{ $json.State }}"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.quickbooks",
+      "typeVersion": 1,
+      "position": [
+        1344,
+        208
+      ],
+      "id": "edc777fe-d791-525c-9cb0-e470721109cc",
+      "name": "Create QuickBooks Customer",
+      "credentials": {
+        "quickBooksOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "QuickBooks account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "contact",
+        "operation": "upsert",
+        "authentication": "appToken",
+        "email": "={{ $('Match and Compare').item.json.PrimaryEmailAddr }}",
+        "additionalFields": {
+          "customPropertiesUi": {
+            "customPropertiesValues": [
+              {
+                "property": "quickbooks_id",
+                "value": "={{ $json.Id }}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        1568,
+        208
+      ],
+      "id": "b225dfc3-d02e-580d-89ac-06c260083923",
+      "name": "Save QuickBooks ID to HubSpot",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "HubSpot account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "customer",
+        "operation": "update",
+        "customerId": "={{ $json.quickbooksId }}",
+        "updateFields": {
+          "GivenName": "={{ $json.GivenName }}",
+          "FamilyName": "={{ $json.FamilyName }}",
+          "CompanyName": "={{ $json.CompanyName }}",
+          "PrimaryPhone": "={{ $json.PrimaryPhone }}",
+          "BillAddr": {
+            "details": {
+              "Line1": "={{ $json.Line1 }}",
+              "City": "={{ $json.City }}",
+              "PostalCode": "={{ $json.PostalCode }}",
+              "CountrySubDivisionCode": "={{ $json.State }}"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.quickbooks",
+      "typeVersion": 1,
+      "position": [
+        1344,
+        400
+      ],
+      "id": "d56f8746-be4d-5229-ad8d-32d01e89808f",
+      "name": "Update QuickBooks Customer",
+      "credentials": {
+        "quickBooksOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "QuickBooks account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Sync Settings').first().json.sheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Sync Log"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "syncedAt": "={{ $now.toISO() }}",
+            "action": "={{ $('Match and Compare').item.json.action }}",
+            "email": "={{ $('Match and Compare').item.json.PrimaryEmailAddr }}",
+            "quickbooksId": "={{ $json.Id || $json.quickbooksId || $json.properties?.quickbooks_id }}",
+            "changed": "={{ $('Match and Compare').item.json.changed.join(', ') }}"
+          },
+          "schema": [
+            {
+              "id": "syncedAt",
+              "displayName": "syncedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "action",
+              "displayName": "action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "quickbooksId",
+              "displayName": "quickbooksId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "changed",
+              "displayName": "changed",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1792,
+        400
+      ],
+      "id": "dbd81f77-4b2f-51c5-a50a-412f8b910f3a",
+      "name": "Log Sync",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every Hour": {
+      "main": [
+        [
+          {
+            "node": "Sync Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sync Settings": {
+      "main": [
+        [
+          {
+            "node": "Get Changed Customers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Changed Customers": {
+      "main": [
+        [
+          {
+            "node": "Get QuickBooks Customers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get QuickBooks Customers": {
+      "main": [
+        [
+          {
+            "node": "Match and Compare",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Match and Compare": {
+      "main": [
+        [
+          {
+            "node": "Route by Action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Action": {
+      "main": [
+        [
+          {
+            "node": "Create QuickBooks Customer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update QuickBooks Customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create QuickBooks Customer": {
+      "main": [
+        [
+          {
+            "node": "Save QuickBooks ID to HubSpot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save QuickBooks ID to HubSpot": {
+      "main": [
+        [
+          {
+            "node": "Log Sync",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update QuickBooks Customer": {
+      "main": [
+        [
+          {
+            "node": "Log Sync",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "nodeGroups": [],
+  "tags": []
+}

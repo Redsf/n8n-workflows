@@ -1,0 +1,436 @@
+{
+  "id": "Txx7tSoTMKWoEAvP",
+  "name": "Job Scheduling and Crew Dispatch",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 17 * * 0-5"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        208
+      ],
+      "id": "58028497-fbbd-5b82-99f6-23e363622886",
+      "name": "Daily 5 PM"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f0",
+              "name": "businessName",
+              "value": "Your Landscaping Co.",
+              "type": "string"
+            },
+            {
+              "id": "f1",
+              "name": "jobsCalendarId",
+              "value": "REPLACE_WITH_JOBS_CALENDAR_ID",
+              "type": "string"
+            },
+            {
+              "id": "f2",
+              "name": "sheetId",
+              "value": "REPLACE_WITH_SPREADSHEET_ID",
+              "type": "string"
+            },
+            {
+              "id": "f3",
+              "name": "smsFromNumber",
+              "value": "+15550000000",
+              "type": "string"
+            },
+            {
+              "id": "f4",
+              "name": "dispatchChannel",
+              "value": "dispatch",
+              "type": "string"
+            },
+            {
+              "id": "f5",
+              "name": "arrivalWindowHours",
+              "value": 2,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        208
+      ],
+      "id": "9f166cba-e349-5652-a3d0-cb3a6026190e",
+      "name": "Dispatch Settings"
+    },
+    {
+      "parameters": {
+        "resource": "event",
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Dispatch Settings').first().json.jobsCalendarId }}"
+        },
+        "returnAll": true,
+        "timeMin": "={{ $now.plus(1, 'day').startOf('day').toISO() }}",
+        "timeMax": "={{ $now.plus(1, 'day').endOf('day').toISO() }}",
+        "options": {
+          "orderBy": "startTime",
+          "recurringEventHandling": "expand"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.4,
+      "position": [
+        448,
+        208
+      ],
+      "id": "8816b25d-196a-5915-875c-193d332f7156",
+      "name": "Get Tomorrow's Jobs",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Dispatch Settings').first().json.sheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Crews"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        672,
+        208
+      ],
+      "id": "487618f2-8099-5cf9-b9a8-25fb487ea483",
+      "name": "Read Crew Roster",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Each job event: title = job, location = address, description has \"Crew: A\", \"Customer: Name\", \"Email: ...\", \"Phone: ...\".\nconst s = $('Dispatch Settings').first().json;\nconst field = (d, k) => (String(d || '').match(new RegExp('^' + k + ':\\\\s*(.+)$', 'im')) || [])[1]?.trim() || '';\nreturn $(\"Get Tomorrow's Jobs\").all().map(({ json: e }) => {\n  const start = new Date(e.start?.dateTime || e.start?.date);\n  const end = new Date(start.getTime() + s.arrivalWindowHours * 3600000);\n  const t = (d) => d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: e.start?.timeZone || 'America/Los_Angeles' });\n  return { json: { job: e.summary, address: e.location || '', crew: field(e.description, 'Crew') || 'Unassigned', customer: field(e.description, 'Customer'),\n    email: field(e.description, 'Email'), phone: field(e.description, 'Phone'), notes: field(e.description, 'Notes'), start: start.toISOString(), window: `${t(start)} - ${t(end)}`,\n    maps: 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(e.location || '') } };\n}).filter((j) => j.json.address);"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        208
+      ],
+      "id": "cf051852-e99d-5827-8440-8e52f79a75d9",
+      "name": "Build Job List"
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Dispatch Settings').first().json.dispatchChannel }}"
+        },
+        "messageType": "text",
+        "text": "=:truck: *Tomorrow's dispatch* ({{ $('Build Job List').all().length }} jobs)\n{{ Object.entries($('Build Job List').all().reduce((m, j) => { (m[j.json.crew] ||= []).push(j.json); return m; }, {})).map(([c, js]) => '*' + c + '*: ' + js.map(j => j.window.split(' - ')[0] + ' ' + j.job).join(', ')).join('\\n') }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1120,
+        208
+      ],
+      "id": "bcfd3def-79aa-52ce-9b3f-a2f7e567e560",
+      "name": "Post Dispatch Board",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      },
+      "executeOnce": true,
+      "webhookId": "3171a3a4-68b0-4c11-b103-34900a586f8d"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// One item per customer email and one per crew lead text. Crews without a phone are listed on the board but get no text.\nconst roster = Object.fromEntries($('Read Crew Roster').all().map((i) => [String(i.json.crew).toLowerCase(), i.json]));\nconst jobs = $('Build Job List').all().map((i) => i.json);\nconst out = jobs.filter((j) => j.email.includes('@')).map((j) => ({ json: { kind: 'customer', ...j } }));\nconst crews = {};\nfor (const j of jobs) (crews[j.crew] ||= []).push(j);\nfor (const [crew, list] of Object.entries(crews)) {\n  const lead = roster[crew.toLowerCase()] || {};\n  if (!String(lead.leadPhone || '').trim()) continue;\n  const lines = list.sort((a, b) => a.start.localeCompare(b.start)).map((j, i) => `${i + 1}. ${j.window.split(' - ')[0]} ${j.job} - ${j.address}${j.notes ? ' (' + j.notes + ')' : ''}\\n${j.maps}`);\n  out.push({ json: { kind: 'crew', crew, leadPhone: lead.leadPhone, text: `Tomorrow, crew ${crew}: ${list.length} job(s)\\n` + lines.join('\\n') } });\n}\nreturn out;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        208
+      ],
+      "id": "1d636c94-eec8-57f4-815a-7b02e0e8075b",
+      "name": "Build Messages"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "renameOutput": true,
+              "outputKey": "customer",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "id": "r0",
+                    "leftValue": "={{ $json.kind === 'customer' }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "renameOutput": true,
+              "outputKey": "crew",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "id": "r1",
+                    "leftValue": "={{ $json.kind === 'crew' }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1568,
+        208
+      ],
+      "id": "1f1e7383-a2fb-5e88-96b0-efc1ac3f4271",
+      "name": "Route Message"
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $json.email }}",
+        "subject": "=Your {{ $('Dispatch Settings').first().json.businessName }} visit tomorrow",
+        "emailType": "text",
+        "message": "=Hi {{ $json.customer.split(' ')[0] || 'there' }},\n\nYour crew is booked for tomorrow at {{ $json.address }}, arriving between {{ $json.window }}.\nPlease leave gates unlocked and pets inside. Reply to this email if anything has changed.\n\n{{ $('Dispatch Settings').first().json.businessName }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1792,
+        208
+      ],
+      "id": "7cbc2e09-c0b2-5512-9126-fd8a1c4bd4d7",
+      "name": "Email Arrival Window",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      },
+      "webhookId": "faf9fc37-857a-4d99-8c65-3794d2091746"
+    },
+    {
+      "parameters": {
+        "resource": "sms",
+        "operation": "send",
+        "from": "={{ $('Dispatch Settings').first().json.smsFromNumber }}",
+        "to": "={{ $json.leadPhone }}",
+        "message": "={{ $json.text }}",
+        "toWhatsapp": false,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        1792,
+        400
+      ],
+      "id": "dfadaa0f-15a2-51ab-900d-ac822bb7e2c0",
+      "name": "Text Crew Lead",
+      "credentials": {
+        "twilioApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Twilio account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Daily 5 PM": {
+      "main": [
+        [
+          {
+            "node": "Dispatch Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dispatch Settings": {
+      "main": [
+        [
+          {
+            "node": "Get Tomorrow's Jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Tomorrow's Jobs": {
+      "main": [
+        [
+          {
+            "node": "Read Crew Roster",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Crew Roster": {
+      "main": [
+        [
+          {
+            "node": "Build Job List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Job List": {
+      "main": [
+        [
+          {
+            "node": "Post Dispatch Board",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post Dispatch Board": {
+      "main": [
+        [
+          {
+            "node": "Build Messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Messages": {
+      "main": [
+        [
+          {
+            "node": "Route Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Message": {
+      "main": [
+        [
+          {
+            "node": "Email Arrival Window",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Text Crew Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "nodeGroups": [],
+  "tags": []
+}

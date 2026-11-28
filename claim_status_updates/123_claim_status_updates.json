@@ -1,0 +1,481 @@
+{
+  "id": "AjUAv41p8kZB3EfU",
+  "name": "Claim Status Updates",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8-18/2 * * 1-5"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        208
+      ],
+      "id": "6da356f4-cea2-52f7-b31a-c0f48e818d6a",
+      "name": "Every 2 Hours"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f0",
+              "name": "agencyName",
+              "value": "Your Insurance Agency",
+              "type": "string"
+            },
+            {
+              "id": "f1",
+              "name": "senderName",
+              "value": "Your claims team at Your Insurance Agency",
+              "type": "string"
+            },
+            {
+              "id": "f2",
+              "name": "sheetId",
+              "value": "REPLACE_WITH_SPREADSHEET_ID",
+              "type": "string"
+            },
+            {
+              "id": "f3",
+              "name": "smsFromNumber",
+              "value": "+15550000000",
+              "type": "string"
+            },
+            {
+              "id": "f4",
+              "name": "quietDays",
+              "value": 7,
+              "type": "number"
+            },
+            {
+              "id": "f5",
+              "name": "today",
+              "value": "={{ $now.toFormat('yyyy-MM-dd') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        208
+      ],
+      "id": "4ba7db9a-f7a6-58df-aad1-dbe2e80c36da",
+      "name": "Claim Settings"
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Claim Settings').first().json.sheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Claims"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        448,
+        208
+      ],
+      "id": "e1afa653-8a7d-5d40-8956-414515cca59d",
+      "name": "Read Open Claims",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Tell the client when the status changes, or every N days when nothing has happened so they aren't left wondering.\nconst s = $('Claim Settings').first().json;\nconst today = new Date(s.today + 'T00:00:00Z');\nconst out = [];\nfor (const { json: c } of $input.all()) {\n  if (!c.email || String(c.status).toLowerCase() === 'closed' && c.lastNotifiedStatus === c.status) continue;\n  const quiet = c.lastNotifiedOn ? (today - new Date(String(c.lastNotifiedOn).slice(0, 10))) / 86400000 : 999;\n  const changed = c.status !== c.lastNotifiedStatus;\n  if (!changed && quiet < Number(s.quietDays)) continue;\n  out.push({ json: { row_number: c.row_number, claimNumber: c.claimNumber, client: c.client, firstName: (c.client || 'there').split(' ')[0], email: c.email, phone: c.phone || '',\n    carrier: c.carrier, status: c.status, previousStatus: c.lastNotifiedStatus || 'reported', nextStep: c.nextStep || '', adjuster: c.adjuster || '', reason: changed ? 'status changed' : 'check-in' } });\n}\nreturn out;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        208
+      ],
+      "id": "456ada64-5d4e-5ea1-96b3-5d598f2938a2",
+      "name": "Find Claims to Update"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Client: {{ $json.client }}\nClaim: {{ $json.claimNumber }} with {{ $json.carrier }}\nReason for message: {{ $json.reason }}\nStatus now: {{ $json.status }} (was: {{ $json.previousStatus }})\nNext step: {{ $json.nextStep || 'not given' }}\nAdjuster: {{ $json.adjuster || 'not assigned yet' }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "=You write claim updates from {{ $('Claim Settings').first().json.agencyName }} to a policyholder. Explain the status in plain words (what it means and what happens next), using only the facts given. Never promise approval, payment amounts or dates that are not given. Kind, calm, short. Email: 3-6 sentences. SMS: under 300 characters."
+            }
+          ]
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        896,
+        208
+      ],
+      "id": "b300f8fa-9f90-55b9-a92a-459500a1bf24",
+      "name": "Write Client Update"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-haiku-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 700,
+          "temperature": 0.3
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        912,
+        432
+      ],
+      "id": "802a44f6-853f-5aa8-923a-4ee7446ca18a",
+      "name": "Claude Model",
+      "credentials": {
+        "anthropicApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{\n \"subject\": \"Update on your claim 4471: inspection booked\",\n \"email\": \"Hi Sam, ...\",\n \"sms\": \"Hi Sam, ...\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1040,
+        432
+      ],
+      "id": "497d4ef5-814a-5cf7-99f4-0ca71c69e604",
+      "name": "Update Schema"
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $('Find Claims to Update').item.json.email }}",
+        "subject": "={{ $json.output.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.output.email }}\n\n{{ $('Claim Settings').first().json.senderName }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1232,
+        208
+      ],
+      "id": "1c28124b-7261-512f-8525-280cc1692ebc",
+      "name": "Email Client",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      },
+      "webhookId": "da96bb09-7e6f-4970-9e7c-1a2cb77ec543"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "c0",
+              "leftValue": "={{ $('Find Claims to Update').item.json.phone.length > 6 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1456,
+        208
+      ],
+      "id": "1e262b92-edf1-580c-9a35-6bfd8e3e1aeb",
+      "name": "Has Phone?"
+    },
+    {
+      "parameters": {
+        "resource": "sms",
+        "operation": "send",
+        "from": "={{ $('Claim Settings').first().json.smsFromNumber }}",
+        "to": "={{ $('Find Claims to Update').item.json.phone }}",
+        "message": "={{ $('Write Client Update').item.json.output.sms }} Reply STOP to opt out.",
+        "toWhatsapp": false,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        1680,
+        208
+      ],
+      "id": "80d9c31b-7f77-558b-95b3-aadc9730d63a",
+      "name": "Text Client",
+      "credentials": {
+        "twilioApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Twilio account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "update",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Claim Settings').first().json.sheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Claims"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "row_number"
+          ],
+          "value": {
+            "row_number": "={{ $('Find Claims to Update').item.json.row_number }}",
+            "lastNotifiedStatus": "={{ $('Find Claims to Update').item.json.status }}",
+            "lastNotifiedOn": "={{ $('Claim Settings').first().json.today }}"
+          },
+          "schema": [
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true
+            },
+            {
+              "id": "lastNotifiedStatus",
+              "displayName": "lastNotifiedStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "lastNotifiedOn",
+              "displayName": "lastNotifiedOn",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1904,
+        208
+      ],
+      "id": "d4412cac-cc68-5c2c-a9e0-1a9c5b25eaa6",
+      "name": "Save Notified Status",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Claude Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Write Client Update",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Schema": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Write Client Update",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every 2 Hours": {
+      "main": [
+        [
+          {
+            "node": "Claim Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim Settings": {
+      "main": [
+        [
+          {
+            "node": "Read Open Claims",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Open Claims": {
+      "main": [
+        [
+          {
+            "node": "Find Claims to Update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Claims to Update": {
+      "main": [
+        [
+          {
+            "node": "Write Client Update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Client Update": {
+      "main": [
+        [
+          {
+            "node": "Email Client",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Client": {
+      "main": [
+        [
+          {
+            "node": "Has Phone?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Phone?": {
+      "main": [
+        [
+          {
+            "node": "Text Client",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save Notified Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Text Client": {
+      "main": [
+        [
+          {
+            "node": "Save Notified Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "nodeGroups": [],
+  "tags": []
+}

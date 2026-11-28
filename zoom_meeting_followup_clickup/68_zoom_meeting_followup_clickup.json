@@ -1,0 +1,578 @@
+{
+  "name": "Zoom Meeting Follow-up to ClickUp",
+  "nodes": [
+    {
+      "id": "5ac6c909-c480-482c-8a24-9f1db375f494",
+      "name": "Zoom Event",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        192
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "zoom-events",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "a1226241-01c2-4dd9-880d-53c9ddb8a61f"
+    },
+    {
+      "id": "1b3cb1b7-12de-44c0-926f-bfdd3bdb973f",
+      "name": "Meeting Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        192
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s2",
+              "name": "clickupTeamId",
+              "value": "PLACEHOLDER_CLICKUP_TEAM_ID",
+              "type": "string"
+            },
+            {
+              "id": "s3",
+              "name": "clickupSpaceId",
+              "value": "PLACEHOLDER_CLICKUP_SPACE_ID",
+              "type": "string"
+            },
+            {
+              "id": "s4",
+              "name": "clickupListId",
+              "value": "PLACEHOLDER_CLICKUP_LIST_ID",
+              "type": "string"
+            },
+            {
+              "id": "s5",
+              "name": "recapChannel",
+              "value": "meeting-notes",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "8396800a-02a7-4f54-80c7-2b40954a78d6",
+      "name": "Route Zoom Event",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        448,
+        176
+      ],
+      "parameters": {
+        "mode": "rules",
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.body.event }}",
+                    "rightValue": "endpoint.url_validation",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Zoom check"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.body.event }}",
+                    "rightValue": "recording.transcript_completed",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Transcript ready"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Other event"
+        }
+      }
+    },
+    {
+      "id": "5bbced80-26cc-44e7-9b52-4fc7b0471edd",
+      "name": "Sign Zoom Challenge",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ],
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.body.payload.plainToken }}",
+        "dataPropertyName": "encryptedToken",
+        "encoding": "hex"
+      },
+      "credentials": {
+        "crypto": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Zoom webhook secret"
+        }
+      }
+    },
+    {
+      "id": "08707e86-5da7-443b-bbbf-51c2c1de11ec",
+      "name": "Answer Zoom Check",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        896,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ plainToken: $json.body.payload.plainToken, encryptedToken: $json.encryptedToken }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "96939e2e-887d-4967-9d4b-d6cf8ef6be60",
+      "name": "Acknowledge Zoom",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        672,
+        192
+      ],
+      "parameters": {
+        "respondWith": "noData",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "27b27cc2-58c5-40f5-b15b-a629873fde99",
+      "name": "Download Transcript",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        896,
+        192
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ ($json.body.payload.object.recording_files || []).find(f => f.file_type === 'TRANSCRIPT').download_url }}?access_token={{ $json.body.download_token }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "vtt"
+            }
+          }
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "3331bf7b-fcbe-4cb2-bada-f11f4c184bd4",
+      "name": "Clean Transcript",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        192
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "language": "javaScript",
+        "jsCode": "// Zoom transcripts are WebVTT: cue numbers, timestamps, then 'Speaker: words'.\n// Keep only the spoken lines and merge consecutive lines from the same speaker.\nconst meeting = $('Meeting Settings').item.json.body.payload.object;\nconst lines = String($json.vtt || '').split(/\\r?\\n/)\n  .filter((l) => l.trim() && l.trim() !== 'WEBVTT' && !/^\\d+$/.test(l.trim()) && !/-->/.test(l));\nconst merged = [];\nfor (const l of lines) {\n  const m = l.match(/^([^:]{1,60}):\\s*(.*)$/);\n  const speaker = m ? m[1].trim() : 'Unknown';\n  const text = m ? m[2] : l.trim();\n  const last = merged[merged.length - 1];\n  if (last && last.speaker === speaker) last.text += ' ' + text; else merged.push({ speaker, text });\n}\nif (!merged.length) throw new Error('Transcript was empty for meeting ' + meeting.topic);\nreturn { json: {\n  topic: meeting.topic,\n  date: String(meeting.start_time || '').slice(0, 10),\n  transcript: merged.map((x) => `${x.speaker}: ${x.text}`).join('\\n').slice(0, 60000),\n} };\n"
+      }
+    },
+    {
+      "id": "a00623bc-6f53-4760-9978-0e477a5d0953",
+      "name": "Write Minutes with AI",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        1344,
+        192
+      ],
+      "parameters": {
+        "promptType": "define",
+        "hasOutputParser": true,
+        "text": "=Meeting: {{ $json.topic }} ({{ $json.date }})\n\n{{ $json.transcript }}",
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "You write meeting minutes from a transcript. Summary: 3-5 sentences. Decisions: only things the group clearly agreed. Action items: only tasks someone explicitly took on or was asked to do, with the owner's name as spoken, a due date only if one was said (YYYY-MM-DD, else empty), and priority 1-4 (1 urgent, 3 normal). Never invent owners, dates or tasks."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "7bfa8530-a165-40f3-9b5a-ac29f5b60b94",
+      "name": "Claude Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        1360,
+        416
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 2500,
+          "temperature": 0.1
+        }
+      },
+      "credentials": {
+        "anthropicApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "id": "20342086-d934-4300-9454-61dca26b79e8",
+      "name": "Minutes Schema",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1488,
+        416
+      ],
+      "parameters": {
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{ \"summary\": \"The team reviewed the Q1 launch plan...\", \"decisions\": [\"Launch moves to 3 March\"], \"actionItems\": [{ \"task\": \"Send revised timeline to the client\", \"owner\": \"Priya\", \"dueDate\": \"2026-12-04\", \"priority\": 2 }] }"
+      }
+    },
+    {
+      "id": "793e5cae-9ed2-4ebb-84b5-d91297acf22c",
+      "name": "One Item per Action",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        1696,
+        192
+      ],
+      "parameters": {
+        "fieldToSplitOut": "output.actionItems",
+        "options": {}
+      }
+    },
+    {
+      "id": "610c0e61-87de-4c9d-b90a-36844410d6db",
+      "name": "Create ClickUp Task",
+      "type": "n8n-nodes-base.clickUp",
+      "typeVersion": 1.1,
+      "position": [
+        1920,
+        192
+      ],
+      "parameters": {
+        "resource": "task",
+        "operation": "create",
+        "authentication": "accessToken",
+        "team": "={{ $('Meeting Settings').first().json.clickupTeamId }}",
+        "space": "={{ $('Meeting Settings').first().json.clickupSpaceId }}",
+        "folderless": true,
+        "list": "={{ $('Meeting Settings').first().json.clickupListId }}",
+        "name": "={{ $json.task }}",
+        "additionalFields": {
+          "content": "=Owner (from meeting): {{ $json.owner || 'unassigned' }}\nFrom: {{ $('Clean Transcript').first().json.topic }} on {{ $('Clean Transcript').first().json.date }}",
+          "priority": "={{ $json.priority || 3 }}",
+          "dueDate": "={{ $json.dueDate || '' }}"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "credentials": {
+        "clickUpApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "ClickUp account"
+        }
+      }
+    },
+    {
+      "id": "1d689124-8f25-4e21-b8a7-f8a3c2251864",
+      "name": "Collect Created Tasks",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        2144,
+        192
+      ],
+      "parameters": {
+        "aggregate": "aggregateIndividualFields",
+        "fieldsToAggregate": {
+          "fieldToAggregate": [
+            {
+              "fieldToAggregate": "name"
+            },
+            {
+              "fieldToAggregate": "url"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "3fc745dd-92ff-4d08-a0be-021f21fb7b7a",
+      "name": "Post Recap to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        2368,
+        192
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "meeting-notes"
+        },
+        "messageType": "text",
+        "text": "=:memo: *{{ $('Clean Transcript').first().json.topic }}* ({{ $('Clean Transcript').first().json.date }})\n{{ $('Write Minutes with AI').first().json.output.summary }}\n*Decisions:* {{ ($('Write Minutes with AI').first().json.output.decisions || []).join('; ') || 'none' }}\n*Tasks in ClickUp:*\n{{ $json.name.map((n, i) => '• <' + $json.url[i] + '|' + n + '>').join('\\n') }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      },
+      "webhookId": "104e8aa5-a88b-4890-a222-75a36b86c35b"
+    },
+    {
+      "id": "a5360f43-e80f-4d98-aee4-09637eadb7d4",
+      "name": "Ignore Other Events",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        672,
+        384
+      ],
+      "parameters": {
+        "respondWith": "noData",
+        "options": {
+          "responseCode": 204
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Zoom Event": {
+      "main": [
+        [
+          {
+            "node": "Meeting Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Meeting Settings": {
+      "main": [
+        [
+          {
+            "node": "Route Zoom Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Zoom Event": {
+      "main": [
+        [
+          {
+            "node": "Sign Zoom Challenge",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Acknowledge Zoom",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ignore Other Events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign Zoom Challenge": {
+      "main": [
+        [
+          {
+            "node": "Answer Zoom Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Acknowledge Zoom": {
+      "main": [
+        [
+          {
+            "node": "Download Transcript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Transcript": {
+      "main": [
+        [
+          {
+            "node": "Clean Transcript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean Transcript": {
+      "main": [
+        [
+          {
+            "node": "Write Minutes with AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Minutes with AI": {
+      "main": [
+        [
+          {
+            "node": "One Item per Action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Write Minutes with AI",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Minutes Schema": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Write Minutes with AI",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One Item per Action": {
+      "main": [
+        [
+          {
+            "node": "Create ClickUp Task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create ClickUp Task": {
+      "main": [
+        [
+          {
+            "node": "Collect Created Tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect Created Tasks": {
+      "main": [
+        [
+          {
+            "node": "Post Recap to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

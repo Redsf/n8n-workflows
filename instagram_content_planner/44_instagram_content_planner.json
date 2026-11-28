@@ -1,0 +1,519 @@
+{
+  "name": "Instagram Content Planner",
+  "nodes": [
+    {
+      "id": "dfd4c8c4-5bba-4299-b84e-4465d3d10677",
+      "name": "Every Monday 8am",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        112
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "00f5e0ec-3006-4657-8438-1c30f0670e62",
+      "name": "Content Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        112
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "brand",
+              "value": "Your Brand",
+              "type": "string"
+            },
+            {
+              "id": "s2",
+              "name": "niche",
+              "value": "home coffee brewing",
+              "type": "string"
+            },
+            {
+              "id": "s3",
+              "name": "brandVoice",
+              "value": "warm, practical, a little playful; no hype",
+              "type": "string"
+            },
+            {
+              "id": "s4",
+              "name": "postsPerWeek",
+              "value": 5,
+              "type": "number"
+            },
+            {
+              "id": "s5",
+              "name": "feeds",
+              "value": "[\"https://www.reddit.com/r/Coffee/top/.rss?t=week\", \"https://sprudge.com/feed\"]",
+              "type": "array"
+            },
+            {
+              "id": "s6",
+              "name": "calendarSheetId",
+              "value": "PLACEHOLDER_CONTENT_CALENDAR_SHEET_ID",
+              "type": "string"
+            },
+            {
+              "id": "s7",
+              "name": "teamChannel",
+              "value": "marketing",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "c577e1a5-d6f5-4350-95a5-1895a1f84d7a",
+      "name": "One Item per Feed",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        112
+      ],
+      "parameters": {
+        "fieldToSplitOut": "feeds",
+        "options": {
+          "destinationFieldName": "feedUrl"
+        }
+      }
+    },
+    {
+      "id": "3947921b-ad6d-4fc8-b533-3b20173e50a0",
+      "name": "Read Trend Feed",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        672,
+        112
+      ],
+      "parameters": {
+        "url": "={{ $json.feedUrl }}",
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "31aed256-9f33-46f5-9277-301238603e08",
+      "name": "Rank This Week's Topics",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        112
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Keep last week's items, drop duplicates by title, and pass the AI a short list of what people are talking about.\nconst weekAgo = Date.now() - 7 * 24 * 3600 * 1000;\nconst seen = new Set();\nconst topics = [];\nfor (const { json: a } of $input.all()) {\n  if (!a.title || !a.link) continue;\n  const t = new Date(a.isoDate || a.pubDate || 0).getTime();\n  if (t && t < weekAgo) continue;\n  const key = a.title.toLowerCase().replace(/[^a-z0-9 ]/g, '').slice(0, 60);\n  if (seen.has(key)) continue;\n  seen.add(key);\n  topics.push(`- ${a.title} (${a.link})`);\n}\nif (!topics.length) throw new Error('No fresh items in any trend feed this week');\nreturn [{ json: { topics: topics.slice(0, 20).join('\\n'), topicCount: Math.min(topics.length, 20) } }];\n"
+      }
+    },
+    {
+      "id": "8e93020e-1bae-4dfb-8cc4-29e237452988",
+      "name": "Plan Posts with AI",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        1120,
+        112
+      ],
+      "parameters": {
+        "promptType": "define",
+        "hasOutputParser": true,
+        "text": "=What people in {{ $('Content Settings').first().json.niche }} talked about this week:\n{{ $json.topics }}",
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "=You plan Instagram posts for {{ $('Content Settings').first().json.brand }}, a {{ $('Content Settings').first().json.niche }} brand. Voice: {{ $('Content Settings').first().json.brandVoice }}. Plan exactly {{ $('Content Settings').first().json.postsPerWeek }} posts for Monday to Friday, each riding one of this week's topics. Captions under 120 words with a clear call to action, 5-8 relevant hashtags, and a one-line photo or reel idea the team can shoot. Never copy a source's text or claim facts the topic list doesn't support."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "b5a79075-8b95-476d-8e99-3411b60a387f",
+      "name": "Claude Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        1136,
+        336
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 3000,
+          "temperature": 0.7
+        }
+      },
+      "credentials": {
+        "anthropicApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "id": "21f445cb-dff4-4ae5-9719-2b674dc371f1",
+      "name": "Post Plan Schema",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1264,
+        336
+      ],
+      "parameters": {
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{ \"posts\": [{ \"day\": \"Monday\", \"format\": \"carousel\", \"topic\": \"Cold brew ratios\", \"caption\": \"Cold brew too bitter? Try 1:8 ...\", \"hashtags\": [\"#coldbrew\", \"#homebarista\"], \"visualIdea\": \"Three jars side by side, labelled by ratio\", \"sourceLink\": \"https://example.com\" }] }"
+      }
+    },
+    {
+      "id": "c1d14ad4-e8f8-406e-a62a-470c06ef60c3",
+      "name": "One Item per Post",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        1472,
+        112
+      ],
+      "parameters": {
+        "fieldToSplitOut": "output.posts",
+        "options": {}
+      }
+    },
+    {
+      "id": "cee1a27f-9e5f-4342-9651-1d01799b3f55",
+      "name": "Build Calendar Row",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1696,
+        112
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "r1",
+              "name": "Week Of",
+              "value": "={{ $now.startOf('week').toISODate() }}",
+              "type": "string"
+            },
+            {
+              "id": "r2",
+              "name": "Day",
+              "value": "={{ $json.day }}",
+              "type": "string"
+            },
+            {
+              "id": "r3",
+              "name": "Format",
+              "value": "={{ $json.format }}",
+              "type": "string"
+            },
+            {
+              "id": "r4",
+              "name": "Topic",
+              "value": "={{ $json.topic }}",
+              "type": "string"
+            },
+            {
+              "id": "r5",
+              "name": "Caption",
+              "value": "={{ $json.caption }}\n\n{{ ($json.hashtags || []).join(' ') }}",
+              "type": "string"
+            },
+            {
+              "id": "r6",
+              "name": "Visual Idea",
+              "value": "={{ $json.visualIdea }}",
+              "type": "string"
+            },
+            {
+              "id": "r7",
+              "name": "Source",
+              "value": "={{ $json.sourceLink }}",
+              "type": "string"
+            },
+            {
+              "id": "r8",
+              "name": "Status",
+              "value": "Draft",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "33f6f97b-1643-44f2-b6c3-0752f16467c8",
+      "name": "Add to Content Calendar",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1920,
+        112
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Content Settings').first().json.calendarSheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Calendar"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "5506107f-cff8-4407-a9f1-5f44be0628ae",
+      "name": "Collect Planned Posts",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        2144,
+        112
+      ],
+      "parameters": {
+        "aggregate": "aggregateIndividualFields",
+        "fieldsToAggregate": {
+          "fieldToAggregate": [
+            {
+              "fieldToAggregate": "Day"
+            },
+            {
+              "fieldToAggregate": "Topic"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "871457d1-e494-43c7-9bec-e3f446bf9afd",
+      "name": "Share Plan with Team",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        2368,
+        112
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "marketing"
+        },
+        "messageType": "text",
+        "text": "=:camera_with_flash: This week's Instagram plan is in the content calendar ({{ $json.Day.length }} drafts):\n{{ $json.Day.map((d, i) => '• ' + d + ': ' + $json.Topic[i]).join('\\n') }}\nReview and change the status to Approved before posting.",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      },
+      "webhookId": "ebf58503-42b9-4ce2-87b3-194f003cda49"
+    }
+  ],
+  "connections": {
+    "Every Monday 8am": {
+      "main": [
+        [
+          {
+            "node": "Content Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Content Settings": {
+      "main": [
+        [
+          {
+            "node": "One Item per Feed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One Item per Feed": {
+      "main": [
+        [
+          {
+            "node": "Read Trend Feed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Trend Feed": {
+      "main": [
+        [
+          {
+            "node": "Rank This Week's Topics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rank This Week's Topics": {
+      "main": [
+        [
+          {
+            "node": "Plan Posts with AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan Posts with AI": {
+      "main": [
+        [
+          {
+            "node": "One Item per Post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Plan Posts with AI",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post Plan Schema": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Plan Posts with AI",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One Item per Post": {
+      "main": [
+        [
+          {
+            "node": "Build Calendar Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Calendar Row": {
+      "main": [
+        [
+          {
+            "node": "Add to Content Calendar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add to Content Calendar": {
+      "main": [
+        [
+          {
+            "node": "Collect Planned Posts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect Planned Posts": {
+      "main": [
+        [
+          {
+            "node": "Share Plan with Team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

@@ -1,0 +1,470 @@
+{
+  "name": "Email Department Router",
+  "nodes": [
+    {
+      "id": "e0e60fe7-c49e-436d-8876-00da47441f62",
+      "name": "New Shared Inbox Email",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        112
+      ],
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyX",
+              "value": 2,
+              "unit": "minutes"
+            }
+          ]
+        },
+        "authentication": "oAuth2",
+        "event": "messageReceived",
+        "simple": false,
+        "filters": {
+          "q": "in:inbox -category:promotions -category:social",
+          "readStatus": "unread"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "id": "44bebcbb-8969-4b02-a84c-931f3781c278",
+      "name": "Routing Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        112
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "teams",
+              "value": "{\"sales\": \"sales@yourcompany.com\", \"support\": \"support@yourcompany.com\", \"billing\": \"accounts@yourcompany.com\", \"partnerships\": \"partners@yourcompany.com\", \"other\": \"hello@yourcompany.com\"}",
+              "type": "object"
+            },
+            {
+              "id": "s2",
+              "name": "urgentChannel",
+              "value": "urgent-email",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "5dbb1ddd-9531-40d3-8dca-718ea73645ec",
+      "name": "Skip Automated Mail",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        112
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Newsletters, receipts and bounces never need routing to a person.\nconst out = [];\nfor (const { json: m } of $input.all()) {\n  const from = m.from?.value?.[0]?.address?.toLowerCase() || '';\n  const h = m.headers || {};\n  if (/no-?reply|notifications?@|mailer-daemon|bounce/.test(from) || 'list-unsubscribe' in h) continue;\n  out.push({ json: {\n    messageId: m.id,\n    fromName: m.from?.value?.[0]?.name || from,\n    fromEmail: from,\n    subject: m.subject || '(no subject)',\n    body: String(m.text || '').replace(/\\n>.*$/gm, '').slice(0, 6000),\n  } });\n}\nreturn out;\n"
+      }
+    },
+    {
+      "id": "bb9d4f4e-c141-4ab6-a8da-9d25697f8d34",
+      "name": "Classify Email with AI",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        672,
+        112
+      ],
+      "parameters": {
+        "promptType": "define",
+        "hasOutputParser": true,
+        "text": "=From: {{ $json.fromName }} <{{ $json.fromEmail }}>\nSubject: {{ $json.subject }}\n\n{{ $json.body }}",
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "Route one email sent to a company's shared inbox. department: sales (buying, quotes, demos, pricing), support (something is broken, how-to, account access), billing (invoices, payments, refunds), partnerships (resellers, integrations, sponsorships, press), spam (cold sales pitches, SEO offers, scams), or other. urgent is true only for outages, security problems, legal threats, or a customer who says they will leave. summary: one sentence."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "cdde6668-1b35-4652-93e7-d21eac379513",
+      "name": "Claude Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        688,
+        336
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 300,
+          "temperature": 0
+        }
+      },
+      "credentials": {
+        "anthropicApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "id": "c8a4cf46-6a26-48eb-b128-952e410e5259",
+      "name": "Routing Schema",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        816,
+        336
+      ],
+      "parameters": {
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{ \"department\": \"support\", \"urgent\": false, \"summary\": \"Customer cannot log in after resetting their password.\" }"
+      }
+    },
+    {
+      "id": "becaee56-1a12-4f41-a4ae-50379fb450b6",
+      "name": "Pick Team Inbox",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1024,
+        112
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "p1",
+              "name": "department",
+              "value": "={{ ['sales','support','billing','partnerships','spam','other'].includes($json.output.department) ? $json.output.department : 'other' }}",
+              "type": "string"
+            },
+            {
+              "id": "p2",
+              "name": "forwardTo",
+              "value": "={{ $('Routing Settings').item.json.teams[$json.output.department] || $('Routing Settings').item.json.teams.other }}",
+              "type": "string"
+            },
+            {
+              "id": "p3",
+              "name": "urgent",
+              "value": "={{ $json.output.urgent === true }}",
+              "type": "boolean"
+            },
+            {
+              "id": "p4",
+              "name": "summary",
+              "value": "={{ $json.output.summary }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "de557253-72c3-44a3-883b-79081fc1540b",
+      "name": "Is it Spam?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1248,
+        112
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.department }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "spam"
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "f6cb4fb9-ac3d-4c5a-be10-8f4efc2a33a6",
+      "name": "Archive Spam",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1472,
+        16
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "removeLabels",
+        "authentication": "oAuth2",
+        "messageId": "={{ $('Skip Automated Mail').item.json.messageId }}",
+        "labelIds": [
+          "INBOX",
+          "UNREAD"
+        ]
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      },
+      "webhookId": "a90f79ce-88b8-4b70-aa43-aa4bd56127b4"
+    },
+    {
+      "id": "53691857-b3c7-4608-8ab6-518c5f417cf4",
+      "name": "Forward to Team",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1472,
+        208
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "authentication": "oAuth2",
+        "sendTo": "={{ $json.forwardTo }}",
+        "subject": "=[{{ $json.department }}{{ $json.urgent ? ' · URGENT' : '' }}] {{ $('Skip Automated Mail').item.json.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.summary }}\n\nFrom: {{ $('Skip Automated Mail').item.json.fromName }} <{{ $('Skip Automated Mail').item.json.fromEmail }}>\nReply directly to the sender.\n\n---\n{{ $('Skip Automated Mail').item.json.body }}",
+        "options": {
+          "appendAttribution": false,
+          "replyTo": "={{ $('Skip Automated Mail').item.json.fromEmail }}"
+        }
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      },
+      "webhookId": "0cf23640-e965-4b85-abde-4e987bb21c50"
+    },
+    {
+      "id": "7d356920-171e-4961-815a-6b98a56ac2a4",
+      "name": "Urgent?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1696,
+        208
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $('Pick Team Inbox').item.json.urgent }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "e38c0928-4a0a-4008-beed-7dea0be42c92",
+      "name": "Alert Team on Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1920,
+        208
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "urgent-email"
+        },
+        "messageType": "text",
+        "text": "=:rotating_light: Urgent {{ $('Pick Team Inbox').item.json.department }} email from {{ $('Skip Automated Mail').item.json.fromName }}: *{{ $('Skip Automated Mail').item.json.subject }}*\n{{ $('Pick Team Inbox').item.json.summary }}\nForwarded to {{ $('Pick Team Inbox').item.json.forwardTo }}.",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      },
+      "webhookId": "091ccb44-4573-4494-a5ae-86a9ade76e59"
+    }
+  ],
+  "connections": {
+    "New Shared Inbox Email": {
+      "main": [
+        [
+          {
+            "node": "Routing Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Routing Settings": {
+      "main": [
+        [
+          {
+            "node": "Skip Automated Mail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip Automated Mail": {
+      "main": [
+        [
+          {
+            "node": "Classify Email with AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify Email with AI": {
+      "main": [
+        [
+          {
+            "node": "Pick Team Inbox",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Classify Email with AI",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Routing Schema": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Classify Email with AI",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick Team Inbox": {
+      "main": [
+        [
+          {
+            "node": "Is it Spam?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is it Spam?": {
+      "main": [
+        [
+          {
+            "node": "Archive Spam",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Forward to Team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Forward to Team": {
+      "main": [
+        [
+          {
+            "node": "Urgent?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Urgent?": {
+      "main": [
+        [
+          {
+            "node": "Alert Team on Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

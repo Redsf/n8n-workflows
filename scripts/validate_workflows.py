@@ -91,13 +91,20 @@ def check_credentials(nodes: list[dict], where: str, report: Report) -> None:
                 )
 
 
-def check_error_handling(nodes: list[dict], where: str, report: Report) -> None:
+def check_error_handling(
+    nodes: list[dict], settings: dict, where: str, report: Report
+) -> None:
+    """A workflow is covered by its own Error Trigger or by a shared error workflow."""
     has_error_trigger = any(
         node.get("type", "").endswith("errorTrigger") and not node.get("disabled")
         for node in nodes
     )
-    if not has_error_trigger:
-        report.warn(where, "no active Error Trigger — failures will pass unnoticed")
+    has_error_workflow = bool(str(settings.get("errorWorkflow") or "").strip())
+    if not (has_error_trigger or has_error_workflow):
+        report.warn(
+            where,
+            "no Error Trigger or error workflow — failures will pass unnoticed",
+        )
 
 
 def check_orphans(nodes: list[dict], connections: dict, where: str, report: Report) -> None:
@@ -151,7 +158,8 @@ def validate_file(path: Path, report: Report) -> None:
         return
 
     check_credentials(nodes, where, report)
-    check_error_handling(nodes, where, report)
+    settings = data.get("settings") or {}
+    check_error_handling(nodes, settings, where, report)
     check_orphans(nodes, connections, where, report)
     check_disabled(nodes, where, report)
 

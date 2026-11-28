@@ -1,0 +1,449 @@
+{
+  "name": "Outlook Action Items to monday.com",
+  "nodes": [
+    {
+      "id": "145ac257-2a19-4788-a337-397fab485127",
+      "name": "New Outlook Email",
+      "type": "n8n-nodes-base.microsoftOutlookTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        112
+      ],
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyX",
+              "value": 5,
+              "unit": "minutes"
+            }
+          ]
+        },
+        "authentication": "microsoftOutlookOAuth2Api",
+        "event": "messageReceived",
+        "output": "fields",
+        "fields": [
+          "subject",
+          "body",
+          "from",
+          "receivedDateTime",
+          "webLink"
+        ],
+        "filters": {
+          "readStatus": "unread"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "microsoftOutlookOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Microsoft Outlook account"
+        }
+      }
+    },
+    {
+      "id": "2229cbc5-dd4c-4248-99c5-d084ef4c8e85",
+      "name": "Task Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        112
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "boardId",
+              "value": "PLACEHOLDER_MONDAY_BOARD_ID",
+              "type": "string"
+            },
+            {
+              "id": "s2",
+              "name": "groupId",
+              "value": "topics",
+              "type": "string"
+            },
+            {
+              "id": "s3",
+              "name": "dateColumnId",
+              "value": "date4",
+              "type": "string"
+            },
+            {
+              "id": "s4",
+              "name": "notesColumnId",
+              "value": "text",
+              "type": "string"
+            },
+            {
+              "id": "s5",
+              "name": "ownerName",
+              "value": "the inbox owner",
+              "type": "string"
+            },
+            {
+              "id": "s6",
+              "name": "notifyChannel",
+              "value": "my-tasks",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "4ace9e9a-c7d2-4013-bd50-a772bb7002d7",
+      "name": "Clean Email",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        448,
+        112
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c1",
+              "name": "fromName",
+              "value": "={{ $json.from?.emailAddress?.name || $json.from?.emailAddress?.address || 'Unknown sender' }}",
+              "type": "string"
+            },
+            {
+              "id": "c2",
+              "name": "bodyText",
+              "value": "={{ String($json.body?.content || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\\s+/g, ' ').trim().slice(0, 8000) }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "05345cc0-00a3-4eaf-beee-37c4632c82e0",
+      "name": "Find Action Items with AI",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        672,
+        112
+      ],
+      "parameters": {
+        "promptType": "define",
+        "hasOutputParser": true,
+        "text": "=From: {{ $json.fromName }}\nReceived: {{ $json.receivedDateTime }}\nSubject: {{ $json.subject }}\n\n{{ $json.bodyText }}",
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "=You read email for {{ $('Task Settings').first().json.ownerName }} and list only things THEY must do because of this email: requests, deadlines, deliverables, follow-ups they promised. Ignore FYIs, newsletters and tasks for other people. Each task title starts with a verb and is under 10 words. dueDate only if the email gives one (resolve 'Friday' against the received date, YYYY-MM-DD), else empty. priority: high, medium or low. hasTasks is false when there is nothing to do."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "7f424e98-1279-435d-bf8b-c3f4fcb966e8",
+      "name": "Claude Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        688,
+        336
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 800,
+          "temperature": 0
+        }
+      },
+      "credentials": {
+        "anthropicApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "id": "00bebcec-e999-4f68-964c-e2ba075b76f2",
+      "name": "Task Schema",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        816,
+        336
+      ],
+      "parameters": {
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{ \"hasTasks\": true, \"tasks\": [{ \"title\": \"Send signed contract to Acme\", \"dueDate\": \"2026-12-05\", \"priority\": \"high\", \"notes\": \"Dana asked for it before Friday so legal can countersign.\" }] }"
+      }
+    },
+    {
+      "id": "097df715-bc1b-40f3-9926-2b1debd247a5",
+      "name": "Any Tasks?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1024,
+        112
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.output.hasTasks && ($json.output.tasks || []).length > 0 }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "a7d5d88e-59d5-4636-a892-03c854d05220",
+      "name": "One Item per Task",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        1248,
+        112
+      ],
+      "parameters": {
+        "fieldToSplitOut": "output.tasks",
+        "options": {}
+      }
+    },
+    {
+      "id": "45a5a6be-9c5c-48c8-bb0d-bdb6804abf6f",
+      "name": "Create monday Item",
+      "type": "n8n-nodes-base.mondayCom",
+      "typeVersion": 2,
+      "position": [
+        1472,
+        112
+      ],
+      "parameters": {
+        "resource": "item",
+        "operation": "createItem",
+        "authentication": "accessToken",
+        "boardId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Task Settings').first().json.boardId }}"
+        },
+        "createAs": "item",
+        "name": "={{ $json.title }}",
+        "columnValuesMode": "json",
+        "columnValuesJson": "={{ JSON.stringify(Object.assign({ [$('Task Settings').first().json.notesColumnId]: ($json.notes || '') + ' | From: ' + $('Clean Email').item.json.fromName + ' | ' + ($('Clean Email').item.json.webLink || '') }, $json.dueDate ? { [$('Task Settings').first().json.dateColumnId]: { date: $json.dueDate } } : {})) }}",
+        "createOptions": {
+          "groupId": "={{ $('Task Settings').first().json.groupId }}"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "credentials": {
+        "mondayComApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "monday.com account"
+        }
+      }
+    },
+    {
+      "id": "4a10ab48-98bc-4219-b787-79e5505595ef",
+      "name": "Collect New Items",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1696,
+        112
+      ],
+      "parameters": {
+        "aggregate": "aggregateIndividualFields",
+        "fieldsToAggregate": {
+          "fieldToAggregate": [
+            {
+              "fieldToAggregate": "name"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "5f7038ab-76db-4a12-8e0b-ce056849e1c7",
+      "name": "Tell Owner on Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1920,
+        112
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "my-tasks"
+        },
+        "messageType": "text",
+        "text": "=:white_check_mark: {{ $json.name.length }} task(s) added to monday from *{{ $('Clean Email').first().json.subject }}* ({{ $('Clean Email').first().json.fromName }}):\n{{ $json.name.map(n => '• ' + n).join('\\n') }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      },
+      "webhookId": "da26111b-62ab-4780-8009-38b34c85a9f7"
+    }
+  ],
+  "connections": {
+    "New Outlook Email": {
+      "main": [
+        [
+          {
+            "node": "Task Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Task Settings": {
+      "main": [
+        [
+          {
+            "node": "Clean Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean Email": {
+      "main": [
+        [
+          {
+            "node": "Find Action Items with AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Action Items with AI": {
+      "main": [
+        [
+          {
+            "node": "Any Tasks?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Find Action Items with AI",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Task Schema": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Find Action Items with AI",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any Tasks?": {
+      "main": [
+        [
+          {
+            "node": "One Item per Task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One Item per Task": {
+      "main": [
+        [
+          {
+            "node": "Create monday Item",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create monday Item": {
+      "main": [
+        [
+          {
+            "node": "Collect New Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect New Items": {
+      "main": [
+        [
+          {
+            "node": "Tell Owner on Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

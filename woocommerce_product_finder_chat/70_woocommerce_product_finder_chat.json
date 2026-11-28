@@ -1,0 +1,214 @@
+{
+  "name": "WooCommerce Product Finder Chat",
+  "nodes": [
+    {
+      "id": "12061373-158f-44dd-b531-b0dae6d010ef",
+      "name": "Shopping Chat",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        112
+      ],
+      "parameters": {
+        "public": true,
+        "mode": "hostedChat",
+        "authentication": "none",
+        "initialMessages": "Hi! Tell me what you're looking for, who it's for and your budget, and I'll find the best matches in our shop."
+      },
+      "webhookId": "021a6997-e180-4df4-a79b-4afa82d5a6b1"
+    },
+    {
+      "id": "458b507c-bfe4-4d07-abe2-930eea6d534f",
+      "name": "Shop Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        112
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "storeName",
+              "value": "Your Store",
+              "type": "string"
+            },
+            {
+              "id": "s2",
+              "name": "currency",
+              "value": "GBP",
+              "type": "string"
+            },
+            {
+              "id": "s3",
+              "name": "maxSuggestions",
+              "value": 3,
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "995dcc6d-0881-4e1b-aa21-d040134d93ad",
+      "name": "Shopping Assistant",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        512,
+        112
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }}",
+        "options": {
+          "maxIterations": 6,
+          "systemMessage": "=You are the personal shopper for {{ $('Shop Settings').first().json.storeName }}. Prices are in {{ $('Shop Settings').first().json.currency }}.\n\n1. If you don't know what they want, who it's for or their budget, ask ONE short question first.\n2. Use \"Search Products\" with 1-3 plain keywords (and a max price when they gave a budget). Try a second, broader search if the first finds nothing.\n3. Recommend at most {{ $('Shop Settings').first().json.maxSuggestions }} products that are in stock. For each: name, price, one sentence on why it fits, and the product link.\n4. Only mention products the tool returned. Never invent products, prices, stock, discounts or delivery dates. If nothing fits, say so and suggest the closest alternative.\n5. Friendly, short, no headings."
+        }
+      }
+    },
+    {
+      "id": "48444b7d-e279-45e4-a1b2-d912ed8cb840",
+      "name": "Claude Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        448,
+        336
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 700,
+          "temperature": 0.4
+        }
+      },
+      "credentials": {
+        "anthropicApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "id": "f682477c-f240-42d1-9977-30a008544d42",
+      "name": "Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        576,
+        336
+      ],
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Shopping Chat').first().json.sessionId }}",
+        "contextWindowLength": 10
+      }
+    },
+    {
+      "id": "919ddd61-f5f2-42c2-b1b2-774fc537b446",
+      "name": "Search Products",
+      "type": "n8n-nodes-base.wooCommerceTool",
+      "typeVersion": 1,
+      "position": [
+        704,
+        336
+      ],
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Search published, in-stock products in the store. Returns name, price, short description, categories and permalink.",
+        "resource": "product",
+        "operation": "getAll",
+        "returnAll": false,
+        "limit": 8,
+        "options": {
+          "search": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('keywords', '1-3 plain keywords describing the product') }}",
+          "maxPrice": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('maxPrice', 'Highest price the customer will pay, digits only, or empty') }}",
+          "status": "publish",
+          "stockStatus": "instock"
+        }
+      },
+      "credentials": {
+        "wooCommerceApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "WooCommerce account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Shopping Chat": {
+      "main": [
+        [
+          {
+            "node": "Shop Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Shop Settings": {
+      "main": [
+        [
+          {
+            "node": "Shopping Assistant",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Shopping Assistant",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Products": {
+      "ai_tool": [
+        [
+          {
+            "node": "Shopping Assistant",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Shopping Assistant",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

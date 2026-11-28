@@ -1,0 +1,483 @@
+{
+  "name": "Inbox Triage with Slack Approval",
+  "nodes": [
+    {
+      "id": "8bebb41f-94bd-4675-a56a-ece0d77a8723",
+      "name": "New Inbox Email",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        192
+      ],
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyX",
+              "value": 5,
+              "unit": "minutes"
+            }
+          ]
+        },
+        "authentication": "oAuth2",
+        "event": "messageReceived",
+        "simple": false,
+        "filters": {
+          "q": "in:inbox -category:promotions -category:social -category:updates",
+          "readStatus": "unread"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "id": "13f71fd4-e885-42a9-9885-da8bd5462b08",
+      "name": "Inbox Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        192
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "reviewChannel",
+              "value": "inbox-review",
+              "type": "string"
+            },
+            {
+              "id": "s2",
+              "name": "signOff",
+              "value": "Best regards",
+              "type": "string"
+            },
+            {
+              "id": "s3",
+              "name": "approvalHours",
+              "value": 24,
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "07102008-30a6-4f82-adf9-56a8b65cc7aa",
+      "name": "Skip Automated Mail",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        192
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Newsletters, receipts and no-reply senders never need a human reply, so don't spend AI or Slack on them.\nconst out = [];\nfor (const { json: m } of $input.all()) {\n  const from = m.from?.value?.[0]?.address?.toLowerCase() || '';\n  const h = m.headers || {};\n  const automated = /no-?reply|notifications?@|mailer-daemon|bounce/.test(from) || 'list-unsubscribe' in h || /auto-submitted: auto/i.test(String(h['auto-submitted'] || ''));\n  if (automated) continue;\n  out.push({ json: {\n    messageId: m.id,\n    fromName: m.from?.value?.[0]?.name || from,\n    fromEmail: from,\n    subject: m.subject || '(no subject)',\n    body: String(m.text || '').replace(/\\n>.*$/gm, '').slice(0, 8000),\n  } });\n}\nreturn out;\n"
+      }
+    },
+    {
+      "id": "067f7273-327f-47b2-a1c0-b3ecb8c84a62",
+      "name": "Summarise and Draft with AI",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        672,
+        192
+      ],
+      "parameters": {
+        "promptType": "define",
+        "hasOutputParser": true,
+        "text": "=From: {{ $json.fromName }} <{{ $json.fromEmail }}>\nSubject: {{ $json.subject }}\n\n{{ $json.body }}",
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "=You triage email for a busy business owner. Summarise plainly. needsReply is true only if the sender asks a question or is waiting on an answer. Draft replies are short and polite, use only facts in the email, and never agree to prices, dates, refunds or contracts: in those cases say the owner will confirm. Sign off as \"{{ $('Inbox Settings').first().json.signOff }}\"."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "85976f28-f533-4110-a7da-60d5123c7fe8",
+      "name": "Claude Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        688,
+        416
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 900,
+          "temperature": 0.2
+        }
+      },
+      "credentials": {
+        "anthropicApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "id": "2dc037a5-e85c-4657-8f1d-9c009adf59f0",
+      "name": "Triage Schema",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        816,
+        416
+      ],
+      "parameters": {
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{ \"summary\": \"Maria asks whether you can cater lunch for 40 people on 12 December.\", \"needsReply\": true, \"urgency\": \"this_week\", \"draftReply\": \"Hi Maria,\\n\\nThanks for getting in touch. I will confirm availability and pricing shortly.\\n\\nBest regards\" }"
+      }
+    },
+    {
+      "id": "3cf776aa-d974-4145-abc1-b8da1ab30f35",
+      "name": "Needs a Reply?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1024,
+        192
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.output.needsReply }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "fbaaf222-4966-4f84-9f0e-6ba5f8c8f520",
+      "name": "Approve Reply",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1248,
+        96
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendAndWait",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "inbox-review"
+        },
+        "message": "=:envelope: *{{ $('Skip Automated Mail').item.json.subject }}* from {{ $('Skip Automated Mail').item.json.fromName }} ({{ $json.output.urgency }})\n{{ $json.output.summary }}\n\n*Suggested reply:*\n{{ $json.output.draftReply }}",
+        "responseType": "approval",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "approveLabel": "Send reply",
+            "disapproveLabel": "I will handle it"
+          }
+        },
+        "options": {
+          "limitWaitTime": {
+            "values": {
+              "limitType": "afterTimeInterval",
+              "resumeAmount": 24,
+              "resumeUnit": "hours"
+            }
+          },
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      },
+      "webhookId": "b3058102-c063-41e0-b43c-d1c5fbba34fa"
+    },
+    {
+      "id": "27b2671a-02ef-4fed-b0cb-3ff18b901253",
+      "name": "Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1472,
+        96
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.data.approved }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "ca817a67-e60b-4744-9028-1f3e323dccf1",
+      "name": "Send Reply",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1696,
+        0
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "reply",
+        "authentication": "oAuth2",
+        "messageId": "={{ $('Skip Automated Mail').item.json.messageId }}",
+        "emailType": "text",
+        "message": "={{ $('Summarise and Draft with AI').item.json.output.draftReply }}",
+        "options": {
+          "appendAttribution": false,
+          "replyToSenderOnly": true
+        }
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      },
+      "webhookId": "bc3c09e6-853d-4251-8f76-f4565e55770e"
+    },
+    {
+      "id": "14099d2c-6d47-452c-84cc-67cb97bbcb7e",
+      "name": "Note Reply on Hold",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1696,
+        192
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "inbox-review"
+        },
+        "messageType": "text",
+        "text": "=:pause_button: Not sent: *{{ $('Skip Automated Mail').item.json.subject }}* is yours to answer.",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      },
+      "webhookId": "1386660e-4181-48f6-bea1-073d2f545773"
+    },
+    {
+      "id": "213dad74-0fc0-4c78-913d-87353a444b96",
+      "name": "Post FYI Summary",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1248,
+        288
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "inbox-review"
+        },
+        "messageType": "text",
+        "text": "=:information_source: FYI, no reply needed: *{{ $('Skip Automated Mail').item.json.subject }}* from {{ $('Skip Automated Mail').item.json.fromName }}\n{{ $json.output.summary }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      },
+      "webhookId": "13bb1079-dd32-4e0c-bae6-88a15dc0a67e"
+    }
+  ],
+  "connections": {
+    "New Inbox Email": {
+      "main": [
+        [
+          {
+            "node": "Inbox Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Inbox Settings": {
+      "main": [
+        [
+          {
+            "node": "Skip Automated Mail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip Automated Mail": {
+      "main": [
+        [
+          {
+            "node": "Summarise and Draft with AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarise and Draft with AI": {
+      "main": [
+        [
+          {
+            "node": "Needs a Reply?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Summarise and Draft with AI",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Triage Schema": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Summarise and Draft with AI",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs a Reply?": {
+      "main": [
+        [
+          {
+            "node": "Approve Reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Post FYI Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approve Reply": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Send Reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Note Reply on Hold",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

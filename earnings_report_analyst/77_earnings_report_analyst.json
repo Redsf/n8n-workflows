@@ -1,0 +1,375 @@
+{
+  "name": "Earnings Report Analyst",
+  "nodes": [
+    {
+      "id": "eec93d49-c201-46a2-a405-cc7d2805083c",
+      "name": "Earnings Report Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.7,
+      "position": [
+        0,
+        112
+      ],
+      "parameters": {
+        "formTitle": "Analyse an earnings report",
+        "formDescription": "Upload a quarterly or annual results PDF. You get a one-page briefing by email.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Earnings report (PDF)",
+              "fieldName": "data",
+              "fieldType": "file",
+              "multipleFiles": false,
+              "acceptFileTypes": ".pdf",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Company or ticker",
+              "fieldName": "company",
+              "fieldType": "text",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Send briefing to",
+              "fieldName": "email",
+              "fieldType": "email",
+              "requiredField": true
+            }
+          ]
+        },
+        "responseMode": "onReceived",
+        "options": {
+          "appendAttribution": false,
+          "path": "earnings-report",
+          "respondWithOptions": {
+            "values": {
+              "respondWith": "text",
+              "formSubmittedText": "Thanks. Your briefing will arrive by email in a few minutes."
+            }
+          }
+        }
+      },
+      "webhookId": "ac62772e-3173-46f7-a637-e115a7d4dbdd"
+    },
+    {
+      "id": "64df1129-4694-4da5-ab38-a375e3c17f43",
+      "name": "Analyst Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        112
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "outputFolderId",
+              "value": "PLACEHOLDER_BRIEFINGS_FOLDER_ID",
+              "type": "string"
+            },
+            {
+              "id": "s2",
+              "name": "maxPages",
+              "value": 60,
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "62811fea-85f7-4608-9bda-fd6f36d2ad13",
+      "name": "Read Report Text",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        112
+      ],
+      "parameters": {
+        "operation": "pdf",
+        "options": {
+          "joinPages": true,
+          "maxPages": 60
+        }
+      }
+    },
+    {
+      "id": "e98d92f0-1467-4dfd-88f3-dfac722d8703",
+      "name": "Analyse Results with AI",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        672,
+        112
+      ],
+      "parameters": {
+        "promptType": "define",
+        "hasOutputParser": true,
+        "text": "=Company: {{ $('Analyst Settings').item.json.company }}\n\n{{ String($json.text || '').slice(0, 90000) }}",
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "You summarise a company's earnings report for a busy reader. Use only figures stated in the report, with their units and currency exactly as written; if a figure is not in the report, write 'not stated'. Do not calculate figures the report does not give. Note management's guidance in their own terms. Risks are only those the report itself mentions. Tone is how management describes the period: positive, mixed or cautious. Never give investment advice or a buy/sell view."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "40a1d266-6ad8-40d5-a9e5-8176cacb5fda",
+      "name": "Claude Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        688,
+        336
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 2500,
+          "temperature": 0
+        }
+      },
+      "credentials": {
+        "anthropicApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "id": "b12a7450-b516-491d-b245-69b9298616c0",
+      "name": "Briefing Schema",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        816,
+        336
+      ],
+      "parameters": {
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{ \"period\": \"Q3 FY2026\", \"headline\": \"Revenue up on cloud demand; margins narrowed\", \"keyFigures\": [{ \"metric\": \"Revenue\", \"value\": \"$4.2bn\", \"change\": \"+12% year on year\" }], \"guidance\": \"Full-year revenue growth of 10-12%\", \"highlights\": [\"Cloud revenue grew 30%\"], \"risks\": [\"Currency headwinds\"], \"tone\": \"mixed\" }"
+      }
+    },
+    {
+      "id": "37b85581-f7ac-4f49-b7e3-1e09cc5a3d46",
+      "name": "Build Briefing Text",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1024,
+        112
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "language": "javaScript",
+        "jsCode": "// One-page plain-text briefing; the not-advice line is always added, whatever the model wrote.\nconst b = $json.output;\nconst s = $('Analyst Settings').item.json;\nconst hasChange = (c) => c && !/not stated/i.test(c);\nconst lines = [\n  `${s.company}: ${b.period} results briefing`, '', b.headline, '',\n  'KEY FIGURES', ...b.keyFigures.map((f) => `• ${f.metric}: ${f.value}${hasChange(f.change) ? ' (' + f.change + ')' : ''}`), '',\n  'GUIDANCE', b.guidance || 'not stated', '',\n  'HIGHLIGHTS', ...b.highlights.map((h) => '• ' + h), '',\n  'RISKS MENTIONED', ...(b.risks.length ? b.risks.map((r) => '• ' + r) : ['• none stated']), '',\n  `Management tone: ${b.tone}`, '',\n  'Summary of the company\\'s own report, generated automatically. Not investment advice.',\n];\nreturn { json: { title: `${s.company} ${b.period} briefing`, body: lines.join('\\n') } };\n"
+      }
+    },
+    {
+      "id": "a35110e4-86e2-4e7a-8608-9b784601db92",
+      "name": "Create Briefing Doc",
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        1248,
+        112
+      ],
+      "parameters": {
+        "resource": "document",
+        "operation": "create",
+        "authentication": "oAuth2",
+        "title": "={{ $json.title }}",
+        "folderId": "={{ $('Analyst Settings').item.json.outputFolderId }}"
+      },
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Docs account"
+        }
+      }
+    },
+    {
+      "id": "9798b8a4-a314-4b3f-9b69-537d9fa0bcf8",
+      "name": "Fill Briefing Doc",
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        1472,
+        112
+      ],
+      "parameters": {
+        "resource": "document",
+        "operation": "update",
+        "authentication": "oAuth2",
+        "documentURL": "={{ $json.id }}",
+        "actionsUi": {
+          "actionFields": [
+            {
+              "object": "text",
+              "action": "insert",
+              "locationChoice": "endOfSegmentLocation",
+              "text": "={{ $('Build Briefing Text').item.json.body }}"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Docs account"
+        }
+      }
+    },
+    {
+      "id": "2a3d254d-b1c1-4fe6-b2ab-4b888dc5592a",
+      "name": "Email Briefing",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1696,
+        112
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "authentication": "oAuth2",
+        "sendTo": "={{ $('Analyst Settings').item.json.email }}",
+        "subject": "={{ $('Build Briefing Text').item.json.title }}",
+        "emailType": "text",
+        "message": "={{ $('Build Briefing Text').item.json.body }}\n\nGoogle Doc: https://docs.google.com/document/d/{{ $('Create Briefing Doc').item.json.id }}/edit",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      },
+      "webhookId": "7d19d9d8-596d-4135-9eed-29724dfa0c93"
+    }
+  ],
+  "connections": {
+    "Earnings Report Form": {
+      "main": [
+        [
+          {
+            "node": "Analyst Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyst Settings": {
+      "main": [
+        [
+          {
+            "node": "Read Report Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Report Text": {
+      "main": [
+        [
+          {
+            "node": "Analyse Results with AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyse Results with AI": {
+      "main": [
+        [
+          {
+            "node": "Build Briefing Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Analyse Results with AI",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Briefing Schema": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Analyse Results with AI",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Briefing Text": {
+      "main": [
+        [
+          {
+            "node": "Create Briefing Doc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Briefing Doc": {
+      "main": [
+        [
+          {
+            "node": "Fill Briefing Doc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fill Briefing Doc": {
+      "main": [
+        [
+          {
+            "node": "Email Briefing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

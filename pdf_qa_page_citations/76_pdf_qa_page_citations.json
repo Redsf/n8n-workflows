@@ -1,0 +1,634 @@
+{
+  "name": "PDF Q&A with Page Citations",
+  "nodes": [
+    {
+      "id": "c4226a75-6358-43e2-a876-cf7353b290f5",
+      "name": "New PDF in Library Folder",
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        320
+      ],
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyX",
+              "value": 10,
+              "unit": "minutes"
+            }
+          ]
+        },
+        "authentication": "oAuth2",
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "mode": "id",
+          "value": "PLACEHOLDER_LIBRARY_FOLDER_ID"
+        },
+        "event": "fileCreated",
+        "options": {
+          "fileType": "all"
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "id": "7de7af88-8d9d-482b-9c99-02e17ba637ad",
+      "name": "Library Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        416
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "pineconeNamespace",
+              "value": "pdf-library",
+              "type": "string"
+            },
+            {
+              "id": "s2",
+              "name": "sourcesPerAnswer",
+              "value": 6,
+              "type": "number"
+            },
+            {
+              "id": "s3",
+              "name": "entry",
+              "value": "={{ $json.chatInput ? 'question' : 'new_pdf' }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "258774e4-3c6e-4f9c-907c-3e469e228a0b",
+      "name": "Ask the Library",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        512
+      ],
+      "parameters": {
+        "public": true,
+        "mode": "hostedChat",
+        "authentication": "none",
+        "initialMessages": "Ask me anything about the documents in the library.\nEvery answer comes with page references."
+      },
+      "webhookId": "61378aa9-f7b2-44cb-b57f-9caee29ff31e"
+    },
+    {
+      "id": "6eea4445-1b5a-4a61-b291-a82c31e739b9",
+      "name": "Route by Entry",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        448,
+        416
+      ],
+      "parameters": {
+        "mode": "rules",
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.entry }}",
+                    "rightValue": "new_pdf",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Index new PDF"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.entry }}",
+                    "rightValue": "question",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Answer question"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "34cb179a-f6de-4b2b-a657-ca9a6f3ea10f",
+      "name": "Download PDF",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        736,
+        208
+      ],
+      "parameters": {
+        "resource": "file",
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.id }}"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Drive account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3
+    },
+    {
+      "id": "49007506-e655-4b0d-918b-0deb3818d91a",
+      "name": "Read PDF Pages",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        1024,
+        208
+      ],
+      "parameters": {
+        "operation": "pdf",
+        "options": {
+          "joinPages": false
+        }
+      }
+    },
+    {
+      "id": "9f234c67-ab76-4678-9386-e667e3d5417b",
+      "name": "One Item per Page",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1312,
+        208
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Keep the page number on every chunk so answers can cite 'file, p. N'.\nconst file = $('Library Settings').first().json;\nconst raw = $input.first().json.text;\nconst list = Array.isArray(raw) ? raw : String(raw || '').split('\\f');\nconst out = list.map((t, i) => ({ json: { text: String(t || '').replace(/\\s+/g, ' ').trim(), page: i + 1, file: file.name, fileLink: file.webViewLink || '' } }))\n  .filter((p) => p.json.text.length > 40);\nif (!out.length) throw new Error(`No readable text in ${file.name} (scanned PDF?)`);\nreturn out;\n"
+      }
+    },
+    {
+      "id": "e1281e38-220e-420f-97ab-fb4cc9b41677",
+      "name": "Index Pages in Pinecone",
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.4,
+      "position": [
+        1632,
+        0
+      ],
+      "parameters": {
+        "mode": "insert",
+        "pineconeIndex": {
+          "__rl": true,
+          "mode": "id",
+          "value": "pdf-library"
+        },
+        "embeddingBatchSize": 100,
+        "options": {
+          "pineconeNamespace": "={{ $('Library Settings').first().json.pineconeNamespace }}"
+        }
+      },
+      "credentials": {
+        "pineconeApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Pinecone account"
+        }
+      }
+    },
+    {
+      "id": "282925ff-4aef-40cb-9012-71475f8ca3e4",
+      "name": "Embeddings (Indexing)",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1600,
+        224
+      ],
+      "parameters": {
+        "model": "text-embedding-3-small",
+        "options": {}
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "id": "f76aa237-8991-4fce-8467-a7a81357f75a",
+      "name": "Page Loader",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        1728,
+        224
+      ],
+      "parameters": {
+        "dataType": "json",
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json.text }}",
+        "textSplittingMode": "custom",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "file",
+                "value": "={{ $json.file }}"
+              },
+              {
+                "name": "page",
+                "value": "={{ $json.page }}"
+              },
+              {
+                "name": "link",
+                "value": "={{ $json.fileLink }}"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "0b2e00f4-a27f-4b9a-8912-5b5eb59af008",
+      "name": "Split Long Pages",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        1808,
+        432
+      ],
+      "parameters": {
+        "chunkSize": 1500,
+        "chunkOverlap": 150
+      }
+    },
+    {
+      "id": "ab197158-7840-4087-b157-bcfc69c905a4",
+      "name": "Search Relevant Pages",
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.4,
+      "position": [
+        672,
+        608
+      ],
+      "parameters": {
+        "mode": "load",
+        "pineconeIndex": {
+          "__rl": true,
+          "mode": "id",
+          "value": "pdf-library"
+        },
+        "prompt": "={{ $json.chatInput }}",
+        "topK": 6,
+        "includeDocumentMetadata": true,
+        "options": {
+          "pineconeNamespace": "={{ $('Library Settings').first().json.pineconeNamespace }}"
+        }
+      },
+      "credentials": {
+        "pineconeApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Pinecone account"
+        }
+      }
+    },
+    {
+      "id": "756fb700-8ba5-4e75-bbf6-293c4e6f7a41",
+      "name": "Embeddings (Search)",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        752,
+        832
+      ],
+      "parameters": {
+        "model": "text-embedding-3-small",
+        "options": {}
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "id": "85e584c8-da96-49aa-a9f7-507acaec7809",
+      "name": "Number the Sources",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1024,
+        608
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Give each retrieved page a number [1], [2]... so the answer can cite it and the reader can check it.\nconst q = $('Library Settings').first().json.chatInput;\nconst seen = new Set();\nconst sources = [];\nfor (const { json } of $input.all()) {\n  const doc = json.document || json;\n  const m = doc.metadata || {};\n  const key = `${m.file}|${m.page}|${String(doc.pageContent).slice(0, 40)}`;\n  if (seen.has(key)) continue;\n  seen.add(key);\n  sources.push({ n: sources.length + 1, file: m.file || 'document', page: m.page || '?', link: m.link || '', text: String(doc.pageContent || '').slice(0, 1500) });\n}\nreturn [{ json: { question: q, sources, context: sources.map((s) => `[${s.n}] ${s.file}, p. ${s.page}\\n${s.text}`).join('\\n\\n') } }];\n"
+      }
+    },
+    {
+      "id": "5aaa4d7d-27a0-4bc2-8318-8fb370faf971",
+      "name": "Answer with Citations",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        1248,
+        608
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=Question: {{ $json.question }}\n\nSources:\n{{ $json.context }}",
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "Answer only from the numbered sources. After every sentence that uses a source, cite it like [2]. If the sources do not answer the question, say so plainly and do not guess. Keep it under 150 words."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "81baa624-7515-4b30-b0b2-e32fc32269f0",
+      "name": "Claude Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        1328,
+        832
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 800,
+          "temperature": 0.1
+        }
+      },
+      "credentials": {
+        "anthropicApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "id": "c36d8dda-271c-4e18-b88b-659ae8f85b0d",
+      "name": "Add Source List",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1744,
+        608
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "o1",
+              "name": "output",
+              "value": "={{ $json.text.trim() }}\n\nSources:\n{{ $('Number the Sources').first().json.sources.filter(s => $json.text.includes('[' + s.n + ']')).map(s => '[' + s.n + '] ' + s.file + ', p. ' + s.page).join('\\n') || 'none cited' }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "connections": {
+    "New PDF in Library Folder": {
+      "main": [
+        [
+          {
+            "node": "Library Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Library Settings": {
+      "main": [
+        [
+          {
+            "node": "Route by Entry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask the Library": {
+      "main": [
+        [
+          {
+            "node": "Library Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Entry": {
+      "main": [
+        [
+          {
+            "node": "Download PDF",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Search Relevant Pages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download PDF": {
+      "main": [
+        [
+          {
+            "node": "Read PDF Pages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read PDF Pages": {
+      "main": [
+        [
+          {
+            "node": "One Item per Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One Item per Page": {
+      "main": [
+        [
+          {
+            "node": "Index Pages in Pinecone",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings (Indexing)": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Index Pages in Pinecone",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Page Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Index Pages in Pinecone",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Long Pages": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Page Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Relevant Pages": {
+      "main": [
+        [
+          {
+            "node": "Number the Sources",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings (Search)": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Search Relevant Pages",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Number the Sources": {
+      "main": [
+        [
+          {
+            "node": "Answer with Citations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Answer with Citations": {
+      "main": [
+        [
+          {
+            "node": "Add Source List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Answer with Citations",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

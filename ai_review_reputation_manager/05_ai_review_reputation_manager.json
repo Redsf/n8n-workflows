@@ -11,6 +11,38 @@
   ],
   "nodes": [
     {
+      "parameters": {
+        "content": "## Draft replies to Google and Trustpilot reviews with OpenAI and approve them in Slack\n\n### How it works\n1. Every hour the workflow fetches new reviews from Google Business Profile and Trustpilot and skips any it has already seen.\n2. An AI agent (OpenAI) reads each review and returns the sentiment, a draft reply, and a suggested fix for unhappy customers.\n3. Negative reviews go straight to the owner in Slack with the suggested fix.\n4. Positive reviews are posted to Slack as an approval request (it waits up to 24 hours). Approved replies are published back to Trustpilot.\n5. An Error Trigger posts any failure to Slack.",
+        "height": 412,
+        "width": 560,
+        "color": 7
+      },
+      "id": "f62d10e6-bc14-4169-add9-66da5e6d087f",
+      "name": "How It Works",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -800,
+        -180
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Set up steps (about 20 minutes)\n1. Add a header-auth credential for the Google Business Profile API on **Fetch Google Reviews** and replace `YOUR_ACCOUNT` / `YOUR_LOCATION`.\n2. Add a Trustpilot credential on **Fetch Trustpilot Reviews** and **Publish Reply**, and replace `YOUR_UNIT_ID`.\n3. Connect OpenAI on **OpenAI Chat Model**.\n4. Connect Slack and pick channels for owner alerts, reply approvals and errors.\n5. Edit the agent's prompt so replies sound like your brand.",
+        "height": 280,
+        "width": 560,
+        "color": 5
+      },
+      "id": "437061ee-7c9d-43f6-bd25-6dc73475899a",
+      "name": "Set Up Steps",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -800,
+        272
+      ]
+    },
+    {
       "id": "r0000000-0000-0000-0000-000000000002",
       "name": "Every Hour",
       "type": "n8n-nodes-base.scheduleTrigger",

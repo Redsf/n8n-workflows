@@ -1,0 +1,643 @@
+{
+  "name": "WooCommerce Order Support Agent",
+  "nodes": [
+    {
+      "id": "9cb2f539-e14e-463b-9f65-d6d409fb983d",
+      "name": "Order Help Request",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        624
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "order-help",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "002451d9-c649-4d7b-9329-9fe1c58c839c"
+    },
+    {
+      "id": "2fae2c9d-7c1c-49bb-bae0-af9b067e4a23",
+      "name": "Support Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        624
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "storeName",
+              "value": "Your Store",
+              "type": "string"
+            },
+            {
+              "id": "s2",
+              "name": "supportChannel",
+              "value": "customer-support",
+              "type": "string"
+            },
+            {
+              "id": "s3",
+              "name": "followUpPromise",
+              "value": "within one business day",
+              "type": "string"
+            },
+            {
+              "id": "s4",
+              "name": "notFoundReply",
+              "value": "We couldn't find an order with that number and email. Please check both and try again, or reply to your order confirmation email.",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "8896d5dc-fdb7-4f9f-8eaf-a572284be386",
+      "name": "Normalize Request",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        448,
+        624
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "n1",
+              "name": "orderId",
+              "value": "={{ String($json.body.order_number ?? '').replace(/[^0-9]/g, '') }}",
+              "type": "string"
+            },
+            {
+              "id": "n2",
+              "name": "email",
+              "value": "={{ String($json.body.email ?? '').trim().toLowerCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "n3",
+              "name": "message",
+              "value": "={{ String($json.body.message ?? '').trim().slice(0, 2000) }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "66e2ca18-1872-44e8-ad81-1a06db9adfc4",
+      "name": "Valid Request?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        624
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.orderId }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              },
+              "rightValue": ""
+            },
+            {
+              "leftValue": "={{ /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test($json.email) }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            },
+            {
+              "leftValue": "={{ $json.message }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "0b752582-895e-4594-956e-eeab6fe59043",
+      "name": "Fetch Order",
+      "type": "n8n-nodes-base.wooCommerce",
+      "typeVersion": 1,
+      "position": [
+        896,
+        528
+      ],
+      "parameters": {
+        "resource": "order",
+        "operation": "get",
+        "orderId": "={{ $json.orderId }}"
+      },
+      "credentials": {
+        "wooCommerceApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "WooCommerce account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "3a8282eb-92ab-48f6-9d0c-84c636a927d1",
+      "name": "Build Order Facts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        432
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "language": "javaScript",
+        "jsCode": "// Only answer if the email matches the order's billing email, so nobody can read a\n// stranger's order by guessing numbers. The AI gets a short fact sheet, never the raw order:\n// phone, address and payment details stay out.\nconst order = $json;\nconst req = $('Normalize Request').item.json;\nconst billingEmail = String(order.billing?.email ?? '').trim().toLowerCase();\nif (!billingEmail || billingEmail !== req.email) return { json: { verified: false } };\nconst meta = Array.isArray(order.meta_data) ? order.meta_data : [];\nconst trackingMeta = meta.find((m) => m.key === '_wc_shipment_tracking_items');\nconst tracking = (Array.isArray(trackingMeta?.value) ? trackingMeta.value : []).map((t) => ({\n  carrier: t.tracking_provider || t.custom_tracking_provider || 'carrier',\n  number: t.tracking_number,\n  link: t.custom_tracking_link || null,\n  shipped: t.date_shipped ? new Date(Number(t.date_shipped) * 1000).toISOString().slice(0, 10) : null,\n}));\nreturn { json: {\n  verified: true,\n  firstName: String(order.billing?.first_name ?? '').trim() || 'there',\n  message: req.message,\n  facts: {\n    order_number: order.number ?? order.id,\n    status: order.status,\n    placed_on: String(order.date_created ?? '').slice(0, 10),\n    paid_on: order.date_paid ? String(order.date_paid).slice(0, 10) : null,\n    completed_on: order.date_completed ? String(order.date_completed).slice(0, 10) : null,\n    total: `${order.total} ${order.currency}`,\n    items: (order.line_items || []).map((li) => `${li.quantity} x ${li.name}`),\n    shipping_method: (order.shipping_lines || []).map((s) => s.method_title).join(', ') || null,\n    tracking,\n  },\n} };\n"
+      }
+    },
+    {
+      "id": "e4d8197d-16d9-4dbc-9f54-20347c9a04e3",
+      "name": "Email Matches Order?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1344,
+        432
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.verified }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "1b718d97-8e90-450c-8252-0e2e8077b9f9",
+      "name": "Sort the Question",
+      "type": "@n8n/n8n-nodes-langchain.textClassifier",
+      "typeVersion": 1.1,
+      "position": [
+        1568,
+        96
+      ],
+      "parameters": {
+        "inputText": "={{ $json.message }}",
+        "categories": {
+          "categories": [
+            {
+              "category": "order_status",
+              "description": "Asks where the order is, when it ships or arrives, or what its status means"
+            },
+            {
+              "category": "delivery_problem",
+              "description": "Says the parcel is late, missing, stuck in transit, or delivered to the wrong place"
+            },
+            {
+              "category": "change_or_cancel",
+              "description": "Wants to cancel the order, change items, quantities or the delivery address"
+            },
+            {
+              "category": "refund_or_complaint",
+              "description": "Wants a refund or return, reports a damaged or wrong item, or is angry or complaining"
+            }
+          ]
+        },
+        "options": {
+          "fallback": "other",
+          "systemPromptTemplate": "Classify the customer's message about their order. Pick exactly one category. If unsure between a question and a complaint, choose the complaint."
+        }
+      }
+    },
+    {
+      "id": "cceea47b-902b-4a84-a079-863be8722e6a",
+      "name": "Claude Sorting Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        1648,
+        416
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 200,
+          "temperature": 0
+        }
+      },
+      "credentials": {
+        "anthropicApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "id": "3a7565f8-1f82-4bc4-aff6-812d8a2b847e",
+      "name": "Cannot Verify Customer",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1632,
+        592
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ reply: $('Support Settings').first().json.notFoundReply }) }}",
+        "options": {
+          "responseCode": 404
+        }
+      }
+    },
+    {
+      "id": "aae0a0bc-1a67-4cec-b600-e771c18463cf",
+      "name": "Ask for Missing Details",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        896,
+        720
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ reply: 'To help with your order, please send ' + [!$json.orderId && 'your order number', !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test($json.email) && 'the email address you ordered with', !$json.message && 'your question'].filter(Boolean).join(' and ') + '.' }) }}",
+        "options": {
+          "responseCode": 400
+        }
+      }
+    },
+    {
+      "id": "2945ede0-60f1-4fdc-8b78-cc99349e2d61",
+      "name": "Order Not Found",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1120,
+        624
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ reply: $('Support Settings').first().json.notFoundReply }) }}",
+        "options": {
+          "responseCode": 404
+        }
+      }
+    },
+    {
+      "id": "8f865c11-3c97-4d8c-8f7a-0746da271360",
+      "name": "Write Answer with AI",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        1920,
+        0
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=Customer's question: {{ $('Build Order Facts').item.json.message }}\n\nOrder facts (JSON):\n{{ JSON.stringify($('Build Order Facts').item.json.facts, null, 2) }}",
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "=You answer customers of {{ $('Support Settings').first().json.storeName }} about one order. Use ONLY the order facts given. Never guess dates, locations or reasons that are not in the facts. If the facts don't answer the question, say so plainly and tell them a person will follow up by email. Greet them as {{ $('Build Order Facts').item.json.firstName }}. Include tracking numbers and links when they exist. Plain text, 2-4 sentences, friendly and direct."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "c9d1ac59-5ba4-456c-a884-c47f5debb8f0",
+      "name": "Claude Answer Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        2000,
+        224
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 400,
+          "temperature": 0.3
+        }
+      },
+      "credentials": {
+        "anthropicApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "id": "9b0ee228-a965-47f3-87d4-6a82b80f5ced",
+      "name": "Hand to Support Team",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1984,
+        400
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "customer-support"
+        },
+        "messageType": "text",
+        "text": "=:raising_hand: *Order #{{ $('Build Order Facts').item.json.facts.order_number }} needs a person* ({{ $('Build Order Facts').item.json.facts.status }}, {{ $('Build Order Facts').item.json.facts.total }})\n> {{ $('Build Order Facts').item.json.message }}\nReply to {{ $('Normalize Request').item.json.email }} {{ $('Support Settings').first().json.followUpPromise }}.",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      },
+      "webhookId": "f1bb93ea-8aa4-4b8c-bef7-1780e8f08e29"
+    },
+    {
+      "id": "69b63b0e-142f-4d5f-b1eb-a0700bfae64d",
+      "name": "Confirm Handover",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2272,
+        400
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ reply: 'Thanks, ' + $('Build Order Facts').item.json.firstName + \". I've passed this to our support team and a person will email you \" + $('Support Settings').first().json.followUpPromise + '.' }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "da6abccb-527e-4d01-ad24-83f1ba116920",
+      "name": "Send Answer",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2272,
+        112
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ reply: $json.text.trim() }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Order Help Request": {
+      "main": [
+        [
+          {
+            "node": "Support Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Support Settings": {
+      "main": [
+        [
+          {
+            "node": "Normalize Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Request": {
+      "main": [
+        [
+          {
+            "node": "Valid Request?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid Request?": {
+      "main": [
+        [
+          {
+            "node": "Fetch Order",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ask for Missing Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Order": {
+      "main": [
+        [
+          {
+            "node": "Build Order Facts",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Order Not Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Order Facts": {
+      "main": [
+        [
+          {
+            "node": "Email Matches Order?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Matches Order?": {
+      "main": [
+        [
+          {
+            "node": "Sort the Question",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Cannot Verify Customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sort the Question": {
+      "main": [
+        [
+          {
+            "node": "Write Answer with AI",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Write Answer with AI",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Hand to Support Team",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Hand to Support Team",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Write Answer with AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude Sorting Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Sort the Question",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Answer with AI": {
+      "main": [
+        [
+          {
+            "node": "Send Answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude Answer Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Write Answer with AI",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hand to Support Team": {
+      "main": [
+        [
+          {
+            "node": "Confirm Handover",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

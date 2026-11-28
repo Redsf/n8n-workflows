@@ -1,0 +1,904 @@
+{
+  "name": "Topic Digest Subscriptions",
+  "nodes": [
+    {
+      "id": "dda288f9-734a-4cf0-bce0-ae3d6e07ee32",
+      "name": "Subscribe Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.7,
+      "position": [
+        0,
+        48
+      ],
+      "parameters": {
+        "formTitle": "Get a short news digest",
+        "formDescription": "Pick a topic and how often you want it. Unsubscribe any time with one click.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Email",
+              "fieldName": "email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Topic",
+              "fieldName": "topic",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "AI"
+                  },
+                  {
+                    "option": "E-commerce"
+                  },
+                  {
+                    "option": "Marketing"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "How often?",
+              "fieldName": "frequency",
+              "fieldType": "radio",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Daily"
+                  },
+                  {
+                    "option": "Weekly (Mondays)"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "responseMode": "onReceived",
+        "options": {
+          "appendAttribution": false,
+          "path": "digest-subscribe",
+          "respondWithOptions": {
+            "values": {
+              "respondWith": "text",
+              "formSubmittedText": "You're subscribed. Check your inbox for a welcome email."
+            }
+          }
+        }
+      },
+      "webhookId": "4ce65ef8-8115-47f6-aa96-c69db97ec854"
+    },
+    {
+      "id": "70eeb99b-584d-4112-9a97-5aa0c2d8c3d9",
+      "name": "Digest Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        192
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "sheetId",
+              "value": "PLACEHOLDER_DIGEST_SHEET_ID",
+              "type": "string"
+            },
+            {
+              "id": "s2",
+              "name": "unsubscribeUrl",
+              "value": "https://YOUR-N8N/webhook/digest-unsubscribe",
+              "type": "string"
+            },
+            {
+              "id": "s3",
+              "name": "maxArticles",
+              "value": 8,
+              "type": "number"
+            },
+            {
+              "id": "s4",
+              "name": "entry",
+              "value": "={{ $json.formMode ? 'signup' : ($json.headers ? 'unsubscribe' : 'daily') }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "1c5e497d-3f8a-4b13-9c2e-aba08d357906",
+      "name": "Unsubscribe Link",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        240
+      ],
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "digest-unsubscribe",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "b71db298-ec04-4d00-a887-dc83830478d8"
+    },
+    {
+      "id": "86aa44dd-8d5d-43de-bf06-ec994432d7fa",
+      "name": "Every Morning 7am",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        432
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "bb52de98-2aff-46d1-90cd-e5955b328ccf",
+      "name": "Route by Entry",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        448,
+        176
+      ],
+      "parameters": {
+        "mode": "rules",
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.entry }}",
+                    "rightValue": "signup",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Sign-up"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.entry }}",
+                    "rightValue": "unsubscribe",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Unsubscribe"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.entry }}",
+                    "rightValue": "daily",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Daily send"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "1dcad21c-cb42-4854-80a2-468251fe4ff8",
+      "name": "Clean Sign-up",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "language": "javaScript",
+        "jsCode": "// Normalise the email so one person can't subscribe twice, and give each subscriber\n// a random token so the unsubscribe link can't be guessed from their email.\nconst email = String($json.email || '').trim().toLowerCase();\nif (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new Error('Invalid email on sign-up form');\nlet token;\ntry { token = require('crypto').randomBytes(16).toString('hex'); }\ncatch (e) { token = Array.from({ length: 32 }, () => Math.floor(Math.random() * 16).toString(16)).join(''); }\nreturn { json: {\n  Email: email,\n  Topic: $json.topic,\n  Frequency: String($json.frequency || '').startsWith('Weekly') ? 'weekly' : 'daily',\n  Status: 'active',\n  Token: token,\n  'Subscribed At': new Date().toISOString(),\n} };\n"
+      }
+    },
+    {
+      "id": "fb5cc959-711a-41f5-8edf-1a76fc72c13b",
+      "name": "Save Subscriber",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        896,
+        0
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "appendOrUpdate",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Digest Settings').first().json.sheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Subscribers"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "Email"
+          ],
+          "schema": []
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "53857062-1aa7-43b0-af23-8935f1d36c97",
+      "name": "Send Welcome Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        0
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "authentication": "oAuth2",
+        "sendTo": "={{ $('Clean Sign-up').item.json.Email }}",
+        "subject": "=You're in: {{ $('Clean Sign-up').item.json.Topic }} digest",
+        "emailType": "html",
+        "message": "=<p>Thanks for subscribing. Your first {{ $('Clean Sign-up').item.json.Frequency }} {{ $('Clean Sign-up').item.json.Topic }} digest arrives at 7am.</p><p style=\"font-size:12px;color:#777\"><a href=\"{{ $('Digest Settings').first().json.unsubscribeUrl }}?token={{ $('Clean Sign-up').item.json.Token }}\">Unsubscribe</a></p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      },
+      "webhookId": "2aebe96a-a479-46e7-bdb6-5927b2b8b44c"
+    },
+    {
+      "id": "2821a81f-8b04-4870-b9e4-f838a2696c3d",
+      "name": "Mark Unsubscribed",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        672,
+        192
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "update",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Digest Settings').first().json.sheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Subscribers"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Token": "={{ String($json.query.token || '').replace(/[^a-f0-9]/g, '') || 'missing' }}",
+            "Status": "unsubscribed"
+          },
+          "matchingColumns": [
+            "Token"
+          ],
+          "schema": [
+            {
+              "id": "Token",
+              "displayName": "Token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "4e95d03c-2ac7-4ecc-9e6a-1ae541f6c87f",
+      "name": "Show Goodbye Page",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        896,
+        192
+      ],
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "<html><body style=\"font-family:sans-serif;text-align:center;padding:60px\"><h2>You have been unsubscribed</h2><p>No more digests will be sent to you.</p></body></html>",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "3b87bd6e-1c77-48e5-b319-b5036621bfd2",
+      "name": "Load Topic Feeds",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        672,
+        384
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Digest Settings').first().json.sheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Topics"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "ab2d7dad-7bcf-457f-9c4b-3f99b859b138",
+      "name": "Load Subscribers",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        896,
+        384
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Digest Settings').first().json.sheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Subscribers"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "2d136b0c-8716-49a9-9a4b-28852ae1cfed",
+      "name": "Group Due Readers by Topic",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        384
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// One item per topic that has at least one reader due today.\n// Weekly readers are due on Mondays only. The AI is called once per topic, not once per reader.\nconst isMonday = new Date().getDay() === 1;\nconst feeds = Object.fromEntries($('Load Topic Feeds').all().map((t) => [t.json.Topic, t.json['Feed URL']]));\nconst byTopic = {};\nfor (const { json: s } of $input.all()) {\n  if (s.Status !== 'active') continue;\n  if (s.Frequency === 'weekly' && !isMonday) continue;\n  if (!feeds[s.Topic]) continue;\n  (byTopic[s.Topic] ||= []).push({ email: s.Email, token: s.Token, frequency: s.Frequency });\n}\nreturn Object.entries(byTopic).map(([topic, readers]) => ({ json: { topic, feedUrl: feeds[topic], readers, lookbackHours: isMonday ? 168 : 24 } }));\n"
+      }
+    },
+    {
+      "id": "74a6354d-4a81-4d81-8ca3-4e5adc356594",
+      "name": "Read Topic Feed",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        1568,
+        144
+      ],
+      "parameters": {
+        "url": "={{ $json.feedUrl }}",
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3
+    },
+    {
+      "id": "ca57a5c1-c7e5-4858-9b3d-a83e00bff14e",
+      "name": "Pick Fresh Articles",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1792,
+        144
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Keep only recent articles (24h, or 7 days on Mondays), capped by the setting.\n// Always return one item so the loop moves on even on a quiet news day.\nconst t = $('One Topic at a Time').first().json;\nconst max = $('Digest Settings').first().json.maxArticles;\nconst since = Date.now() - t.lookbackHours * 3600 * 1000;\nconst fresh = $input.all().map((i) => i.json)\n  .filter((a) => a.title && a.link && new Date(a.isoDate || a.pubDate || 0).getTime() >= since)\n  .slice(0, max)\n  .map((a, n) => `${n + 1}. ${a.title}\\n${a.link}\\n${String(a.contentSnippet || '').slice(0, 400)}`);\nreturn [{ json: { topic: t.topic, readers: t.readers, hasNews: fresh.length > 0, articles: fresh.join('\\n\\n') } }];\n"
+      }
+    },
+    {
+      "id": "e0a9563a-0225-4f98-9d8a-259cb64fd48f",
+      "name": "Any News?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2016,
+        144
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.hasNews }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "8b7d3e40-d592-4231-83ff-fada5d39184d",
+      "name": "Write Digest with AI",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        2240,
+        144
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=Topic: {{ $json.topic }}\n\nArticles:\n{{ $json.articles }}",
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "Write a short email digest in simple HTML (<h3>, <p>, <ul>, <li>, <a>). One-sentence intro, then each article as a bullet: linked title, then one sentence on why it matters. Use only what the snippets say. No greeting, no sign-off, no unsubscribe text."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "3a4e77d9-38bf-4528-838b-76334757377f",
+      "name": "Claude Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        2320,
+        368
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 1500,
+          "temperature": 0.4
+        }
+      },
+      "credentials": {
+        "anthropicApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "id": "16f56b78-3e91-4522-8a19-6689bed9e41f",
+      "name": "One Email per Reader",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2592,
+        144
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Same digest for everyone on the topic, but each email gets its own unsubscribe link.\nconst t = $('Pick Fresh Articles').first().json;\nconst base = $('Digest Settings').first().json.unsubscribeUrl;\nconst html = String($input.first().json.text || '').replace(/```html|```/g, '').trim();\nreturn t.readers.map((r) => ({ json: {\n  to: r.email,\n  subject: `${t.topic} ${r.frequency === 'weekly' ? 'weekly' : 'daily'} digest`,\n  html: `${html}<hr><p style=\"font-size:12px;color:#777\"><a href=\"${base}?token=${r.token}\">Unsubscribe</a></p>`,\n} }));\n"
+      }
+    },
+    {
+      "id": "31a3e001-b05b-4551-9d7f-3351618bfb0a",
+      "name": "Send Digest",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2816,
+        336
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "authentication": "oAuth2",
+        "sendTo": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "emailType": "html",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "webhookId": "4ebd8bdb-fda1-4c8a-9a6a-480beeeb9efe"
+    },
+    {
+      "id": "45232a3e-f369-4ecf-80a2-69873ac1bf30",
+      "name": "One Topic at a Time",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1344,
+        384
+      ],
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Subscribe Form": {
+      "main": [
+        [
+          {
+            "node": "Digest Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Digest Settings": {
+      "main": [
+        [
+          {
+            "node": "Route by Entry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unsubscribe Link": {
+      "main": [
+        [
+          {
+            "node": "Digest Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every Morning 7am": {
+      "main": [
+        [
+          {
+            "node": "Digest Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Entry": {
+      "main": [
+        [
+          {
+            "node": "Clean Sign-up",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Unsubscribed",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Load Topic Feeds",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean Sign-up": {
+      "main": [
+        [
+          {
+            "node": "Save Subscriber",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Subscriber": {
+      "main": [
+        [
+          {
+            "node": "Send Welcome Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Unsubscribed": {
+      "main": [
+        [
+          {
+            "node": "Show Goodbye Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Topic Feeds": {
+      "main": [
+        [
+          {
+            "node": "Load Subscribers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Subscribers": {
+      "main": [
+        [
+          {
+            "node": "Group Due Readers by Topic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Group Due Readers by Topic": {
+      "main": [
+        [
+          {
+            "node": "One Topic at a Time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Topic Feed": {
+      "main": [
+        [
+          {
+            "node": "Pick Fresh Articles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick Fresh Articles": {
+      "main": [
+        [
+          {
+            "node": "Any News?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any News?": {
+      "main": [
+        [
+          {
+            "node": "Write Digest with AI",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "One Topic at a Time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Digest with AI": {
+      "main": [
+        [
+          {
+            "node": "One Email per Reader",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Write Digest with AI",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One Email per Reader": {
+      "main": [
+        [
+          {
+            "node": "Send Digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Digest": {
+      "main": [
+        [
+          {
+            "node": "One Topic at a Time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One Topic at a Time": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Read Topic Feed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

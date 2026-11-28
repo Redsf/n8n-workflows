@@ -2,6 +2,8 @@
 
 [![validate](https://github.com/Redsf/n8n-workflows/actions/workflows/validate.yml/badge.svg)](https://github.com/Redsf/n8n-workflows/actions/workflows/validate.yml)
 
+![Six workflows from this repo as real n8n canvases: abandoned cart recovery, cold email outreach, invoice processing, applicant screening, order and fulfillment sync, and review management, each labelled with its production outcome](assets/portfolio-hero.png)
+
 A collection of 91 production-style n8n automations covering AI agents, RAG knowledge systems, e-commerce operations, real estate, and HR document processing. Each workflow lives in its own folder as a ready-to-import JSON file with a README explaining what it does, how it's wired, and how to configure it.
 
 These solve real operational problems: recovering abandoned carts, qualifying and routing leads, extracting data from invoices, answering questions with grounded AI, and keeping teams informed without manual busywork.
@@ -21,10 +23,6 @@ These solve real operational problems: recovering abandoned carts, qualifying an
 | [Cold Email Outreach Automation](cold_email_outreach_automation) | B2B SaaS | **−87%** manual work · **10–12 meetings/mo** booked |
 | [AI Applicant Screening (CV pipeline)](cv_processing_workflow) | HR / recruiting | **200+ CVs/opening** · **−80%** screening time |
 | [Automated Client Ad Reporting](automated_client_ad_reporting) | Agency ops | **12 hrs/mo saved per client** · 100% reports on time |
-| [AI Candidate Shortlisting (ERPNext)](candidate_shortlisting_erpnext) | HR / recruiting | **300+ applicants/role** triaged · shortlist turnaround **2 days → 20 minutes** |
-| [WooCommerce AI Support Agent](woocommerce_ai_support_agent) | E-commerce store | **68%** of tickets resolved without a human touch |
-| [Instagram Trend Content Generator](instagram_trend_content_generator) | Social / marketing | **3x** posting cadence with the same one-person team |
-| [Zoom AI Meeting Assistant](zoom_meeting_assistant_clickup) | Client services | **100%** of meetings get follow-up tasks logged same-day |
 
 ## Architecture diagrams
 
@@ -53,15 +51,15 @@ across all 91 workflows, plus a gitleaks scan of the working tree.
 
 **Advisory (reported, doesn't block):**
 
-- No active Error Trigger — failures pass unnoticed
+- No Error Trigger and no shared error workflow — failures pass unnoticed
 - Nodes not connected to anything
 - Disabled nodes left on the canvas
 
 The advisory checks are deliberately not blocking, because they describe
-reliability posture rather than correctness. Worth knowing: **14 of 91
-workflows currently have an active Error Trigger.** Workflows #60-91 instead send
-failures to the shared [Workflow Error Handler](workflow_error_handler) through
-their error workflow setting. The rest will fail silently if you activate them as-is. The validator tells you which ones on every run.
+reliability posture rather than correctness. Worth knowing: **75 of 91
+workflows have error handling**, either their own Error Trigger or the shared
+[Workflow Error Handler](workflow_error_handler). The rest will fail silently
+if you activate them as-is. The validator tells you which ones on every run.
 
 Run it locally before opening a PR:
 
@@ -78,18 +76,18 @@ Add `--strict` to treat the advisory warnings as failures.
 | # | Workflow | Summary |
 |---|----------|---------|
 | 01 | [Multilingual AI Hotel Guest Assistant](multilingual_guest_assistant) | WhatsApp/Viber guest support agent that answers in the guest's language, grounded in a hotel knowledge base, with front-desk escalation. |
-| 02 | [Financial Documents Assistant (Qdrant + Mistral AI)](financial_documents_assistant_qdrant_mistral) | Ingests financial PDFs into a Qdrant vector store using Mistral embeddings for retrieval-augmented Q&A. |
-| 03 | [Autonomous AI Crawler](autonomous_ai_crawler) | Agent-driven web crawler that follows links autonomously and persists findings to Supabase. |
-| 04 | [BambooHR AI Policies & Benefits Chatbot](bamboohr_policies_benefits_chatbot) | HR chatbot that answers policy and benefits questions by combining a vector store with live BambooHR employee data. |
+| 02 | [Finance Docs Q&A in Slack](finance_docs_qa_slack) | Indexes emailed invoices and statements in Qdrant and answers /finance questions in Slack, including what is overdue. |
+| 03 | [Company Website Enricher](company_website_enricher) | Reads each new company's website (homepage plus about/contact pages), saves a Claude-written profile with social links and contact email to Google Sheets. |
+| 04 | [HR Policy Assistant (BambooHR)](hr_policy_assistant_bamboohr) | Chat assistant that answers policy and benefits questions from the handbook, finds forms in BambooHR and hands personal matters to HR on Slack. |
 | 05 | [RAG-Powered Internal Knowledge Chatbot](rag_internal_knowledge_chatbot) | Nightly sync from Notion and Google Drive into Pinecone, with a Slack-triggered Q&A agent. |
-| 06 | [HR & IT Helpdesk Chatbot with Audio Transcription](hr_it_helpdesk_chatbot_audio_transcription) | Telegram helpdesk bot that transcribes voice notes and answers from a PGVector knowledge base. |
+| 06 | [Telegram IT & HR Helpdesk (Voice Notes)](telegram_helpdesk_voice) | Telegram helpdesk that transcribes voice notes, answers from the IT/HR handbook and logs tickets in Google Sheets. |
 | 07 | [Customer Service Agent with RAG](customer_service_agent_rag) | Reads incoming support emails and drafts grounded replies from a Supabase vector store. |
 | 08 | [RAG Model with Supabase & Postgres](rag_model_supabase_postgres) | Adds Telegram as a second interface and Postgres-backed chat memory on top of a Supabase RAG pipeline. |
-| 09 | [Chat With Files in Supabase Storage](supabase_storage_file_chat_agent) | Agent that answers questions against files held in Supabase Storage without a separate ingestion step. |
-| 10 | [Zoom AI Meeting Assistant](zoom_meeting_assistant_clickup) | Turns a Zoom recording into a mailed summary, ClickUp tasks, and a scheduled follow-up call. |
-| 11 | [Branded AI Website Chatbot](branded_website_chatbot) | Embeddable chatbot that books meetings against a live calendar and routes availability requests through itself as a sub-workflow. |
-| 12 | [Chat With PDFs (Cited Sources)](pdf_chat_with_citations) | Pinecone-backed PDF Q&A agent that quotes the exact source passage behind every answer. |
-| 13 | [Stock Earnings Report RAG Analysis](stock_earnings_rag_analysis) | Ingests earnings-call PDFs and answers analyst questions with a Gemini + Pinecone retrieval agent. |
+| 09 | [Supabase Docs Chat Agent](supabase_docs_chat_agent) | Auto-indexes files uploaded to Supabase Storage into pgvector; a team chat agent answers from them and names its sources. |
+| 10 | [Zoom Meeting Follow-up to ClickUp](zoom_meeting_followup_clickup) | Turns a finished Zoom transcript into minutes, decisions and ClickUp tasks for every action someone took on, with a Slack recap. |
+| 11 | [Website Chat Assistant with Lead Capture](website_chat_assistant_lead_capture) | Brand-voice website chat that answers only from your company-guide Google Doc and turns quote or booking requests into leads in Sheets and Slack. |
+| 12 | [PDF Q&A with Page Citations](pdf_qa_page_citations) | Indexes PDFs from a Drive folder page by page in Pinecone and answers questions with numbered page citations and a source list. |
+| 13 | [Earnings Report Analyst](earnings_report_analyst) | Turns an earnings report PDF into a one-page briefing with figures exactly as reported, saved to Google Docs and emailed. Not investment advice. |
 
 ### Customer Communication & Support
 
@@ -99,14 +97,14 @@ Add `--strict` to treat the advisory warnings as failures.
 | 15 | [Cold Email Outreach Automation](cold_email_outreach_automation) | Batches prospects from a sheet, personalizes outreach with an LLM, and sends with rate limiting. |
 | 16 | [Gmail AI Auto-Reply Agent](gmail_ai_auto_reply_agent) | Watches a Gmail inbox and drafts context-aware replies automatically. |
 | 17 | [Gmail Customer Support Agent](gmail_customer_support_agent) | Triages and answers customer support emails with an LLM agent and conversation memory. |
-| 18 | [Modular AI Email Routing Classifier](modular_email_routing_classifier) | Configurable text-classifier front end that routes incoming e-commerce emails to the right handling branch. |
-| 19 | [WhatsApp AI Auto-Responder](whatsapp_ai_auto_responder) | Answers incoming WhatsApp messages automatically with an LLM agent, no manual reply needed. |
-| 20 | [AI Sales Meeting Prep via WhatsApp (Apify)](whatsapp_sales_meeting_prep_apify) | Scrapes a prospect's public profile with Apify, briefs an LLM, and delivers a meeting-prep summary over WhatsApp. |
-| 21 | [Customer Support Issue Classifier & Resolution](support_issue_classifier_resolution) | Classifies incoming support issues by type/severity with an AI text classifier and routes them to resolution. |
-| 22 | [Email Summarization & Review Queue](email_summarization_review_queue) | Summarizes inbox email with AI and queues drafts for human review before anything sends. |
-| 23 | [Outlook AI Email Assistant (Monday + Airtable)](outlook_ai_assistant_monday_airtable) | Drafts Outlook replies with contact context pulled live from Monday.com and Airtable. |
-| 24 | [Complete Business WhatsApp RAG Chatbot](whatsapp_business_rag_chatbot) | Full retrieval-augmented WhatsApp Business chatbot answering from a Qdrant knowledge base. |
-| 25 | [AI Voice Chatbot for Restaurants (ElevenLabs)](voice_chatbot_elevenlabs_restaurants) | Voice-in, voice-out customer service agent for restaurants using ElevenLabs speech synthesis over an n8n RAG backend. |
+| 18 | [Email Department Router](email_department_router) | Sorts a shared inbox: forwards each email to the right team with a summary, archives spam, and flags urgent ones on Slack. |
+| 19 | [WhatsApp After-Hours Responder](whatsapp_after_hours_responder) | Passes WhatsApp messages to staff on Slack during opening hours; after hours, Claude answers from an FAQ sheet and leaves a morning note. |
+| 20 | [Sales Meeting Prep Brief](sales_meeting_prep_brief) | Each weekday morning, sends a WhatsApp prep brief for every external meeting using the calendar, HubSpot and the company website. |
+| 21 | [Zendesk Ticket Triage](zendesk_ticket_triage) | Categorises, prioritises and mood-tags new Zendesk tickets, adds a draft reply as a private note, and escalates urgent or angry ones. |
+| 22 | [Inbox Triage with Slack Approval](inbox_triage_slack_approval) | Claude summarises each real email and drafts a reply; nothing is sent until you approve it in Slack. Newsletters are filtered out first. |
+| 23 | [Outlook Action Items to monday.com](outlook_action_items_monday) | Finds the tasks you personally need to do in new Outlook email and creates monday.com items with due dates. |
+| 24 | [WhatsApp Knowledge Base Bot](whatsapp_knowledge_base_bot) | Learns every document dropped in a Drive folder (Qdrant) and answers WhatsApp customers only from those documents. |
+| 25 | [Restaurant Voice Agent Tools](restaurant_voice_agent_tools) | Webhook tools for a restaurant phone agent: menu answers from Sheets, capacity checks and bookings in Google Calendar. |
 
 ### E-commerce & Operations
 
@@ -118,8 +116,8 @@ Add `--strict` to treat the advisory warnings as failures.
 | 29 | [Ecommerce Order Notifier & Logger](ecommerce_order_notifier_logger) | Webhook-driven order intake that logs to Google Sheets and alerts the team on Slack. |
 | 30 | [Daily Product Pricing Monitor](daily_product_pricing_monitor) | Scheduled competitor price checks with Slack/email alerts when prices move outside range. |
 | 31 | [Real-Time Inventory & Auto-Reorder Pipeline](realtime_inventory_auto_reorder_pipeline) | Monitors stock levels and uses an AI agent to decide and trigger reorders before stockouts. |
-| 32 | [WooCommerce AI Support Agent](woocommerce_ai_support_agent) | Storefront support agent that answers order and product questions directly against the WooCommerce API. |
-| 33 | [Personal Shopper RAG Chatbot (WooCommerce)](personal_shopper_rag_woocommerce) | Product-recommendation chatbot grounded in a Google Drive catalog via retrieval-augmented generation. |
+| 32 | [WooCommerce Order Support Agent](woocommerce_order_support_agent) | Answers order questions from real WooCommerce data only after verifying the customer email; refunds and complaints go to a person on Slack. |
+| 33 | [WooCommerce Product Finder Chat](woocommerce_product_finder_chat) | Personal-shopper chat that searches live in-stock WooCommerce products and recommends up to three with price, reason and link. |
 
 ### Real Estate & Appointment Scheduling
 
@@ -134,17 +132,17 @@ Add `--strict` to treat the advisory warnings as failures.
 | 35 | [Negative Review Monitor](negative_review_monitor) | Polls review sources on a schedule and alerts the team the moment a negative review appears. |
 | 36 | [AI Review & Reputation Manager](ai_review_reputation_manager) | LLM-drafted responses to incoming reviews, batched hourly with Slack approval routing. |
 | 37 | [Automated Client Ad Reporting](automated_client_ad_reporting) | Weekly ad-performance pull, summarized by an LLM, and emailed to clients automatically. |
-| 38 | [Hacker News "Who is Hiring" Scraper](hacker_news_hiring_scraper) | Extracts and filters relevant job listings from the monthly HN hiring thread into Airtable. |
+| 38 | [HN Who's Hiring Matcher](hn_hiring_matcher) | Monthly: finds the new HN Who is hiring thread, scores each post against your profile with Claude, saves strong matches and emails a digest. |
 | 39 | [AI Content Repurposing & Social Publishing](ai_content_repurposing_social_publishing) | Turns one submitted piece of content into multiple platform-ready posts and tracks weekly performance. |
 | 40 | [SEO & Competitor Intelligence Pipeline](seo_competitor_intelligence_pipeline) | Weekly SEO and competitor data pull, summarized by an LLM and delivered by email. |
 | 41 | [AI LinkedIn Content Machine](ai_linkedin_content_machine) | Sources trending topics via Apify/SerpAPI and drafts and publishes LinkedIn posts with AI. |
 | 42 | [AI Newsletter Generator (RSS → Email)](ai_newsletter_generator_rss_to_email) | Aggregates RSS feeds, curates and writes a newsletter draft, and emails it out. |
 | 43 | [Comment Responder for LinkedIn](linkedin_comment_responder) | Scheduled scan of LinkedIn post comments with AI-drafted replies logged for review. |
 | 44 | [LinkedIn Post Scraper](linkedin_post_scraper) | Form-triggered LinkedIn scraping and AI analysis pipeline with results written to Google Sheets. |
-| 45 | [Instagram Trend Content Generator](instagram_trend_content_generator) | Finds trending topics and generates on-brand Instagram post copy and images with AI image generation. |
-| 46 | [FAQ Enrichment at Scale](faq_enrichment_at_scale) | Scans website pages and auto-generates FAQ sections at scale using AI, batched for SEO content coverage. |
-| 47 | [Email Subscription Service (Forms + Airtable + AI)](email_subscription_service_forms) | Form-driven newsletter sign-up pipeline that stores subscribers in Airtable and personalizes the welcome flow with AI. |
-| 48 | [AI-Powered Social Media Amplifier](social_media_amplifier) | Pulls trending Hacker News/GitHub items and drafts ready-to-post Twitter/LinkedIn amplification content. |
+| 45 | [Instagram Content Planner](instagram_content_planner) | Every Monday, reads your niche's trend feeds and has Claude plan the week's Instagram posts as drafts in a content calendar for the team to approve. |
+| 46 | [FAQ Answer Writer](faq_answer_writer) | Answers unanswered FAQ rows from your knowledge doc only, quotes its source, and marks weak answers for review. |
+| 47 | [Topic Digest Subscriptions](topic_digest_subscriptions) | Sign-up form, token unsubscribe and a 7am RSS digest written by Claude once per topic and emailed to each reader. |
+| 48 | [Blog Post to Social Posts](blog_to_social_posts) | Turns each new blog post into a LinkedIn and an X post with Claude, published after one-tap Slack approval. |
 
 ### HR & Document Automation
 
@@ -154,13 +152,13 @@ Add `--strict` to treat the advisory warnings as failures.
 | 50 | [AI Document & Invoice Extraction (Google Drive)](ai_document_invoice_extraction_google_drive) | Watches a Google Drive folder and extracts invoice data with GPT into Google Sheets. |
 | 51 | [AI Employee Onboarding Automation](employee_onboarding_automation) | Form-triggered onboarding that generates welcome content, provisions access requests, and notifies HR/IT/manager. |
 | 52 | [Job Application CV Processing Workflow](cv_processing_workflow) | Parses submitted CVs with an LLM, scores candidates, and logs structured results. |
-| 53 | [Document to Study Notes (Mistral + Qdrant)](document_to_study_notes_mistral_qdrant) | Breaks down source documents into structured study notes using Mistral AI embeddings and a Qdrant vector store. |
-| 54 | [Conversational AI Interview Agent](conversational_ai_interview_agent) | Runs a multi-turn conversational interview through n8n Forms, driven by an AI agent instead of a static question list. |
-| 55 | [RFP Process Automation (OpenAI Assistants)](rfp_automation_openai_assistants) | Automates RFP intake and first-draft response generation using an OpenAI Assistant with file search. |
+| 53 | [Study Pack Generator (Google Drive)](study_pack_generator_drive) | Drop a PDF in Drive and get a Google Doc with section notes, key terms and an 8-question self-test. |
+| 54 | [AI Screening Interview (Chat)](ai_screening_interview_chat) | Chat interview that asks each role's questions from a Google Sheet one at a time and saves neutral scores and a summary. |
+| 55 | [RFP Response Drafter](rfp_response_drafter) | Lists every question in an RFP, drafts answers from your capability library, flags gaps, and writes the first draft into Google Docs. |
 | 56 | [Invoice Extraction with Human-in-the-Loop (Cradl AI)](invoice_extraction_human_in_loop_cradl) | Extracts invoice data via Cradl AI, routes low-confidence fields to a human reviewer, and auto-trains the model from corrections. |
-| 57 | [Dynamic Prompt Data Extraction (Airtable)](dynamic_prompt_data_extraction_airtable) | Generic data-extraction pipeline that pulls its prompt template from Airtable, so the extraction schema can change without touching the workflow. |
-| 58 | [Resume Data Extraction & PDF Generation (Gotenberg)](resume_data_extraction_pdf_gotenberg) | Parses a submitted resume, restructures it, and renders a clean output PDF via a self-hosted Gotenberg service. |
-| 59 | [AI Candidate Shortlisting (ERPNext)](candidate_shortlisting_erpnext) | Scores and shortlists job applicants stored in ERPNext using an LLM evaluation against the role's requirements. |
+| 57 | [Airtable Rule-Driven Document Extractor](airtable_rule_driven_extractor) | Extracts fields from PDFs in Airtable; what to extract lives in a Field Rules table, and missing values are flagged for review. |
+| 58 | [Resume Parser to Google Sheets](resume_parser_sheets) | Hosted upload form that turns PDF resumes into clean candidate rows in Google Sheets and tells the recruiter. |
+| 59 | [ERPNext Applicant Screener](erpnext_applicant_screener) | Scores each new ERPNext applicant's resume against the job opening, saves the score back, and shortlists by a plain rule. Never auto-rejects. |
 
 ### Lead Generation & Sales
 

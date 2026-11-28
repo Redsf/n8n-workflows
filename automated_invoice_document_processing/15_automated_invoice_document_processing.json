@@ -12,6 +12,38 @@
   ],
   "nodes": [
     {
+      "parameters": {
+        "content": "## Turn emailed PDF invoices into Xero draft bills with OpenAI, Postgres and Slack\n\n### How it works\n1. Gmail is checked every minute for unread emails with the `invoices` label and a PDF attached.\n2. The PDF text is extracted and an AI agent (OpenAI) pulls out vendor, amount, currency, due date, invoice number and line items.\n3. The vendor is checked against a `vendors` table in Postgres.\n4. Known vendors become a draft bill in Xero. Unknown vendors are flagged in Slack for a person to check.\n5. Every invoice is logged to a Postgres `invoice_log` table, and an Error Trigger posts any failure to Slack.",
+        "height": 390,
+        "width": 560,
+        "color": 7
+      },
+      "id": "30df915b-d70e-4c0c-8e08-60474b0abdc5",
+      "name": "How It Works",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -800,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Set up steps (about 20 minutes)\n1. Connect Gmail on **New Invoice Email** and create an `invoices` label (or change the search filter).\n2. Connect OpenAI on **OpenAI Chat Model**.\n3. Connect Postgres and create the `vendors` and `invoice_log` tables used by **Check Vendor List** and **Log Invoice Record**.\n4. Add a header-auth credential with your Xero access token on **Create Xero Draft Bill**.\n5. Connect Slack and pick your finance-review and errors channels.",
+        "height": 302,
+        "width": 560,
+        "color": 5
+      },
+      "id": "3d96d3cf-e143-4a2f-8aed-0aaf34e70f8e",
+      "name": "Set Up Steps",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -800,
+        230
+      ]
+    },
+    {
       "id": "i0000000-0000-0000-0000-000000000002",
       "name": "New Invoice Email",
       "type": "n8n-nodes-base.gmailTrigger",

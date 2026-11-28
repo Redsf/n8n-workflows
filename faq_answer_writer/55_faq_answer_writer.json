@@ -1,0 +1,517 @@
+{
+  "name": "FAQ Answer Writer",
+  "nodes": [
+    {
+      "id": "4597352e-af3e-4210-a037-435531ad4d0d",
+      "name": "Every Monday 9am",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        112
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "c9014570-9941-42a8-a8a9-4c584076ea78",
+      "name": "FAQ Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        112
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "faqSheetId",
+              "value": "PLACEHOLDER_FAQ_SHEET_ID",
+              "type": "string"
+            },
+            {
+              "id": "s2",
+              "name": "knowledgeDocUrl",
+              "value": "https://docs.google.com/document/d/PLACEHOLDER_KNOWLEDGE_DOC_ID/edit",
+              "type": "string"
+            },
+            {
+              "id": "s3",
+              "name": "brand",
+              "value": "Your Company",
+              "type": "string"
+            },
+            {
+              "id": "s4",
+              "name": "minConfidence",
+              "value": 0.75,
+              "type": "number"
+            },
+            {
+              "id": "s5",
+              "name": "reviewChannel",
+              "value": "website-content",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "efe2eae1-9454-483e-a6ab-bc22ffe16798",
+      "name": "Load Knowledge Doc",
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        448,
+        112
+      ],
+      "parameters": {
+        "resource": "document",
+        "operation": "get",
+        "authentication": "oAuth2",
+        "documentURL": "={{ $json.knowledgeDocUrl }}",
+        "simple": true
+      },
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Docs account"
+        }
+      }
+    },
+    {
+      "id": "2b75ea00-4286-4a56-b196-efbf6b4d2547",
+      "name": "Load FAQ Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        672,
+        112
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('FAQ Settings').first().json.faqSheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "FAQ"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "305c6285-e60e-4716-9d36-cf28c9f783f6",
+      "name": "Unanswered Only",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        896,
+        112
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.Question }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              },
+              "rightValue": ""
+            },
+            {
+              "leftValue": "={{ $json.Answer }}",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "6980843b-5055-495e-9163-f39bddcbb620",
+      "name": "Write Answer with AI",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        1120,
+        112
+      ],
+      "parameters": {
+        "promptType": "define",
+        "hasOutputParser": true,
+        "text": "=Customer question: {{ $json.Question }}\nPage or category: {{ $json.Category }}",
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "=You write website FAQ answers for {{ $('FAQ Settings').first().json.brand }}. Use ONLY this knowledge base:\n---\n{{ $('Load Knowledge Doc').first().json.content.slice(0, 40000) }}\n---\nAnswer in 2-4 plain sentences. Quote the exact knowledge-base sentence you relied on in sourceQuote. If the knowledge base does not answer the question, set answer to empty, confidence to 0 and explain the gap in note. Confidence is 0-1: how directly the knowledge base supports the answer."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "da56c56d-2695-45f1-8a7f-f2a8160cd628",
+      "name": "Claude Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        1136,
+        336
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 600,
+          "temperature": 0.2
+        }
+      },
+      "credentials": {
+        "anthropicApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "id": "5355e03a-cdbe-48ab-b439-950d1c44bda4",
+      "name": "Answer Schema",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1264,
+        336
+      ],
+      "parameters": {
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{ \"answer\": \"Yes. Orders over £50 ship free within the UK.\", \"confidence\": 0.9, \"sourceQuote\": \"Free UK delivery on orders over £50.\", \"note\": \"\" }"
+      }
+    },
+    {
+      "id": "c9d5514f-a309-4217-bed6-3665bb9f40ba",
+      "name": "Mark Review Status",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1472,
+        112
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "m1",
+              "name": "Question",
+              "value": "={{ $('Unanswered Only').item.json.Question }}",
+              "type": "string"
+            },
+            {
+              "id": "m2",
+              "name": "Answer",
+              "value": "={{ $json.output.answer }}",
+              "type": "string"
+            },
+            {
+              "id": "m3",
+              "name": "Source",
+              "value": "={{ $json.output.sourceQuote }}",
+              "type": "string"
+            },
+            {
+              "id": "m4",
+              "name": "Status",
+              "value": "={{ $json.output.answer && $json.output.confidence >= $('FAQ Settings').first().json.minConfidence ? 'Ready to publish' : 'Needs review' }}",
+              "type": "string"
+            },
+            {
+              "id": "m5",
+              "name": "Note",
+              "value": "={{ $json.output.note || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "m6",
+              "name": "Answered At",
+              "value": "={{ $now.toISODate() }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "60cb495f-f7af-453b-bcc5-197fddd249ee",
+      "name": "Save Answer to Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1696,
+        112
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "appendOrUpdate",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('FAQ Settings').first().json.faqSheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "FAQ"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "Question"
+          ],
+          "schema": []
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "89c3dcd2-2925-4d58-a549-69e8f0370a3c",
+      "name": "Collect Results",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1920,
+        112
+      ],
+      "parameters": {
+        "aggregate": "aggregateIndividualFields",
+        "fieldsToAggregate": {
+          "fieldToAggregate": [
+            {
+              "fieldToAggregate": "Status"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "c0473d23-00f7-49ac-a9a2-c9a524718393",
+      "name": "Tell Content Reviewer",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        2144,
+        112
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "website-content"
+        },
+        "messageType": "text",
+        "text": "=:question: FAQ answers drafted: {{ $json.Status.filter(s => s === 'Ready to publish').length }} ready to publish, {{ $json.Status.filter(s => s === 'Needs review').length }} need a person. Open the FAQ sheet to review.",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      },
+      "webhookId": "bb150916-24f0-4b46-b42d-0e7405f6959b"
+    }
+  ],
+  "connections": {
+    "Every Monday 9am": {
+      "main": [
+        [
+          {
+            "node": "FAQ Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FAQ Settings": {
+      "main": [
+        [
+          {
+            "node": "Load Knowledge Doc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Knowledge Doc": {
+      "main": [
+        [
+          {
+            "node": "Load FAQ Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load FAQ Sheet": {
+      "main": [
+        [
+          {
+            "node": "Unanswered Only",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unanswered Only": {
+      "main": [
+        [
+          {
+            "node": "Write Answer with AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Answer with AI": {
+      "main": [
+        [
+          {
+            "node": "Mark Review Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Write Answer with AI",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Answer Schema": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Write Answer with AI",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Review Status": {
+      "main": [
+        [
+          {
+            "node": "Save Answer to Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Answer to Sheet": {
+      "main": [
+        [
+          {
+            "node": "Collect Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect Results": {
+      "main": [
+        [
+          {
+            "node": "Tell Content Reviewer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

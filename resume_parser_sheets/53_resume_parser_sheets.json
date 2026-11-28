@@ -1,0 +1,497 @@
+{
+  "name": "Resume Parser to Google Sheets",
+  "nodes": [
+    {
+      "id": "8e656641-205e-4a8c-8757-1643dbaa1862",
+      "name": "Resume Upload Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.7,
+      "position": [
+        0,
+        256
+      ],
+      "parameters": {
+        "formTitle": "Apply with your resume",
+        "formDescription": "Upload your resume as a PDF. We read it automatically and a recruiter will be in touch.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Resume (PDF)",
+              "fieldName": "data",
+              "fieldType": "file",
+              "multipleFiles": false,
+              "acceptFileTypes": ".pdf",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Role you are applying for",
+              "fieldName": "role",
+              "fieldType": "text",
+              "requiredField": true
+            }
+          ]
+        },
+        "responseMode": "onReceived",
+        "options": {
+          "appendAttribution": false,
+          "path": "resume-upload",
+          "respondWithOptions": {
+            "values": {
+              "respondWith": "text",
+              "formSubmittedText": "Thanks, we have your resume. A recruiter will be in touch."
+            }
+          }
+        }
+      },
+      "webhookId": "e4a6f2dd-5ca1-4b48-b7e9-490f9cb1ba96"
+    },
+    {
+      "id": "3616bd8e-0560-43bb-95b5-a21c6586560d",
+      "name": "Parser Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        256
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "candidatesSheetId",
+              "value": "PLACEHOLDER_CANDIDATES_SHEET_ID",
+              "type": "string"
+            },
+            {
+              "id": "s2",
+              "name": "recruiterChannel",
+              "value": "recruiting",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ccb5e8a0-a65c-4b8e-83ec-030bab1bf8a3",
+      "name": "Read Resume Text",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        256
+      ],
+      "parameters": {
+        "operation": "pdf",
+        "options": {
+          "joinPages": true,
+          "maxPages": 6
+        }
+      }
+    },
+    {
+      "id": "16153661-bcc2-410e-92b9-2813bdd52349",
+      "name": "Readable Text?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        256
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ String($json.text || '').trim().length }}",
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              },
+              "rightValue": 200
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "f6ec411d-2cad-44e2-b41d-dab136c34215",
+      "name": "Parse Resume with AI",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        896,
+        0
+      ],
+      "parameters": {
+        "promptType": "define",
+        "hasOutputParser": true,
+        "text": "={{ String($json.text).slice(0, 15000) }}",
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "=Turn a resume into structured data. Today is {{ $now.toISODate() }}. Copy facts exactly; use empty strings or empty lists for anything not stated. Never guess. totalYears is the sum of all listed professional roles, from start to end date, where 'present' or 'current' means today, to one decimal (do not double-count overlapping roles). Skills: up to 15, as written. Do not include age, photo, marital status or nationality even if present."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "30245261-627d-4709-a030-8de44dbe7eb4",
+      "name": "Claude Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        912,
+        224
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 1500,
+          "temperature": 0
+        }
+      },
+      "credentials": {
+        "anthropicApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "id": "a7644c8a-69e2-4b0d-9eb5-0eeef870c904",
+      "name": "Resume Schema",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1040,
+        224
+      ],
+      "parameters": {
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{ \"fullName\": \"Amara Okoye\", \"email\": \"amara@example.com\", \"phone\": \"+44 7700 900123\", \"location\": \"Leeds, UK\", \"currentTitle\": \"Data Analyst\", \"currentEmployer\": \"Northwind\", \"totalYears\": 4.5, \"skills\": [\"SQL\", \"Python\", \"Power BI\"], \"education\": \"BSc Mathematics, University of Leeds\", \"links\": [\"https://linkedin.com/in/amara\"] }"
+      }
+    },
+    {
+      "id": "cce4b770-e886-4e26-a910-21679d8b9602",
+      "name": "Build Candidate Row",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1248,
+        112
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "r1",
+              "name": "Email",
+              "value": "={{ String($json.output.email || '').toLowerCase() || 'missing-' + $execution.id }}",
+              "type": "string"
+            },
+            {
+              "id": "r2",
+              "name": "Name",
+              "value": "={{ $json.output.fullName }}",
+              "type": "string"
+            },
+            {
+              "id": "r3",
+              "name": "Applied For",
+              "value": "={{ $('Parser Settings').item.json.role }}",
+              "type": "string"
+            },
+            {
+              "id": "r4",
+              "name": "Phone",
+              "value": "={{ $json.output.phone }}",
+              "type": "string"
+            },
+            {
+              "id": "r5",
+              "name": "Location",
+              "value": "={{ $json.output.location }}",
+              "type": "string"
+            },
+            {
+              "id": "r6",
+              "name": "Current Role",
+              "value": "={{ [$json.output.currentTitle, $json.output.currentEmployer].filter(Boolean).join(' at ') }}",
+              "type": "string"
+            },
+            {
+              "id": "r7",
+              "name": "Years Experience",
+              "value": "={{ $json.output.totalYears }}",
+              "type": "number"
+            },
+            {
+              "id": "r8",
+              "name": "Skills",
+              "value": "={{ ($json.output.skills || []).join(', ') }}",
+              "type": "string"
+            },
+            {
+              "id": "r9",
+              "name": "Education",
+              "value": "={{ $json.output.education }}",
+              "type": "string"
+            },
+            {
+              "id": "r10",
+              "name": "Links",
+              "value": "={{ ($json.output.links || []).join(' ') }}",
+              "type": "string"
+            },
+            {
+              "id": "r11",
+              "name": "Received At",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "99723ae0-98a5-4942-b21d-ed91b7df096b",
+      "name": "Save Candidate",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1472,
+        112
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "appendOrUpdate",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Parser Settings').item.json.candidatesSheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Candidates"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "Email"
+          ],
+          "schema": []
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "9cb0d19d-fc6c-4e64-aaff-7853a6e14539",
+      "name": "Notify Recruiter",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1696,
+        112
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "recruiting"
+        },
+        "messageType": "text",
+        "text": "=:page_facing_up: New application for *{{ $('Build Candidate Row').item.json['Applied For'] }}*: {{ $('Build Candidate Row').item.json.Name }} ({{ $('Build Candidate Row').item.json['Current Role'] || 'role not stated' }}, {{ $('Build Candidate Row').item.json['Years Experience'] }} yrs)\nSkills: {{ $('Build Candidate Row').item.json.Skills }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      },
+      "webhookId": "2c1210a6-b15b-43d3-b97d-df1da648bb04"
+    },
+    {
+      "id": "432584fd-3d4e-4297-b4c8-5b6e8dc8208b",
+      "name": "Flag Unreadable Resume",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        960,
+        400
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "recruiting"
+        },
+        "messageType": "text",
+        "text": "=:warning: A resume for *{{ $('Parser Settings').item.json.role }}* had no readable text (likely a scan). Open the execution to download it.",
+        "otherOptions": {
+          "includeLinkToWorkflow": true
+        }
+      },
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      },
+      "webhookId": "09d22608-f448-4bf4-928b-8bc34dee6992"
+    }
+  ],
+  "connections": {
+    "Resume Upload Form": {
+      "main": [
+        [
+          {
+            "node": "Parser Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parser Settings": {
+      "main": [
+        [
+          {
+            "node": "Read Resume Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Resume Text": {
+      "main": [
+        [
+          {
+            "node": "Readable Text?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Readable Text?": {
+      "main": [
+        [
+          {
+            "node": "Parse Resume with AI",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Flag Unreadable Resume",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Resume with AI": {
+      "main": [
+        [
+          {
+            "node": "Build Candidate Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Parse Resume with AI",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resume Schema": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Parse Resume with AI",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Candidate Row": {
+      "main": [
+        [
+          {
+            "node": "Save Candidate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Candidate": {
+      "main": [
+        [
+          {
+            "node": "Notify Recruiter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

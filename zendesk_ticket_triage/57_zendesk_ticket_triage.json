@@ -1,0 +1,331 @@
+{
+  "name": "Zendesk Ticket Triage",
+  "nodes": [
+    {
+      "id": "39e042a8-7c04-409b-ab2e-c2475f0a0a3f",
+      "name": "New Zendesk Ticket",
+      "type": "n8n-nodes-base.zendeskTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        112
+      ],
+      "parameters": {
+        "authentication": "apiToken",
+        "service": "support",
+        "options": {
+          "fields": [
+            "ticket.id",
+            "ticket.title",
+            "ticket.description",
+            "ticket.requester.name",
+            "ticket.requester.email",
+            "ticket.url"
+          ]
+        },
+        "conditions": {
+          "all": [
+            {
+              "resource": "ticket",
+              "field": "status",
+              "operation": "is",
+              "value": "new"
+            }
+          ]
+        }
+      },
+      "webhookId": "c0bc4554-40c0-42fa-842f-e46bdffbbca7",
+      "credentials": {
+        "zendeskApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Zendesk account"
+        }
+      }
+    },
+    {
+      "id": "c2b57c7c-9d9d-42fb-a3a6-56755af8b9e3",
+      "name": "Triage Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        112
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "product",
+              "value": "Your Product",
+              "type": "string"
+            },
+            {
+              "id": "s2",
+              "name": "helpCenterUrl",
+              "value": "https://help.yourcompany.com",
+              "type": "string"
+            },
+            {
+              "id": "s3",
+              "name": "escalationChannel",
+              "value": "support-escalations",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "856a4a13-91cc-4a53-8f42-676eb0937f2c",
+      "name": "Triage Ticket with AI",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        448,
+        112
+      ],
+      "parameters": {
+        "promptType": "define",
+        "hasOutputParser": true,
+        "text": "=Subject: {{ $json['ticket.title'] }}\nFrom: {{ $json['ticket.requester.name'] }}\n\n{{ String($json['ticket.description'] || '').slice(0, 6000) }}",
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "=You triage support tickets for {{ $json.product }}. category: bug, how_to, billing, account_access, feature_request or other. priority: urgent (outage, data loss, security, many users blocked), high (one user blocked), normal, or low. sentiment: angry, frustrated, neutral or happy. draftReply: a short, friendly first reply an agent can edit; for how-to questions point to {{ $json.helpCenterUrl }}; never promise refunds, fixes or dates. summary: one sentence for the agent."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "aa58b95e-a931-452e-95be-5c5c307064f7",
+      "name": "Claude Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        464,
+        336
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 2000,
+          "temperature": 0.1
+        }
+      },
+      "credentials": {
+        "anthropicApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "id": "f35f1d14-3988-4f59-8331-599d67be2eb5",
+      "name": "Triage Schema",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        592,
+        336
+      ],
+      "parameters": {
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{ \"category\": \"bug\", \"priority\": \"high\", \"sentiment\": \"frustrated\", \"summary\": \"Exports to CSV fail with a 500 error since this morning.\", \"draftReply\": \"Hi Sam, thanks for flagging this...\" }"
+      }
+    },
+    {
+      "id": "39e4eb87-b207-4af2-97e5-120933254ed1",
+      "name": "Tag and Prioritise Ticket",
+      "type": "n8n-nodes-base.zendesk",
+      "typeVersion": 1.1,
+      "position": [
+        800,
+        112
+      ],
+      "parameters": {
+        "resource": "ticket",
+        "operation": "update",
+        "authentication": "apiToken",
+        "id": "={{ $('Triage Settings').item.json['ticket.id'] }}",
+        "jsonParameters": true,
+        "updateFieldsJson": "={{ JSON.stringify({ priority: $json.output.priority, tags: ['ai_triaged', 'cat_' + $json.output.category, 'mood_' + $json.output.sentiment], comment: { public: false, body: 'AI triage: ' + $json.output.summary + '\\n\\nSuggested reply (edit before sending):\\n' + $json.output.draftReply } }) }}"
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "credentials": {
+        "zendeskApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Zendesk account"
+        }
+      }
+    },
+    {
+      "id": "2d09a792-8cc2-4a03-8221-14b755bfc588",
+      "name": "Urgent or Angry?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1024,
+        112
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $('Triage Ticket with AI').item.json.output.priority }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "urgent"
+            },
+            {
+              "leftValue": "={{ $('Triage Ticket with AI').item.json.output.sentiment }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "angry"
+            }
+          ],
+          "combinator": "or"
+        }
+      }
+    },
+    {
+      "id": "0cd1be4b-fb74-4ca1-a207-6f0c73a8accf",
+      "name": "Escalate on Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1248,
+        112
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "support-escalations"
+        },
+        "messageType": "text",
+        "text": "=:rotating_light: *{{ $('Triage Ticket with AI').item.json.output.priority }}* {{ $('Triage Ticket with AI').item.json.output.category }} ticket ({{ $('Triage Ticket with AI').item.json.output.sentiment }}) from {{ $('Triage Settings').item.json['ticket.requester.name'] }}\n> {{ $('Triage Ticket with AI').item.json.output.summary }}\n{{ $('Triage Settings').item.json['ticket.url'] }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      },
+      "webhookId": "d8dce203-228e-4537-878c-6d2a59f19cec"
+    }
+  ],
+  "connections": {
+    "New Zendesk Ticket": {
+      "main": [
+        [
+          {
+            "node": "Triage Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Triage Settings": {
+      "main": [
+        [
+          {
+            "node": "Triage Ticket with AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Triage Ticket with AI": {
+      "main": [
+        [
+          {
+            "node": "Tag and Prioritise Ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Triage Ticket with AI",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Triage Schema": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Triage Ticket with AI",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tag and Prioritise Ticket": {
+      "main": [
+        [
+          {
+            "node": "Urgent or Angry?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Urgent or Angry?": {
+      "main": [
+        [
+          {
+            "node": "Escalate on Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

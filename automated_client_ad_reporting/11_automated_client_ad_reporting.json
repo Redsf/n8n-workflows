@@ -12,6 +12,38 @@
   ],
   "nodes": [
     {
+      "parameters": {
+        "content": "## Send weekly Meta Ads, Google Ads and GA4 reports with an AI summary via Gmail and Slack\n\n### How it works\n1. Every Monday at 8am the workflow pulls the last 7 days from Meta Ads, Google Ads and GA4 at the same time.\n2. A Code node adds up total spend, conversions and revenue and works out ROAS.\n3. An AI agent (OpenAI) writes a short plain-English summary: the standout number, one risk and one recommendation.\n4. The HTML report is emailed to the client, and a spend/ROAS summary is posted to your agency's Slack channel.\n5. An Error Trigger posts any failure to Slack, so a missed report is noticed the same day.",
+        "height": 368,
+        "width": 560,
+        "color": 7
+      },
+      "id": "0958c877-50c4-4c3c-b99f-6f9057e67cf4",
+      "name": "How It Works",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -800,
+        -180
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Set up steps (about 20 minutes)\n1. Add header-auth credentials for the Meta Graph API, Google Ads API and GA4 Data API, and replace `act_YOUR_AD_ACCOUNT`, `YOUR_CUSTOMER_ID` and `YOUR_GA4_PROPERTY_ID`.\n2. Connect OpenAI on **OpenAI Chat Model**.\n3. Connect Gmail on **Email Report to Client** and set the client's email address.\n4. Connect Slack and pick your reports and errors channels.\n5. Change the schedule in **Every Monday 8am** if your clients want a different day.",
+        "height": 280,
+        "width": 560,
+        "color": 5
+      },
+      "id": "5c9ecddf-b581-487d-9a47-5fe68e74da82",
+      "name": "Set Up Steps",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -800,
+        228
+      ]
+    },
+    {
       "id": "d0000000-0000-0000-0000-000000000002",
       "name": "Every Monday 8am",
       "type": "n8n-nodes-base.scheduleTrigger",

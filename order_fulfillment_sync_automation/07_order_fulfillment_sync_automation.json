@@ -11,6 +11,38 @@
   ],
   "nodes": [
     {
+      "parameters": {
+        "content": "## Book courier shipments for Shopify orders and send delivery updates with Postgres, WhatsApp and Slack\n\n### How it works\n**New orders:** each new Shopify order is sent to your courier's booking API. If a tracking number comes back, it is written onto the order and the customer gets it by email and WhatsApp. If booking fails, the order is flagged in Slack.\n\n**Delivery updates:** every 30 minutes the workflow reads undelivered shipments from a Postgres `shipments` table, asks the courier for each one's status, and messages the customer on WhatsApp only when the stage has changed. The new stage is saved back to Postgres.\n\nAn Error Trigger posts any failure to Slack.",
+        "height": 412,
+        "width": 560,
+        "color": 7
+      },
+      "id": "72d256c2-9e05-4b26-9646-f1d8d227b576",
+      "name": "How It Works",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -800,
+        -300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Set up steps (about 20 minutes)\n1. Connect Shopify on **New Order Placed**, and a Shopify Admin header-auth credential on **Update Order Tracking** (replace `YOUR_STORE`).\n2. Add a header-auth credential for your courier on **Book Courier** and **Get Courier Status**, and replace `https://api.yourcourier.com` with your courier's API.\n3. Connect Gmail and WhatsApp Business Cloud on the notify nodes, and set your WhatsApp phone number ID.\n4. Connect Postgres. Create a `shipments` table with `order_id`, `tracking_number`, `last_stage`, `delivered` and `phone` columns.\n5. Connect Slack on **Flag Ops (Booking Failed)** and **Notify Ops (Error)** and pick your channel.",
+        "height": 368,
+        "width": 560,
+        "color": 5
+      },
+      "id": "e4630092-dfb8-40eb-956a-ae9d95fb1754",
+      "name": "Set Up Steps",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -800,
+        152
+      ]
+    },
+    {
       "id": "o0000000-0000-0000-0000-000000000002",
       "name": "New Order Placed",
       "type": "n8n-nodes-base.shopifyTrigger",

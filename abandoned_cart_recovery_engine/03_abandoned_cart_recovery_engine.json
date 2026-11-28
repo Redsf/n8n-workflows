@@ -11,6 +11,38 @@
   ],
   "nodes": [
     {
+      "parameters": {
+        "content": "## Recover abandoned Shopify checkouts with Gmail and WhatsApp follow-ups\n\n### How it works\n1. A Shopify trigger fires when a shopper starts checkout.\n2. The workflow waits 15 minutes, then asks the Shopify Admin API whether an order now exists for that checkout.\n3. If the shopper finished on their own, the run ends and no message is sent.\n4. If not, it builds a recovery message with the cart summary, a discount code and the checkout link, and sends it by Gmail and WhatsApp at the same time.\n5. An Error Trigger posts any failure to a Slack channel.",
+        "height": 346,
+        "width": 560,
+        "color": 7
+      },
+      "id": "36ec8516-f852-4c3a-a99f-023d84bd8f73",
+      "name": "How It Works",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -800,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Set up steps (about 15 minutes)\n1. Connect your Shopify credential on **Checkout Abandoned**.\n2. Add a header-auth credential (Shopify Admin token) on **Check Order Status** and replace `YOUR_STORE` in the URL.\n3. Connect Gmail on **Send Recovery Email**.\n4. Connect WhatsApp Business Cloud on **Send Recovery WhatsApp** and set your phone number ID.\n5. Connect Slack on **Notify Ops** and pick your alerts channel.\n6. Change the discount code in **Build Recovery Message** and the delay in **Wait 15 Min** to match your offer.",
+        "height": 302,
+        "width": 560,
+        "color": 5
+      },
+      "id": "96016168-3cbc-4230-844d-4d45e349b631",
+      "name": "Set Up Steps",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -800,
+        226
+      ]
+    },
+    {
       "id": "s0000000-0000-0000-0000-000000000002",
       "name": "Checkout Abandoned",
       "type": "n8n-nodes-base.shopifyTrigger",

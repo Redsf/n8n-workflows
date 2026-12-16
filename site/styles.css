@@ -52,8 +52,9 @@ button { font: inherit; color: inherit; }
   display: flex; justify-content: space-between; align-items: center; gap: 1rem;
   padding: 1rem var(--gutter);
 }
-.brand { display: inline-flex; gap: .45rem; align-items: center; font-weight: 800; text-decoration: none; letter-spacing: -.01em; }
-.brand .material-symbols-rounded { color: var(--accent); }
+.brand { display: inline-flex; gap: .6rem; align-items: center; font-weight: 800; text-decoration: none; letter-spacing: -.01em; }
+.brand .logo { width: 2.1rem; height: auto; color: var(--text); transition: color var(--fast); }
+.brand:hover .logo { color: var(--accent); }
 .top nav { display: flex; gap: 1.25rem; align-items: center; font-size: .95rem; }
 .top nav a { text-decoration: none; color: var(--text-dim); transition: color var(--fast); }
 .top nav a:hover { color: var(--text); }

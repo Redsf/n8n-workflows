@@ -185,6 +185,7 @@ def build(out: Path, base_url: str) -> None:
         "{{CHIPS}}": chips,
         "{{CARDS}}": "".join(card_html(i) for i in sorted(items, key=lambda i: i["num"])),
         "{{BASE_URL}}": base_url.rstrip("/"),
+        "{{LOGO}}": (SITE_SRC / "brand" / "logo-inline.svg").read_text(encoding="utf-8"),
     }
     for key, value in replacements.items():
         page = page.replace(key, value)
@@ -193,6 +194,7 @@ def build(out: Path, base_url: str) -> None:
         shutil.copyfile(SITE_SRC / name, out / name)
     shutil.copyfile(ROOT / "assets" / "portfolio-hero.png", out / "og.png")
     shutil.copytree(SITE_SRC / "share", out / "share")
+    shutil.copytree(SITE_SRC / "brand", out / "brand")
     (out / ".nojekyll").touch()
     print(f"Built {len(items)} workflows, {len(all_apps)} apps, {len(categories)} categories -> {out}")
 

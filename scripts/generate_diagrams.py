@@ -3,7 +3,7 @@
 
 Every diagram is derived from the workflow export, so the two cannot drift. Run
 with --check in CI to fail when a README or diagram is stale. Only Python is
-needed. Stage names for the headline workflows live in diagram_stages.json.
+needed. Stage names for the headline workflows live in diagram_stages.py.
 
     python3 scripts/generate_diagrams.py           # rewrite READMEs in place
     python3 scripts/generate_diagrams.py --check    # exit 1 if any README is stale
@@ -19,6 +19,7 @@ from collections import defaultdict
 from pathlib import Path
 
 import diagram_svg
+from diagram_stages import STAGES
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -26,7 +27,6 @@ ARCH_START = "<!-- ARCHITECTURE:START -->"
 ARCH_END = "<!-- ARCHITECTURE:END -->"
 
 SVG_FILES = {"light": "architecture.svg", "dark": "architecture-dark.svg"}
-STAGES_FILE = Path(__file__).with_name("diagram_stages.json")
 
 # Mermaid lays sibling subgraphs out perpendicular to the flow direction, and
 # GitHub scales a diagram down to the width of the README column. So a
@@ -236,7 +236,6 @@ def main() -> int:
     stale: list[str] = []
     problems: list[str] = []
     written = 0
-    stages = json.loads(STAGES_FILE.read_text())
 
     for directory in workflow_dirs():
         readme = directory / "README.md"
@@ -261,7 +260,7 @@ def main() -> int:
 
         try:
             wanted = {
-                directory / name: render(workflow, theme, stages.get(directory.name))
+                directory / name: render(workflow, theme, STAGES.get(directory.name))
                 for theme, name in SVG_FILES.items()
             }
         except ValueError as exc:

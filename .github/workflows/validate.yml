@@ -24,7 +24,7 @@ jobs:
       - name: Validate n8n workflow exports
         run: python scripts/validate_workflows.py .
 
-      # Each README's Mermaid diagram is generated from its workflow JSON, so a
+      # Each README's architecture diagram is generated from its workflow JSON, so a
       # workflow edit that skips regeneration is a stale diagram. Fix with:
       #   python3 scripts/generate_diagrams.py
       - name: Check architecture diagrams match their workflow JSON

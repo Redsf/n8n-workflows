@@ -12,18 +12,18 @@ Built for ecommerce brands running Shopify that want to win back abandoned check
 
 1. **Checkout Abandoned** (Shopify Trigger, `checkouts/create`) fires as soon as a shopper starts checkout without completing it.
 2. **Wait 15 Min** pauses the run to give the shopper a chance to finish on their own.
-3. **Check Order Status** calls the Shopify Admin API for orders matching the checkout token.
-4. **Order Completed?** branches on whether a matching order now exists.
+3. **Check Order Status** loads the orders placed since the checkout started.
+4. **Order Completed?** looks for one with the same checkout token or email.
    - If yes, **Cart Converted** ends the run — no message is sent.
    - If no, **Build Recovery Message** assembles the customer's email, phone, a cart summary, a discount code (`COMEBACK10`), and the abandoned checkout URL.
-5. **Send Recovery Email** and **Send Recovery WhatsApp** both fire from that message, delivering the same offer on two channels in parallel.
+5. **Has Email?** → **Send Recovery Email**, and **Has Phone?** → **Send Recovery WhatsApp** for shoppers who left a number and agreed to marketing messages.
 
 ## Setup (about 15 minutes)
 
 1. **Shopify Admin API** — connect your credential on the **Checkout Abandoned** trigger (topic stays `checkouts/create`).
-2. **Shopify Admin Header Auth** — add a header-auth credential on **Check Order Status**; it calls `https://YOUR_STORE.myshopify.com/admin/api/2024-01/orders.json`, so replace `YOUR_STORE` or make sure the incoming payload's `body.domain` resolves correctly.
+2. **Shopify Admin Header Auth** — add a header-auth credential on **Check Order Status**; replace `YOUR_STORE` in its URL.
 3. **Gmail** — connect an account on **Send Recovery Email**.
-4. **WhatsApp Business Cloud** — connect your credential on **Send Recovery WhatsApp** and replace the `REPLACE_WITH_PHONE_NUMBER_ID` placeholder with your WhatsApp phone number ID.
+4. **WhatsApp Business Cloud** — connect your credential on **Send Recovery WhatsApp** and replace the `REPLACE_WITH_PHONE_NUMBER_ID` placeholder with your WhatsApp phone number ID. WhatsApp only allows approved templates here: create one named `cart_reminder` with three values (cart, code, link).
 5. **Slack** — connect an account on **Notify Ops** and replace `REPLACE_WITH_CHANNEL_ID` with your alerts channel.
 6. Adjust the discount code and wait duration in **Build Recovery Message** / **Wait 15 Min** to match your offer.
 
@@ -47,6 +47,8 @@ flowchart LR
         N5["Build Recovery Message<br/><small>set</small>"]
         N6["Send Recovery Email<br/><small>gmail</small>"]
         N7["Send Recovery WhatsApp<br/><small>whatsApp</small>"]
+        N10{{"Has Email?<br/><small>if</small>"}}
+        N11{{"Has Phone?<br/><small>if</small>"}}
     end
     subgraph G1 ["Error handling"]
         N8(["Error Trigger<br/><small>errorTrigger</small>"])
@@ -57,9 +59,11 @@ flowchart LR
     N2 --> N3
     N3 -->|true| N4
     N3 -->|false| N5
-    N5 --> N6
-    N5 --> N7
+    N5 --> N10
+    N5 --> N11
     N8 --> N9
+    N10 --> N6
+    N11 --> N7
 
     class N0 trigger
     class N8 errorPath

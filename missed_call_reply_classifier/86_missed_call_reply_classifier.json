@@ -136,7 +136,7 @@
           "value": "claude-haiku-5-5"
         },
         "options": {
-          "maxTokensToSample": 300
+          "maxTokensToSample": 8000
         }
       },
       "credentials": {}

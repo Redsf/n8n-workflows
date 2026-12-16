@@ -195,7 +195,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const settings = $('Pipeline Settings').first().json;\nconst owners = $('Get Deal Owners').first().json.results ?? [];\nconst ownerById = Object.fromEntries(owners.map((o) => [String(o.id), o]));\nconst now = DateTime.now();\n\nreturn $('Find Untouched Open Deals').all().map(({ json }) => {\n  const p = json.properties ?? {};\n  const lastTouch = p.notes_last_updated || p.createdate;\n  const daysIdle = Math.floor(now.diff(DateTime.fromISO(lastTouch), 'days').days);\n  const owner = ownerById[String(p.hubspot_owner_id)] ?? null;\n  return {\n    json: {\n      dealId: json.id,\n      dealName: p.dealname || 'Untitled deal',\n      amount: Number(p.amount || 0),\n      stage: p.dealstage || 'unknown',\n      description: p.description || '',\n      closeDate: p.closedate ? DateTime.fromISO(p.closedate).toISODate() : '',\n      daysIdle,\n      ownerId: owner ? String(owner.id) : '',\n      ownerName: owner ? `${owner.firstName ?? ''} ${owner.lastName ?? ''}`.trim() || owner.email : 'Unassigned',\n      ownerEmail: owner?.email ?? '',\n      newlyStale: daysIdle >= settings.staleDays && daysIdle < settings.staleDays + 3,\n      escalate: daysIdle >= settings.escalateDays,\n      dealUrl: `https://app.hubspot.com/contacts/${settings.hubspotPortalId}/record/0-3/${json.id}`,\n    },\n  };\n}).filter((i) => i.json.daysIdle >= settings.staleDays);"
+        "jsCode": "const settings = $('Pipeline Settings').first().json;\nconst owners = $('Get Deal Owners').first().json.results ?? [];\nconst ownerById = Object.fromEntries(owners.map((o) => [String(o.id), o]));\nconst now = DateTime.now();\n\nreturn $('Find Untouched Open Deals').all().map(({ json }) => {\n  const p = json.properties ?? {};\n  const lastTouch = p.notes_last_updated || p.createdate;\n  const daysIdle = Math.floor(now.diff(DateTime.fromISO(lastTouch), 'days').days);\n  const owner = ownerById[String(p.hubspot_owner_id)] ?? null;\n  return {\n    json: {\n      dealId: json.id,\n      dealName: p.dealname || 'Untitled deal',\n      amount: Number(p.amount || 0),\n      stage: p.dealstage || 'unknown',\n      description: p.description || '',\n      closeDate: p.closedate ? DateTime.fromISO(p.closedate).toISODate() : '',\n      daysIdle,\n      ownerId: owner ? String(owner.id) : '',\n      ownerName: owner ? `${owner.firstName ?? ''} ${owner.lastName ?? ''}`.trim() || owner.email : 'Unassigned',\n      ownerEmail: owner?.email ?? '',\n      // One task per deal: on the day it goes stale, or on Monday if that was at the weekend.\n      newlyStale: daysIdle >= settings.staleDays && daysIdle <= settings.staleDays + (now.weekday === 1 ? 2 : 0),\n      escalate: daysIdle >= settings.escalateDays,\n      dealUrl: `https://app.hubspot.com/contacts/${settings.hubspotPortalId}/record/0-3/${json.id}`,\n    },\n  };\n}).filter((i) => i.json.daysIdle >= settings.staleDays);"
       }
     },
     {
@@ -241,7 +241,7 @@
           "value": "claude-haiku-5-5"
         },
         "options": {
-          "maxTokensToSample": 120
+          "maxTokensToSample": 8000
         }
       },
       "credentials": {}

@@ -93,7 +93,7 @@
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.7,
       "position": [
-        672,
+        896,
         192
       ],
       "parameters": {
@@ -116,7 +116,7 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
       "typeVersion": 1.3,
       "position": [
-        688,
+        912,
         416
       ],
       "parameters": {
@@ -126,8 +126,7 @@
           "value": "claude-sonnet-5-5"
         },
         "options": {
-          "maxTokensToSample": 900,
-          "temperature": 0.2
+          "maxTokensToSample": 8000
         }
       },
       "credentials": {
@@ -143,7 +142,7 @@
       "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
       "typeVersion": 1.3,
       "position": [
-        816,
+        1040,
         416
       ],
       "parameters": {
@@ -157,7 +156,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1024,
+        1248,
         192
       ],
       "parameters": {
@@ -188,7 +187,7 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        1248,
+        1472,
         96
       ],
       "parameters": {
@@ -235,7 +234,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1472,
+        1696,
         96
       ],
       "parameters": {
@@ -247,7 +246,7 @@
           },
           "conditions": [
             {
-              "leftValue": "={{ $json.data.approved }}",
+              "leftValue": "={{ $json.data?.approved }}",
               "operator": {
                 "type": "boolean",
                 "operation": "true",
@@ -266,7 +265,7 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        1696,
+        1920,
         0
       ],
       "parameters": {
@@ -295,7 +294,7 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        1696,
+        1920,
         192
       ],
       "parameters": {
@@ -328,7 +327,7 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        1248,
+        1472,
         288
       ],
       "parameters": {
@@ -354,6 +353,19 @@
         }
       },
       "webhookId": "13bb1079-dd32-4e0c-bae6-88a15dc0a67e"
+    },
+    {
+      "id": "e1a927e9-7acd-5fa2-b992-0d9e75423b54",
+      "name": "One Email at a Time",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        672,
+        192
+      ],
+      "parameters": {
+        "batchSize": 1
+      }
     }
   ],
   "connections": {
@@ -383,7 +395,7 @@
       "main": [
         [
           {
-            "node": "Summarise and Draft with AI",
+            "node": "One Email at a Time",
             "type": "main",
             "index": 0
           }
@@ -464,6 +476,51 @@
         [
           {
             "node": "Note Reply on Hold",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One Email at a Time": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Summarise and Draft with AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Reply": {
+      "main": [
+        [
+          {
+            "node": "One Email at a Time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Note Reply on Hold": {
+      "main": [
+        [
+          {
+            "node": "One Email at a Time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post FYI Summary": {
+      "main": [
+        [
+          {
+            "node": "One Email at a Time",
             "type": "main",
             "index": 0
           }

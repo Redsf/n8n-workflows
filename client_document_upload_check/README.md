@@ -62,7 +62,7 @@ flowchart TD
     N2 -->|true| N3
     N2 -->|false| N15
     N3 --> N4
-    N4 --> N5
+    N3 --> N5
     N5 --> N6
     N6 --> N9
     N9 --> N10

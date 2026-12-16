@@ -6,7 +6,7 @@
         "model": {
           "__rl": true,
           "mode": "list",
-          "value": "gpt-4o-mini"
+          "value": "gpt-5-mini"
         },
         "builtInTools": {},
         "options": {}
@@ -35,8 +35,7 @@
       "position": [
         336,
         496
-      ],
-      "disabled": true
+      ]
     },
     {
       "parameters": {
@@ -58,8 +57,7 @@
           "id": "REPLACE_WITH_CREDENTIAL_ID",
           "name": "Slack OAuth2 API"
         }
-      },
-      "disabled": true
+      }
     },
     {
       "parameters": {
@@ -67,9 +65,9 @@
         "select": "channel",
         "channelId": {
           "__rl": true,
-          "value": "C0AR87WSC4A",
+          "value": "REPLACE_WITH_SLACK_CHANNEL_ID",
           "mode": "list",
-          "cachedResultName": "reorder_1"
+          "cachedResultName": "reorders"
         },
         "text": "={{ $json.output }}",
         "otherOptions": {}
@@ -112,7 +110,7 @@
         "operation": "update",
         "documentId": {
           "__rl": true,
-          "value": "https://docs.google.com/spreadsheets/d/1XXNtTm8_To0chMbZGiyNQ3A0lIWMLHQBruLch1_MpSQ/edit?gid=1985004514#gid=1985004514",
+          "value": "https://docs.google.com/spreadsheets/d/REPLACE_WITH_SPREADSHEET_ID/edit?gid=1985004514#gid=1985004514",
           "mode": "url"
         },
         "sheetName": {
@@ -120,13 +118,13 @@
           "value": "gid=0",
           "mode": "list",
           "cachedResultName": "Inventory",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1XXNtTm8_To0chMbZGiyNQ3A0lIWMLHQBruLch1_MpSQ/edit#gid=0"
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/REPLACE_WITH_SPREADSHEET_ID/edit#gid=0"
         },
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
             "Last_Reorder_Date": "={{ new Date().toISOString().split('T')[0] }}",
-            "Reorder_Count": "={{ (parseInt($json.Reorder_Count) || 0) + 1 }}",
+            "Reorder_Count": "={{ (parseInt($('Calculate Stock Level & Urgency').item.json.Reorder_Count) || 0) + 1 }}",
             "Notes": "={{ 'Reorder triggered at ' + $('Calculate Stock Level & Urgency').first().json.Stock_Pct + '% stock on ' + new Date().toISOString().split('T')[0] }}",
             "Product_ID": "={{ $('Calculate Stock Level & Urgency').first().json.Product_ID }}"
           },
@@ -143,105 +141,6 @@
               "type": "string",
               "canBeUsedToMatch": true,
               "removed": false
-            },
-            {
-              "id": "Product_Name",
-              "displayName": "Product_Name",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "Category ",
-              "displayName": "Category ",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "Current_Stock",
-              "displayName": "Current_Stock",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "Max_Stock",
-              "displayName": "Max_Stock",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "Reorder_Threshold_Pct ",
-              "displayName": "Reorder_Threshold_Pct ",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "Supplier_Name",
-              "displayName": "Supplier_Name",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "Supplier_Contact",
-              "displayName": "Supplier_Contact",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "Reorder_Qty",
-              "displayName": "Reorder_Qty",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "Unit_Price",
-              "displayName": "Unit_Price",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "Status",
-              "displayName": "Status",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": " Last_Checked",
-              "displayName": " Last_Checked",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
             },
             {
               "id": "Last_Reorder_Date",
@@ -269,17 +168,6 @@
               "display": true,
               "type": "string",
               "canBeUsedToMatch": true
-            },
-            {
-              "id": "row_number",
-              "displayName": "row_number",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "number",
-              "canBeUsedToMatch": true,
-              "readOnly": true,
-              "removed": true
             }
           ],
           "attemptToConvertTypes": false,
@@ -308,7 +196,7 @@
         "documentId": {
           "__rl": true,
           "mode": "url",
-          "value": "https://docs.google.com/spreadsheets/d/1XXNtTm8_To0chMbZGiyNQ3A0lIWMLHQBruLch1_MpSQ/edit?gid=0#gid=0",
+          "value": "https://docs.google.com/spreadsheets/d/REPLACE_WITH_SPREADSHEET_ID/edit?gid=0#gid=0",
           "__regex": "https:\\/\\/(?:drive|docs)\\.google\\.com(?:\\/.*|)\\/d\\/([0-9a-zA-Z\\-_]+)(?:\\/.*|)"
         },
         "sheetName": {
@@ -316,13 +204,13 @@
           "value": 1985004514,
           "mode": "list",
           "cachedResultName": "Reorder_Log",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1XXNtTm8_To0chMbZGiyNQ3A0lIWMLHQBruLch1_MpSQ/edit#gid=1985004514"
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/REPLACE_WITH_SPREADSHEET_ID/edit#gid=1985004514"
         },
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
             "Timestamp": "={{ new Date().toISOString() }}",
-            " Product_ID": "={{ $('Calculate Stock Level & Urgency').first().json.Product_ID }}",
+            "Product_ID": "={{ $('Calculate Stock Level & Urgency').first().json.Product_ID }}",
             "Product_Name": "={{ $('Calculate Stock Level & Urgency').first().json.Product_Name }}",
             "Current_Stock": "={{ $('Calculate Stock Level & Urgency').first().json.Current_Stock }}",
             "Max_Stock": "={{ $('Calculate Stock Level & Urgency').first().json.Max_Stock }}",
@@ -331,9 +219,9 @@
             "Supplier_Name": "={{ $('Calculate Stock Level & Urgency').first().json.Supplier_Name }}",
             "Supplier_Contact": "={{ $('Calculate Stock Level & Urgency').first().json.Supplier_Contact }}",
             "Unit_Price": "={{ $('Calculate Stock Level & Urgency').first().json.Unit_Price }}",
-            " Estimated_Cost": "={{ $('Calculate Stock Level & Urgency').first().json.Estimated_Cost }}",
+            "Estimated_Cost": "={{ $('Calculate Stock Level & Urgency').first().json.Estimated_Cost }}",
             "Status": "Reorder Sent",
-            " Notes": "={{ $('Calculate Stock Level & Urgency').first().json.Urgency_Level + ' — Stock at ' + $('Calculate Stock Level & Urgency').first().json.Stock_Pct + '%' }}"
+            "Notes": "={{ $('Calculate Stock Level & Urgency').first().json.Urgency_Level + ' — Stock at ' + $('Calculate Stock Level & Urgency').first().json.Stock_Pct + '%' }}"
           },
           "matchingColumns": [],
           "schema": [
@@ -347,8 +235,8 @@
               "canBeUsedToMatch": true
             },
             {
-              "id": " Product_ID",
-              "displayName": " Product_ID",
+              "id": "Product_ID",
+              "displayName": "Product_ID",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -428,8 +316,8 @@
               "canBeUsedToMatch": true
             },
             {
-              "id": " Estimated_Cost",
-              "displayName": " Estimated_Cost",
+              "id": "Estimated_Cost",
+              "displayName": "Estimated_Cost",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -446,8 +334,8 @@
               "canBeUsedToMatch": true
             },
             {
-              "id": " Notes",
-              "displayName": " Notes",
+              "id": "Notes",
+              "displayName": "Notes",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -481,11 +369,11 @@
         "select": "channel",
         "channelId": {
           "__rl": true,
-          "value": "C0AS2PE4Q6L",
+          "value": "REPLACE_WITH_SLACK_CHANNEL_ID",
           "mode": "list",
           "cachedResultName": "inventory_summary"
         },
-        "text": "=📊 *Inventory Check Complete*\n\n*Time:* {{ new Date().toLocaleString() }}\n*Products Checked:* All Active\n*Action:* Reorder notifications sent for low-stock items\n\n✅ Reorder log updated in Google Sheets.",
+        "text": "=📊 *Inventory check complete*\n*Products checked:* {{ $('Get Active Products').all().length }}\nLow-stock items got an order message and a line in the reorder log.",
         "otherOptions": {
           "includeLinkToWorkflow": false
         }
@@ -505,7 +393,8 @@
           "id": "REPLACE_WITH_CREDENTIAL_ID",
           "name": "Slack OAuth2 API"
         }
-      }
+      },
+      "executeOnce": true
     },
     {
       "parameters": {},
@@ -536,8 +425,7 @@
         720
       ],
       "id": "747e48f2-2d20-45f9-bc28-c0350d9410ea",
-      "name": "Check Every 4 Hours",
-      "disabled": true
+      "name": "Check Every 4 Hours"
     },
     {
       "parameters": {
@@ -556,7 +444,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const product = $input.first().json;\n\nconst currentStock = parseFloat(product.Current_Stock) || 0;\nconst maxStock = parseFloat(product.Max_Stock) || 100;\nconst thresholdPct = parseFloat(product.Reorder_Threshold_Pct) || 20;\n\n// Calculate stock percentage\nconst stockPct = maxStock > 0 ? (currentStock / maxStock) * 100 : 0;\nconst stockPctRounded = Math.round(stockPct * 100) / 100;\n\n// Determine if reorder needed\nconst needsReorder = stockPct <= thresholdPct;\n\n// Determine urgency level\nlet urgencyLevel;\nlet urgencyEmoji;\nif (stockPct <= 5) {\n  urgencyLevel = 'CRITICAL';\n  urgencyEmoji = '🔴';\n} else if (stockPct <= 10) {\n  urgencyLevel = 'HIGH';\n  urgencyEmoji = '🟠';\n} else if (stockPct <= thresholdPct) {\n  urgencyLevel = 'LOW';\n  urgencyEmoji = '🟡';\n} else {\n  urgencyLevel = 'OK';\n  urgencyEmoji = '🟢';\n}\n\n// Calculate reorder quantity\nconst reorderQty = parseFloat(product.Reorder_Qty) || Math.round(maxStock * 0.5);\n\n// Calculate estimated cost\nconst unitPrice = parseFloat(product.Unit_Price) || 0;\nconst estimatedCost = (reorderQty * unitPrice).toFixed(2);\n\nreturn [{\n  json: {\n    ...product,\n    Stock_Pct       : stockPctRounded,\n    Needs_Reorder   : needsReorder,\n    Urgency_Level   : urgencyLevel,\n    Urgency_Emoji   : urgencyEmoji,\n    Reorder_Qty     : reorderQty,\n    Estimated_Cost  : estimatedCost,\n    Checked_At      : new Date().toISOString().split('T')[0]\n  }\n}];"
+        "jsCode": "const product = $input.first().json;\n\nconst currentStock = parseFloat(product.Current_Stock) || 0;\nconst maxStock = parseFloat(product.Max_Stock) || 100;\nconst thresholdPct = parseFloat(product['Reorder_Threshold_Pct '] ?? product.Reorder_Threshold_Pct) || 20;\n\n// Calculate stock percentage\nconst stockPct = maxStock > 0 ? (currentStock / maxStock) * 100 : 0;\nconst stockPctRounded = Math.round(stockPct * 100) / 100;\n\n// Determine if reorder needed\nconst needsReorder = stockPct <= thresholdPct;\n\n// Determine urgency level\nlet urgencyLevel;\nlet urgencyEmoji;\nif (stockPct <= 5) {\n  urgencyLevel = 'CRITICAL';\n  urgencyEmoji = '🔴';\n} else if (stockPct <= 10) {\n  urgencyLevel = 'HIGH';\n  urgencyEmoji = '🟠';\n} else if (stockPct <= thresholdPct) {\n  urgencyLevel = 'LOW';\n  urgencyEmoji = '🟡';\n} else {\n  urgencyLevel = 'OK';\n  urgencyEmoji = '🟢';\n}\n\n// Calculate reorder quantity\nconst reorderQty = parseFloat(product.Reorder_Qty) || Math.round(maxStock * 0.5);\n\n// Calculate estimated cost\nconst unitPrice = parseFloat(product.Unit_Price) || 0;\nconst estimatedCost = (reorderQty * unitPrice).toFixed(2);\n\nreturn [{\n  json: {\n    ...product,\n    Stock_Pct       : stockPctRounded,\n    Needs_Reorder   : needsReorder,\n    Urgency_Level   : urgencyLevel,\n    Urgency_Emoji   : urgencyEmoji,\n    Reorder_Qty     : reorderQty,\n    Estimated_Cost  : estimatedCost,\n    Checked_At      : new Date().toISOString().split('T')[0]\n  }\n}];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -573,7 +461,7 @@
         "documentId": {
           "__rl": true,
           "mode": "url",
-          "value": "https://docs.google.com/spreadsheets/d/1XXNtTm8_To0chMbZGiyNQ3A0lIWMLHQBruLch1_MpSQ/edit?gid=0#gid=0",
+          "value": "https://docs.google.com/spreadsheets/d/REPLACE_WITH_SPREADSHEET_ID/edit?gid=0#gid=0",
           "__regex": "https:\\/\\/(?:drive|docs)\\.google\\.com(?:\\/.*|)\\/d\\/([0-9a-zA-Z\\-_]+)(?:\\/.*|)"
         },
         "sheetName": {
@@ -581,26 +469,13 @@
           "value": "gid=0",
           "mode": "list",
           "cachedResultName": "Inventory",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1XXNtTm8_To0chMbZGiyNQ3A0lIWMLHQBruLch1_MpSQ/edit#gid=0"
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/REPLACE_WITH_SPREADSHEET_ID/edit#gid=0"
         },
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
-            " Last_Checked": "={{ $json.Checked_At }}",
             "Product_ID": "={{ $json.Product_ID }}",
-            "Product_Name": "={{ $json.Product_Name }}",
-            "Category ": "={{ $json['Category '] }}",
-            "Current_Stock": "={{ $json.Current_Stock }}",
-            "Max_Stock": "={{ $json.Max_Stock }}",
-            "Reorder_Threshold_Pct ": "={{ $json['Reorder_Threshold_Pct '] }}",
-            "Supplier_Name": "={{ $json.Supplier_Name }}",
-            "Supplier_Contact": "={{ $json.Supplier_Contact }}",
-            "Reorder_Qty": "={{ $json.Reorder_Qty }}",
-            "Unit_Price": "={{ $json.Unit_Price }}",
-            "Status": "={{ $json.Status }}",
-            "Last_Reorder_Date": "=",
-            "Reorder_Count": "=",
-            "Notes": "="
+            "Last_Checked": "={{ $json.Checked_At }}"
           },
           "matchingColumns": [
             "Product_ID"
@@ -617,141 +492,13 @@
               "removed": false
             },
             {
-              "id": "Product_Name",
-              "displayName": "Product_Name",
+              "id": "Last_Checked",
+              "displayName": "Last_Checked",
               "required": false,
               "defaultMatch": false,
               "display": true,
               "type": "string",
               "canBeUsedToMatch": true
-            },
-            {
-              "id": "Category ",
-              "displayName": "Category ",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "Current_Stock",
-              "displayName": "Current_Stock",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "Max_Stock",
-              "displayName": "Max_Stock",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "Reorder_Threshold_Pct ",
-              "displayName": "Reorder_Threshold_Pct ",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "Supplier_Name",
-              "displayName": "Supplier_Name",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "Supplier_Contact",
-              "displayName": "Supplier_Contact",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "Reorder_Qty",
-              "displayName": "Reorder_Qty",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "Unit_Price",
-              "displayName": "Unit_Price",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "Status",
-              "displayName": "Status",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": " Last_Checked",
-              "displayName": " Last_Checked",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "Last_Reorder_Date",
-              "displayName": "Last_Reorder_Date",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "Reorder_Count",
-              "displayName": "Reorder_Count",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "Notes",
-              "displayName": "Notes",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "row_number",
-              "displayName": "row_number",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "number",
-              "canBeUsedToMatch": true,
-              "readOnly": true,
-              "removed": true
             }
           ],
           "attemptToConvertTypes": false,
@@ -811,7 +558,7 @@
       "parameters": {
         "documentId": {
           "__rl": true,
-          "value": "https://docs.google.com/spreadsheets/d/1XXNtTm8_To0chMbZGiyNQ3A0lIWMLHQBruLch1_MpSQ/edit?gid=0#gid=0",
+          "value": "https://docs.google.com/spreadsheets/d/REPLACE_WITH_SPREADSHEET_ID/edit?gid=0#gid=0",
           "mode": "url"
         },
         "sheetName": {
@@ -819,7 +566,7 @@
           "value": "gid=0",
           "mode": "list",
           "cachedResultName": "Inventory",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1XXNtTm8_To0chMbZGiyNQ3A0lIWMLHQBruLch1_MpSQ/edit#gid=0"
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/REPLACE_WITH_SPREADSHEET_ID/edit#gid=0"
         },
         "filtersUI": {
           "values": []
@@ -852,12 +599,13 @@
           },
           "conditions": [
             {
-              "id": "already-ordered",
-              "leftValue": "={{ $json.Last_Reorder_Date }}",
-              "rightValue": "={{ new Date().toISOString().split('T')[0] }}",
+              "id": "not-ordered-lately",
+              "leftValue": "={{ (() => { const p = $('Calculate Stock Level & Urgency').item.json; const last = Date.parse(p.Last_Reorder_Date || ''); const wait = Number(p.Delivery_Days) || 7; return !last || Date.now() - last > wait * 86400000; })() }}",
+              "rightValue": true,
               "operator": {
-                "type": "string",
-                "operation": "notEquals"
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
               }
             }
           ],
@@ -872,7 +620,7 @@
         144
       ],
       "id": "5ae31102-ca9a-4f1e-90eb-45c374aeb7b7",
-      "name": "Already Reordered Today?"
+      "name": "Not Ordered Lately?"
     }
   ],
   "pinData": {},
@@ -956,7 +704,13 @@
     },
     "Check Every 4 Hours": {
       "main": [
-        []
+        [
+          {
+            "node": "Get Active Products",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Process One Product at a Time": {
@@ -1003,7 +757,7 @@
       "main": [
         [
           {
-            "node": "Already Reordered Today?",
+            "node": "Not Ordered Lately?",
             "type": "main",
             "index": 0
           }
@@ -1033,11 +787,18 @@
         []
       ]
     },
-    "Already Reordered Today?": {
+    "Not Ordered Lately?": {
       "main": [
         [
           {
             "node": "Generate PO Message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Process One Product at a Time",
             "type": "main",
             "index": 0
           }
@@ -1053,7 +814,7 @@
   "versionId": "8eaf1b2c-e1b4-4b9b-acda-6492c9559006",
   "meta": {
     "templateCredsSetupCompleted": true,
-    "instanceId": "e24331cd0d0530356aea48f2432fed4381927486eff7990020aef57157ae0627"
+    "instanceId": "REPLACE_WITH_INSTANCE_ID"
   },
   "id": "RvRNvmBAL2WlYKzS",
   "tags": []

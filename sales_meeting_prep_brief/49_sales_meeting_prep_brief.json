@@ -64,6 +64,12 @@
               "name": "whatWeSell",
               "value": "workflow automation for finance teams",
               "type": "string"
+            },
+            {
+              "id": "421105d5-35ef-527d-a78d-6c5ef5efa292",
+              "name": "repEmail",
+              "value": "rep@yourcompany.com",
+              "type": "string"
             }
           ]
         }
@@ -270,8 +276,7 @@
           "value": "claude-sonnet-5-5"
         },
         "options": {
-          "maxTokensToSample": 800,
-          "temperature": 0.3
+          "maxTokensToSample": 8000
         }
       },
       "credentials": {
@@ -327,6 +332,32 @@
         "whatsAppApi": {
           "id": "REPLACE_WITH_CREDENTIAL_ID",
           "name": "WhatsApp account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "beee81a1-eb84-5814-847d-df310cd4d917",
+      "name": "Email the Same Brief",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2144,
+        304
+      ],
+      "parameters": {
+        "sendTo": "={{ $('Prep Settings').first().json.repEmail }}",
+        "subject": "=Your meetings today: {{ $json.text.length }}",
+        "emailType": "text",
+        "message": "={{ $json.text.join('\\n\\n').replace(/\\*/g, '') }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Gmail account"
         }
       }
     }
@@ -436,6 +467,11 @@
         [
           {
             "node": "Send Brief on WhatsApp",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Email the Same Brief",
             "type": "main",
             "index": 0
           }

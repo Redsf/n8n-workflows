@@ -1,7 +1,7 @@
 {
   "id": "78Fr7pT6EFuRkxLi",
   "meta": {
-    "instanceId": "8247b806b0e6f94d28ae959e03ad09e53ffbc2a7aafba4df32b48bec8415d11b",
+    "instanceId": "REPLACE_WITH_INSTANCE_ID",
     "templateCredsSetupCompleted": true
   },
   "name": "Negative Review Monitor",
@@ -37,9 +37,17 @@
       ],
       "parameters": {
         "url": "https://YOUR_REVIEW_API/reviews",
-        "options": {}
+        "options": {},
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
       },
-      "typeVersion": 4.2
+      "typeVersion": 4.2,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Review service key"
+        }
+      }
     },
     {
       "id": "f6686248-b8ba-4475-9b39-ed53ba9d043d",
@@ -50,7 +58,7 @@
         160
       ],
       "parameters": {
-        "jsCode": "return $input.all().filter(i => Number(i.json.rating) <= 3).map(i => ({ json: i.json }));"
+        "jsCode": "// Keep 1 to 3 star reviews that have not been reported before.\nconst store = $getWorkflowStaticData('global');\nstore.reported = store.reported || [];\nconst reviews = $input.all().flatMap((i) => Array.isArray(i.json.reviews) ? i.json.reviews : [i.json]);\nconst out = [];\nfor (const r of reviews) {\n  const rating = Number(r.rating);\n  const id = String(r.id || r.reviewId || `${r.author}|${r.text}`);\n  if (!(rating >= 1 && rating <= 3) || store.reported.includes(id)) continue;\n  store.reported.push(id);\n  out.push({ json: { ...r, id, rating } });\n}\nstore.reported = store.reported.slice(-2000);\nreturn out;"
       },
       "typeVersion": 2
     },
@@ -79,7 +87,7 @@
                 "type": "number",
                 "operation": "gt"
               },
-              "leftValue": "={{ $input.all().length }}",
+              "leftValue": "={{ $json.rating }}",
               "rightValue": 0
             }
           ]
@@ -97,12 +105,12 @@
       ],
       "webhookId": "5305abc2-7bbe-4ccc-90a1-acc697c9bda8",
       "parameters": {
-        "text": "New negative review ({{$json.rating}} stars) from {{$json.author}}: {{$json.text}}",
+        "text": "=New negative review ({{$json.rating}} stars) from {{$json.author}}: {{$json.text}}",
         "select": "channel",
         "channelId": {
           "__rl": true,
           "mode": "list",
-          "value": "C0B4D54BBFB",
+          "value": "REPLACE_WITH_SLACK_CHANNEL_ID",
           "cachedResultName": "review-alerts"
         },
         "otherOptions": {},
@@ -114,7 +122,8 @@
           "name": "Slack OAuth2 API"
         }
       },
-      "typeVersion": 2.3
+      "typeVersion": 2.3,
+      "retryOnFail": true
     }
   ],
   "active": false,

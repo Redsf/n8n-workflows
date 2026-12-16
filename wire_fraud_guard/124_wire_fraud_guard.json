@@ -170,13 +170,14 @@
           "name": "Google Sheets account"
         }
       },
-      "executeOnce": true
+      "executeOnce": true,
+      "alwaysOutputData": true
     },
     {
       "parameters": {
-        "mode": "runOnceForEachItem",
+        "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Known party? Look-alike domain (one or two characters off a known one)? Reply-to pointing somewhere else?\nconst e = $('Read Email').item.json;\nconst parties = $input.all().map((i) => i.json).filter((p) => p.email);\nconst dom = (a) => String(a).split('@')[1] || '';\nconst known = parties.find((p) => p.email.toLowerCase() === e.from);\nconst knownDomains = [...new Set(parties.map((p) => dom(p.email.toLowerCase())))];\nconst dist = (a, b) => { const m = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) m[0][j] = j;\n  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) m[i][j] = Math.min(m[i-1][j] + 1, m[i][j-1] + 1, m[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1)); return m[a.length][b.length]; };\nconst lookalike = knownDomains.find((d) => d !== dom(e.from) && dist(d, dom(e.from)) <= 2) || '';\nconst deal = known ? parties.filter((p) => p.dealId === known.dealId) : [];\nreturn { json: { ...e, knownSender: !!known, dealId: known?.dealId || '', lookalikeOf: lookalike, replyToMismatch: !!(e.replyTo && e.replyTo !== e.from),\n  clientEmails: deal.filter((p) => /buyer|seller/i.test(p.role)).map((p) => p.email).join(',') } };"
+        "jsCode": "// Known party? Look-alike domain (one or two characters off a known one)? Reply-to pointing somewhere else?\nconst parties = $input.all().map((i) => i.json).filter((p) => p.email);\nconst dom = (a) => String(a).split('@')[1] || '';\nconst knownDomains = [...new Set(parties.map((p) => dom(p.email.toLowerCase())))];\nconst dist = (a, b) => { const m = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) m[0][j] = j;\n  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) m[i][j] = Math.min(m[i-1][j] + 1, m[i][j-1] + 1, m[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1)); return m[a.length][b.length]; };\n// One result per email, checked against the whole parties list.\nconst emails = $('Read Email').all().map((i) => i.json);\nreturn emails.map((e) => {\nconst known = parties.find((p) => p.email.toLowerCase() === e.from);\nconst lookalike = knownDomains.find((d) => d !== dom(e.from) && dist(d, dom(e.from)) <= 2) || '';\nconst deal = known ? parties.filter((p) => p.dealId === known.dealId) : [];\nreturn { json: { ...e, knownSender: !!known, dealId: known?.dealId || '', lookalikeOf: lookalike, replyToMismatch: !!(e.replyTo && e.replyTo !== e.from),\n  clientEmails: deal.filter((p) => /buyer|seller/i.test(p.role)).map((p) => p.email).join(',') } };\n});"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -218,8 +219,7 @@
           "value": "claude-sonnet-5-5"
         },
         "options": {
-          "maxTokensToSample": 600,
-          "temperature": 0
+          "maxTokensToSample": 8000
         }
       },
       "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",

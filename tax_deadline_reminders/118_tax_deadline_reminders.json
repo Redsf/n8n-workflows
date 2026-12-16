@@ -143,7 +143,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Remind clients on set days before the due date. Flag returns that still miss documents close to the deadline for an extension decision.\nconst s = $('Deadline Settings').first().json;\nconst days = String(s.reminderDays).split(',').map(Number);\nconst today = new Date(s.today + 'T00:00:00Z');\nconst out = [];\nfor (const { json: r } of $input.all()) {\n  if (!r.dueDate || ['filed', 'extended'].includes(String(r.status).toLowerCase())) continue;\n  const left = Math.round((new Date(String(r.dueDate).slice(0, 10) + 'T00:00:00Z') - today) / 86400000);\n  const remind = days.includes(left) && r.email && String(r.lastReminderDays) !== String(left);\n  const needsDecision = left <= Number(s.extensionDecisionDays) && left >= 0 && String(r.docsComplete).toLowerCase() !== 'yes' && !r.extensionDecision;\n  if (!remind && !needsDecision) continue;\n  out.push({ json: { row_number: r.row_number, client: r.client, firstName: (r.contactName || r.client || 'there').split(' ')[0], email: r.email, form: r.form,\n    dueDate: String(r.dueDate).slice(0, 10), daysLeft: left, missing: r.missingDocs || '', preparer: r.preparer || '', remind, needsDecision } });\n}\nreturn out;"
+        "jsCode": "// Remind clients on set days before the due date. Flag returns that still miss documents close to the deadline for an extension decision.\nconst s = $('Deadline Settings').first().json;\nconst days = String(s.reminderDays).split(',').map(Number);\nconst today = new Date(s.today + 'T00:00:00Z');\nconst out = [];\nfor (const { json: r } of $input.all()) {\n  if (!r.dueDate || ['filed', 'extended'].includes(String(r.status).toLowerCase())) continue;\n  const left = Math.round((new Date(String(r.dueDate).slice(0, 10) + 'T00:00:00Z') - today) / 86400000);\n  // No run on weekends, so Friday also covers Saturday's and Sunday's reminders.\n  const remind = days.some((d) => d === left || (today.getUTCDay() === 5 && (d === left - 1 || d === left - 2))) && r.email && String(r.lastReminderDays) !== String(left);\n  const needsDecision = left <= Number(s.extensionDecisionDays) && left >= 0 && String(r.docsComplete).toLowerCase() !== 'yes' && !r.extensionDecision;\n  if (!remind && !needsDecision) continue;\n  out.push({ json: { row_number: r.row_number, client: r.client, firstName: (r.contactName || r.client || 'there').split(' ')[0], email: r.email, form: r.form,\n    dueDate: String(r.dueDate).slice(0, 10), daysLeft: left, missing: r.missingDocs || '', preparer: r.preparer || '', remind, needsDecision } });\n}\nreturn out;"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -305,8 +305,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1568,
-        208
+        896,
+        432
       ],
       "id": "4b93db1a-ae95-5d99-b7e3-53b845f6ceb0",
       "name": "Needs Extension Decision?"
@@ -335,8 +335,8 @@
           "limitWaitTime": {
             "values": {
               "limitType": "afterTimeInterval",
-              "resumeAmount": 2,
-              "resumeUnit": "days"
+              "resumeAmount": 4,
+              "resumeUnit": "hours"
             }
           }
         }
@@ -344,8 +344,8 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        1792,
-        208
+        1344,
+        432
       ],
       "id": "df105af7-7758-501b-b3a8-3ad539cf08b8",
       "name": "Ask Preparer About Extension",
@@ -384,8 +384,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2016,
-        208
+        1568,
+        432
       ],
       "id": "dbaf80cc-36fe-5c45-acda-79b7171da811",
       "name": "Extension Approved?"
@@ -409,8 +409,8 @@
       "type": "n8n-nodes-base.clickUp",
       "typeVersion": 1.1,
       "position": [
-        2240,
-        208
+        1792,
+        432
       ],
       "id": "c1da6e8e-c698-5082-bae2-5dcdeb2897b7",
       "name": "Create Extension Task",
@@ -443,7 +443,7 @@
           ],
           "value": {
             "row_number": "={{ $('Find Due Filings').item.json.row_number }}",
-            "extensionDecision": "={{ $('Ask Preparer About Extension').item.json.data.approved ? 'extend' : 'keep deadline' }}"
+            "extensionDecision": "={{ $('Ask Preparer About Extension').item.json.data?.approved === undefined ? '' : $('Ask Preparer About Extension').item.json.data.approved ? 'extend' : 'keep deadline' }}"
           },
           "schema": [
             {
@@ -472,8 +472,8 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        2464,
-        208
+        2016,
+        432
       ],
       "id": "cb3e32b8-0da8-5528-8f14-95b50cca7335",
       "name": "Save Extension Decision",
@@ -482,6 +482,19 @@
           "id": "REPLACE_WITH_CREDENTIAL_ID",
           "name": "Google Sheets account"
         }
+      }
+    },
+    {
+      "id": "10595b76-7c74-5a47-941e-73ff815e2aba",
+      "name": "One Question at a Time",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1120,
+        432
+      ],
+      "parameters": {
+        "batchSize": 1
       }
     }
   ],
@@ -526,6 +539,11 @@
             "node": "Remind Client Today?",
             "type": "main",
             "index": 0
+          },
+          {
+            "node": "Needs Extension Decision?",
+            "type": "main",
+            "index": 0
           }
         ]
       ]
@@ -539,13 +557,7 @@
             "index": 0
           }
         ],
-        [
-          {
-            "node": "Needs Extension Decision?",
-            "type": "main",
-            "index": 0
-          }
-        ]
+        []
       ]
     },
     "Email Deadline Reminder": {
@@ -561,20 +573,14 @@
     },
     "Save Reminder Sent": {
       "main": [
-        [
-          {
-            "node": "Needs Extension Decision?",
-            "type": "main",
-            "index": 0
-          }
-        ]
+        []
       ]
     },
     "Needs Extension Decision?": {
       "main": [
         [
           {
-            "node": "Ask Preparer About Extension",
+            "node": "One Question at a Time",
             "type": "main",
             "index": 0
           }
@@ -615,6 +621,29 @@
         [
           {
             "node": "Save Extension Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One Question at a Time": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Ask Preparer About Extension",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Extension Decision": {
+      "main": [
+        [
+          {
+            "node": "One Question at a Time",
             "type": "main",
             "index": 0
           }

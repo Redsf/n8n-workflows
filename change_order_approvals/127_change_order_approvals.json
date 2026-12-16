@@ -189,7 +189,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Next CO number for this job and the new contract total. Money maths happens here, not in the form.\nconst form = $('Change Order Form').first().json;\nconst job = $input.first().json || {};\nconst n = Number(job.changeOrders || 0) + 1;\nconst cost = Math.round(Number(form.cost) * 100) / 100;\nconst contract = Number(job.contractTotal || 0);\nconst fmt = (v) => (v < 0 ? '-$' : '$') + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2 });\nreturn [{ json: { ...form, coNumber: `CO-${String(n).padStart(3, '0')}`, coCount: n, row_number: job.row_number, cost, costText: fmt(cost), days: Number(form.days) || 0,\n  oldTotal: fmt(contract), newTotal: fmt(contract + cost), newTotalNum: contract + cost, date: new Date().toISOString().slice(0, 10) } }];"
+        "jsCode": "// Next CO number for this job and the new contract total. Money maths happens here, not in the form.\nconst form = $('Change Order Form').first().json;\nconst job = $input.first().json || {};\nif (!job.row_number) throw new Error(`\"${form.job}\" is not in the Jobs tab. Check the job name and send the form again.`);\nconst n = Number(job.changeOrders || 0) + 1;\nconst cost = Math.round(Number(form.cost) * 100) / 100;\nconst contract = Number(job.contractTotal || 0);\nconst fmt = (v) => (v < 0 ? '-$' : '$') + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2 });\nreturn [{ json: { ...form, coNumber: `CO-${String(n).padStart(3, '0')}`, coCount: n, row_number: job.row_number, cost, costText: fmt(cost), days: Number(form.days) || 0,\n  oldTotal: fmt(contract), newTotal: fmt(contract + cost), newTotalNum: contract + cost, date: new Date().toISOString().slice(0, 10) } }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -609,7 +609,7 @@
             "cost": "={{ $('Number Change Order').item.json.cost }}",
             "days": "={{ $('Number Change Order').item.json.days }}",
             "reason": "={{ $('Number Change Order').item.json.reason }}",
-            "status": "={{ $('Client Approves Change').item.json.data.approved ? 'approved' : 'not approved' }}",
+            "status": "={{ $('Client Approves Change').item.json.data?.approved ? 'approved' : 'not approved' }}",
             "decidedAt": "={{ $now.toISO() }}",
             "docId": "={{ $('Copy CO Template').item.json.id }}"
           },

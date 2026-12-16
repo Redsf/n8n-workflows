@@ -15,7 +15,7 @@ Built for title, escrow and real estate teams, where one spoofed 'updated wiring
 1. **Closing Email Received** (Gmail Trigger, label `closings`) → **Guard Settings** (Set) holds your verified phone number, the hold label, sheet and channel.
 2. **Read Email** (Set) keeps sender, reply-to, subject and body. **Read Deal Parties** (Google Sheets) loads every party on open deals once.
 3. **Check Sender** (Code) matches the sender to a deal, spots look-alike domains (1-2 characters off a known party) and reply-to mismatches.
-4. **Score Wire Risk** (Basic LLM Chain with **Claude Model** and **Risk Schema**, temperature 0) returns a score, level and reasons.
+4. **Score Wire Risk** (Basic LLM Chain with **Claude Model** and **Risk Schema**) returns a score, level and reasons.
 5. **Risk Level** (Switch):
    - High: **Put Email on Hold** (Gmail label), **Alert Closing Team** (Slack), **Clients on File?** (If) → **Warn Buyer and Seller** (Gmail).
    - Medium: **Flag for Review** (Slack).

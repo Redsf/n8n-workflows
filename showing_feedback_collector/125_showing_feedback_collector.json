@@ -231,8 +231,8 @@
           "value": "={{ $('Feedback Settings').first().json.calendarId }}"
         },
         "returnAll": true,
-        "timeMin": "={{ $now.minus(2, 'hours').startOf('hour').toISO() }}",
-        "timeMax": "={{ $now.minus(1, 'hours').startOf('hour').toISO() }}",
+        "timeMin": "={{ $now.minus(1, 'hours').startOf('hour').toISO() }}",
+        "timeMax": "={{ $now.startOf('hour').toISO() }}",
         "options": {
           "recurringEventHandling": "expand"
         }
@@ -256,7 +256,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Showing events (from ShowingTime or your booking tool) carry the buyer agent as a guest and the address as location.\nconst out = [];\nfor (const { json: e } of $input.all()) {\n  const guest = (e.attendees || []).find((a) => !a.self && a.email);\n  if (!guest || !e.location) continue;\n  out.push({ json: { address: e.location, agentEmail: guest.email, agentName: guest.displayName || 'there', showingTime: e.start?.dateTime || e.start?.date } });\n}\nreturn out;"
+        "jsCode": "// Showing events (from ShowingTime or your booking tool) carry the buyer agent as a guest and the address as location.\n// Only showings that ended in the last full hour, so every agent is asked once.\nconst to = $now.startOf('hour').toMillis(), from = to - 3600000;\nconst out = [];\nfor (const { json: e } of $input.all()) {\n  const end = new Date(e.end?.dateTime || 0).getTime();\n  if (end <= from || end > to) continue;\n  const guest = (e.attendees || []).find((a) => !a.self && a.email);\n  if (!guest || !e.location) continue;\n  out.push({ json: { address: e.location, agentEmail: guest.email, agentName: guest.displayName || 'there', showingTime: e.start?.dateTime || e.start?.date } });\n}\nreturn out;"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -326,8 +326,7 @@
           "value": "claude-haiku-5-5"
         },
         "options": {
-          "maxTokensToSample": 500,
-          "temperature": 0.3
+          "maxTokensToSample": 8000
         }
       },
       "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",

@@ -69,7 +69,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.3,
       "position": [
-        448,
+        672,
         112
       ],
       "parameters": {
@@ -93,7 +93,7 @@
       "type": "n8n-nodes-base.html",
       "typeVersion": 1.2,
       "position": [
-        672,
+        896,
         112
       ],
       "parameters": {
@@ -121,7 +121,7 @@
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.7,
       "position": [
-        896,
+        1120,
         112
       ],
       "parameters": {
@@ -144,7 +144,7 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
       "typeVersion": 1.3,
       "position": [
-        912,
+        1136,
         336
       ],
       "parameters": {
@@ -154,8 +154,7 @@
           "value": "claude-sonnet-5-5"
         },
         "options": {
-          "maxTokensToSample": 2000,
-          "temperature": 0.6
+          "maxTokensToSample": 8000
         }
       },
       "credentials": {
@@ -171,7 +170,7 @@
       "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
       "typeVersion": 1.3,
       "position": [
-        1040,
+        1264,
         336
       ],
       "parameters": {
@@ -185,7 +184,7 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        1248,
+        1472,
         112
       ],
       "parameters": {
@@ -232,7 +231,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1472,
+        1696,
         112
       ],
       "parameters": {
@@ -244,7 +243,7 @@
           },
           "conditions": [
             {
-              "leftValue": "={{ $json.data.approved }}",
+              "leftValue": "={{ $json.data?.approved }}",
               "operator": {
                 "type": "boolean",
                 "operation": "true",
@@ -263,7 +262,7 @@
       "type": "n8n-nodes-base.linkedIn",
       "typeVersion": 1,
       "position": [
-        1696,
+        1920,
         16
       ],
       "parameters": {
@@ -292,7 +291,7 @@
       "type": "n8n-nodes-base.twitter",
       "typeVersion": 2,
       "position": [
-        1920,
+        2144,
         16
       ],
       "parameters": {
@@ -316,7 +315,7 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        1696,
+        1920,
         208
       ],
       "parameters": {
@@ -342,6 +341,19 @@
         }
       },
       "webhookId": "367dd80b-e7de-4865-b61a-4c8230aa610f"
+    },
+    {
+      "id": "1db7d673-73be-54df-a98a-f1fb4a749737",
+      "name": "One Article at a Time",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        448,
+        112
+      ],
+      "parameters": {
+        "batchSize": 1
+      }
     }
   ],
   "connections": {
@@ -360,7 +372,7 @@
       "main": [
         [
           {
-            "node": "Fetch Article",
+            "node": "One Article at a Time",
             "type": "main",
             "index": 0
           }
@@ -456,6 +468,40 @@
         [
           {
             "node": "Post to X",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One Article at a Time": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Fetch Article",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post to X": {
+      "main": [
+        [
+          {
+            "node": "One Article at a Time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Note Posts Skipped": {
+      "main": [
+        [
+          {
+            "node": "One Article at a Time",
             "type": "main",
             "index": 0
           }

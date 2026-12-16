@@ -10,21 +10,23 @@ Built for small e-commerce or D2C businesses that get repetitive customer emails
 
 ## What it does
 
-1. **Gmail Trigger** polls the connected inbox every minute for new mail.
-2. **AI Agent** reads the email snippet and generates a full reply. The agent's system prompt hard-codes the business's delivery policy (Dhaka-only delivery) and refund policy (size-mismatch only, within 3 days), along with formatting rules for a professional, warm email (greeting, empathetic body, signed closing with company name, phone, and website).
-3. **Groq Chat Model** (`openai/gpt-oss-120b` via Groq) supplies the language model backing the agent.
-4. **Simple Memory** keeps a short conversational buffer keyed on the email snippet, so follow-up context is available if the same thread is processed again.
-5. **Send a message** sends the AI-generated reply back to the original sender via Gmail, reusing the subject line from the triggering email.
+1. **Gmail Trigger** checks the inbox every minute for unread mail, without promotions, social and updates.
+2. **Skip Automated Mail** (Code) drops newsletters, receipts, bounces and automatic replies, so two mailboxes can never answer each other forever. It passes on the full message text.
+3. **AI Agent** (**Groq Chat Model**, `openai/gpt-oss-120b`) writes the reply. Its instructions contain a sample delivery policy (Austin only) and refund policy (size mismatch, within 3 days).
+4. **Simple Memory** is keyed on the email thread, so follow-up questions keep their context.
+5. **Send Reply** answers in the same thread, to the sender only.
+
+Replies are sent without approval. If you would rather check them first, see [Inbox Triage with Slack Approval](../inbox_triage_slack_approval).
 
 ## Setup (about 10 minutes)
 
-1. **Gmail** — connect your OAuth2 account in both **Gmail Trigger** and **Send a message**. The workflow polls every minute, so use a dedicated support inbox rather than a personal one.
-2. **Groq** — add your API key in the **Groq Chat Model** node (model is set to `openai/gpt-oss-120b`).
-3. **Company policy prompt** — the **AI Agent** system message hard-codes a placeholder business name, phone number, website, and delivery/refund rules. Replace this text with your own company details and policies before deploying.
+1. **Gmail** — connect an account on **Gmail Trigger** and **Send Reply**. Use a support inbox, not a personal one.
+2. **Groq** — add your API key on **Groq Chat Model**.
+3. **Your policies** — replace the sample business details in **AI Agent** with your own before you switch it on.
 
 ## Error handling
 
-No dedicated error-handling nodes are present. The Gmail send step has no retry or failure branch configured, so a failed send will simply fail the execution.
+There is no Error Trigger in this workflow. Import [Workflow Error Handler](../workflow_error_handler) and select it under *Workflow settings → Error workflow* to be told when a run fails.
 
 ---
 
@@ -36,10 +38,12 @@ flowchart TD
     N0["AI Agent<br/><small>agent</small>"]
     N1["Groq Chat Model<br/><small>lmChatGroq</small>"]
     N2["Simple Memory<br/><small>memoryBufferWindow</small>"]
-    N3["Send a message<br/><small>gmail</small>"]
+    N3["Send Reply<br/><small>gmail</small>"]
     N4(["Gmail Trigger<br/><small>gmailTrigger</small>"])
+    N5["Skip Automated Mail<br/><small>code</small>"]
     N0 --> N3
-    N4 --> N0
+    N4 --> N5
+    N5 --> N0
     N1 -.languageModel.-> N0
     N2 -.memory.-> N0
 

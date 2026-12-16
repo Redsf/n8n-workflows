@@ -88,7 +88,7 @@
         },
         "returnAll": true,
         "timeMin": "={{ $now.plus(1, 'day').startOf('day').toISO() }}",
-        "timeMax": "={{ $now.plus(6, 'days').endOf('day').toISO() }}",
+        "timeMax": "={{ $now.plus(11, 'days').endOf('day').toISO() }}",
         "options": {
           "orderBy": "startTime",
           "recurringEventHandling": "expand"
@@ -114,7 +114,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Walk the next 5 weekdays in business hours and keep the first 3 free slots.\nconst p = $('Normalize No-Show').first().json;\nconst busy = $input.all().map(i => i.json).filter(e => e.start && e.end)\n  .map(e => [new Date(e.start.dateTime || e.start.date), new Date(e.end.dateTime || e.end.date)]);\nconst slots = [];\nconst day = new Date(); day.setDate(day.getDate() + 1);\nfor (let d = 0; d < 10 && slots.length < 3; d++, day.setDate(day.getDate() + 1)) {\n  if ([0, 6].includes(day.getDay())) continue;\n  for (let h = p.openHour; h + p.slotMinutes / 60 <= p.closeHour && slots.length < 3; h++) {\n    const s = new Date(day); s.setHours(h, 0, 0, 0);\n    const e = new Date(s.getTime() + p.slotMinutes * 60000);\n    if (!busy.some(([bs, be]) => s < be && e > bs)) { slots.push(s); h += 2; }\n  }\n}\nconst label = s => s.toLocaleString('en-US', { weekday: 'long', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });\nreturn [{ json: { ...p, slots: slots.map(s => s.toISOString()), slot1: label(slots[0]), slot2: label(slots[1]), slot3: label(slots[2]) } }];"
+        "jsCode": "// Walk the next 5 weekdays in business hours and keep the first 3 free slots.\nconst p = $('Normalize No-Show').first().json;\nconst busy = $input.all().map(i => i.json).filter(e => e.start && e.end)\n  .map(e => [new Date(e.start.dateTime || e.start.date), new Date(e.end.dateTime || e.end.date)]);\nconst slots = [];\n// $now uses the workflow's time zone, so 9 AM means 9 AM at your business.\nfor (let d = 1; d <= 10 && slots.length < 3; d++) {\n  const day = $now.plus({ days: d }).startOf('day');\n  if (day.weekday > 5) continue;\n  for (let h = p.openHour; h + p.slotMinutes / 60 <= p.closeHour && slots.length < 3; h++) {\n    const s = day.set({ hour: h });\n    const e = s.plus({ minutes: p.slotMinutes });\n    if (!busy.some(([bs, be]) => s.toMillis() < be && e.toMillis() > bs)) { slots.push(s); h += 2; }\n  }\n}\nconst label = s => s ? s.toFormat('cccc, LLL d, h:mm a') : 'Another time, please call me';\nreturn [{ json: { ...p, slots: slots.map(s => s.toISO()), slot1: label(slots[0]), slot2: label(slots[1]), slot3: label(slots[2]) } }];"
       }
     },
     {
@@ -157,7 +157,7 @@
         "operation": "sendAndWait",
         "sendTo": "={{ $('Find 3 Open Slots').item.json.email }}",
         "subject": "=Let's find you a new time, {{ $('Find 3 Open Slots').item.json.firstName }}",
-        "message": "=Hi {{ $('Find 3 Open Slots').item.json.firstName }},\n\nWe missed you for your {{ $('Find 3 Open Slots').item.json.service }}. No problem, these times are open this week. Pick one and it is booked.",
+        "message": "=Hi {{ $('Find 3 Open Slots').item.json.firstName }},\n\nWe missed you for your {{ $('Find 3 Open Slots').item.json.service }}. No problem, these times are open. Pick one and it is booked.",
         "responseType": "customForm",
         "defineForm": "fields",
         "formFields": {
@@ -218,7 +218,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const p = $('Find 3 Open Slots').first().json;\nconst pick = $input.first().json.data?.['Pick a new time'] || '';\nconst i = [p.slot1, p.slot2, p.slot3].indexOf(pick);\nreturn [{ json: { ...p, picked: i >= 0, start: i >= 0 ? p.slots[i] : '', choice: pick || 'no answer' } }];"
+        "jsCode": "const p = $('Find 3 Open Slots').first().json;\nconst pick = $input.first().json.data?.['Pick a new time'] || '';\nconst at = [p.slot1, p.slot2, p.slot3].indexOf(pick);\nconst i = p.slots[at] ? at : -1;\nreturn [{ json: { ...p, picked: i >= 0, start: i >= 0 ? p.slots[i] : '', choice: pick || 'no answer' } }];"
       }
     },
     {

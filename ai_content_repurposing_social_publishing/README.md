@@ -13,7 +13,7 @@ Built for content and marketing teams who publish long-form content regularly an
 **Content submission and scheduling:**
 
 1. **Content Submitted** is a webhook that receives the source content.
-2. **Generate Platform Variants (AI Agent)** rewrites the content into three platform-specific versions, using **OpenAI Chat Model** (`gpt-5-mini`, temperature 0.7) and a **Structured Output Parser** that enforces a `{linkedin, xThread, instagram}` JSON schema: a 100-150 word LinkedIn post, a 5-7 tweet X thread as an array, and an Instagram caption with 5 hashtags.
+2. **Generate Platform Variants (AI Agent)** rewrites the content into three platform-specific versions, using **OpenAI Chat Model** (`gpt-5-mini`) and a **Structured Output Parser** that enforces a `{linkedin, xThread, instagram}` JSON schema: a 100-150 word LinkedIn post, a 5-7 tweet X thread as an array, and an Instagram caption with 5 hashtags.
 3. **Build Scheduling Queue** (Code node) turns the three variants into three separate items, each tagged with a Buffer profile ID and a staggered send time (LinkedIn +1h, X/Twitter +4h, Instagram +8h from now).
 4. **Schedule Each Post** loops through the three items one at a time.
 5. **Schedule to Buffer** posts each one to the Buffer API (`updates/create.json`) with the profile ID, text, and scheduled time.

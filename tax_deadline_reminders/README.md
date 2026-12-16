@@ -53,19 +53,21 @@ flowchart TD
     N9{{"Extension Approved?<br/><small>if</small>"}}
     N10["Create Extension Task<br/><small>clickUp</small>"]
     N11["Save Extension Decision<br/><small>googleSheets</small>"]
+    N12["One Question at a Time<br/><small>splitInBatches</small>"]
     N0 --> N1
     N1 --> N2
     N2 --> N3
     N3 --> N4
+    N3 --> N7
     N4 -->|true| N5
-    N4 -->|false| N7
     N5 --> N6
-    N6 --> N7
-    N7 --> N8
+    N7 --> N12
     N8 --> N9
     N9 -->|true| N10
     N9 -->|false| N11
     N10 --> N11
+    N12 -->|loop| N8
+    N11 --> N12
 
     class N0 trigger
     classDef trigger stroke-width:3px

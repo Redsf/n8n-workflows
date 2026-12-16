@@ -1,7 +1,7 @@
 {
   "id": "ChF9fjYjQZyn0bTh",
   "meta": {
-    "instanceId": "8247b806b0e6f94d28ae959e03ad09e53ffbc2a7aafba4df32b48bec8415d11b",
+    "instanceId": "REPLACE_WITH_INSTANCE_ID",
     "templateCredsSetupCompleted": true
   },
   "name": "Ecommerce Order Notifier and Logger",
@@ -64,7 +64,7 @@
               "id": "4f858c8a-f868-43b1-bd4d-f97c2a979aae",
               "name": "items",
               "type": "string",
-              "value": "={{$json.body.items}}"
+              "value": "={{ Array.isArray($json.body.items) ? $json.body.items.map(i => typeof i === 'string' ? i : (i.quantity || 1) + ' x ' + (i.name || i.title)).join(', ') : String($json.body.items ?? '') }}"
             }
           ]
         }
@@ -81,24 +81,71 @@
       ],
       "parameters": {
         "columns": {
+          "mappingMode": "defineBelow",
           "value": {
-            "Order ID": "={{ $json.order_id }}"
+            "Date": "={{ $now.toISODate() }}",
+            "Order ID": "={{ $json.order_id }}",
+            "Customer": "={{ $json.customer }}",
+            "Email": "={{ $json.email }}",
+            "Items": "={{ $json.items }}",
+            "Total": "={{ $json.total }}"
           },
+          "matchingColumns": [],
           "schema": [
             {
-              "id": "Order ID",
-              "type": "string",
-              "display": true,
-              "removed": false,
+              "id": "Date",
+              "displayName": "Date",
               "required": false,
-              "displayName": "Order ID",
               "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Order ID",
+              "displayName": "Order ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Customer",
+              "displayName": "Customer",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Items",
+              "displayName": "Items",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Total",
+              "displayName": "Total",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
               "canBeUsedToMatch": true
             }
-          ],
-          "mappingMode": "defineBelow",
-          "matchingColumns": [
-            "Order ID"
           ],
           "attemptToConvertTypes": false,
           "convertFieldsToString": false
@@ -171,12 +218,12 @@
       ],
       "webhookId": "74012baf-0a13-4a7b-bc93-fddb2320016b",
       "parameters": {
-        "text": "High value order from {{$node[\"Format Order Data\"].json.customer}} totalling {{$node[\"Format Order Data\"].json.total}}. Order {{$node[\"Format Order Data\"].json.order_id}}.",
+        "text": "=High value order from {{$node[\"Format Order Data\"].json.customer}} totalling {{$node[\"Format Order Data\"].json.total}}. Order {{$node[\"Format Order Data\"].json.order_id}}.",
         "select": "channel",
         "channelId": {
           "__rl": true,
           "mode": "list",
-          "value": "C0AK5VBUE1Z",
+          "value": "REPLACE_WITH_SLACK_CHANNEL_ID",
           "cachedResultName": "vip-orders"
         },
         "otherOptions": {},
@@ -200,12 +247,12 @@
       ],
       "webhookId": "28a0662b-4988-40ec-8655-8e33174de230",
       "parameters": {
-        "text": "New order {{$node[\"Format Order Data\"].json.order_id}} from {{$node[\"Format Order Data\"].json.customer}}, total {{$node[\"Format Order Data\"].json.total}}.",
+        "text": "=New order {{$node[\"Format Order Data\"].json.order_id}} from {{$node[\"Format Order Data\"].json.customer}}, total {{$node[\"Format Order Data\"].json.total}}.",
         "select": "channel",
         "channelId": {
           "__rl": true,
           "mode": "list",
-          "value": "C0B4D54BBFB",
+          "value": "REPLACE_WITH_SLACK_CHANNEL_ID",
           "cachedResultName": "new-orders"
         },
         "otherOptions": {},

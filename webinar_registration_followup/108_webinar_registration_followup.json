@@ -274,9 +274,9 @@
         "resource": "message",
         "operation": "send",
         "sendTo": "={{ $('Event Settings').first().json.email }}",
-        "subject": "=Tomorrow: {{ $('Event Settings').first().json.title }}",
+        "subject": "=Coming up: {{ $('Event Settings').first().json.title }}",
         "emailType": "text",
-        "message": "=Hi {{ $('Event Settings').first().json.firstName }},\n\nQuick reminder: {{ $('Event Settings').first().json.title }} is tomorrow. Bring a question and we'll answer it live.\n\nJoin link: {{ $('Event Settings').first().json.joinLink }}",
+        "message": "=Hi {{ $('Event Settings').first().json.firstName }},\n\nQuick reminder: {{ $('Event Settings').first().json.title }} is on {{ DateTime.fromISO($('Event Settings').first().json.startTime).toFormat('cccc d LLLL, h:mm a ZZZZ') }}. Bring a question and we'll answer it live.\n\nJoin link: {{ $('Event Settings').first().json.joinLink }}",
         "options": {
           "appendAttribution": false
         }
@@ -317,9 +317,9 @@
         "resource": "message",
         "operation": "send",
         "sendTo": "={{ $('Event Settings').first().json.email }}",
-        "subject": "=Starting in 1 hour: {{ $('Event Settings').first().json.title }}",
+        "subject": "=Starting soon: {{ $('Event Settings').first().json.title }}",
         "emailType": "text",
-        "message": "=Hi {{ $('Event Settings').first().json.firstName }}, we go live in an hour. Join here: {{ $('Event Settings').first().json.joinLink }}",
+        "message": "=Hi {{ $('Event Settings').first().json.firstName }}, we go live soon. Join here: {{ $('Event Settings').first().json.joinLink }}",
         "options": {
           "appendAttribution": false
         }

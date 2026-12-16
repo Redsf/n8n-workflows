@@ -57,10 +57,6 @@
             {
               "name": "country",
               "value": "us"
-            },
-            {
-              "name": "api_key",
-              "value": "YOUR_SEARCHAPI_KEY"
             }
           ]
         },
@@ -68,7 +64,9 @@
           "response": {
             "response": {}
           }
-        }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth"
       },
       "id": "39262ae8-8645-444f-af28-5d67f17e87a2",
       "name": "Search Google Shopping Prices",
@@ -77,11 +75,18 @@
       "position": [
         224,
         176
-      ]
+      ],
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "SearchApi key"
+        }
+      },
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
-        "jsCode": "const prev = $('Prepare Search Query').first().json;\nconst apiResponse = $input.first().json;\nconst shoppingResults = apiResponse.shopping_results || [];\n\nlet competitorPrices = [];\nlet lowestPrice = null;\nlet averagePrice = null;\nlet gapPercent = 0;\nlet severity = 'ok';\nlet suggestedPrice = null;\n\nif (shoppingResults.length > 0) {\n  competitorPrices = shoppingResults\n    .filter(r => r.price)\n    .map(r => ({\n      store: r.source || 'Unknown',\n      price: parseFloat(String(r.price).replace(/[^0-9.]/g, '')) || 0,\n      title: r.title || '',\n      link: r.link || ''\n    }))\n    .filter(r => r.price > 0);\n\n  if (competitorPrices.length > 0) {\n    const prices = competitorPrices.map(p => p.price);\n    lowestPrice = Math.min(...prices);\n    averagePrice = parseFloat((prices.reduce((a,b) => a+b,0) / prices.length).toFixed(2));\n\n    // Gap: positive = you are MORE expensive than competitor\n    gapPercent = parseFloat(((prev.yourPrice - lowestPrice) / lowestPrice * 100).toFixed(2));\n\n    if (gapPercent >= 20 || gapPercent <= -20) severity = 'critical';\n    else if (gapPercent >= 10 || gapPercent <= -10) severity = 'warning';\n    else severity = 'ok';\n\n    // Suggested price = 3% below lowest competitor (competitive but profitable)\n    suggestedPrice = parseFloat((lowestPrice * 0.97).toFixed(2));\n  }\n}\n\nreturn [{\n  json: {\n    productName:           prev.productName,\n    sku:                   prev.sku,\n    category:              prev.category,\n    brand:                 prev.brand,\n    yourPrice:             prev.yourPrice,\n    lowestCompetitorPrice: lowestPrice,\n    averageCompetitorPrice:averagePrice,\n    gapPercent,\n    severity,\n    suggestedPrice,\n    topCompetitors:        competitorPrices.slice(0, 5),\n    totalResultsFound:     competitorPrices.length,\n    analyzedAt:            new Date().toISOString()\n  }\n}];"
+        "jsCode": "const prev = $('Prepare Search Query').first().json;\nconst apiResponse = $input.first().json;\nconst shoppingResults = apiResponse.shopping_results || [];\n\nlet competitorPrices = [];\nlet lowestPrice = null;\nlet averagePrice = null;\nlet gapPercent = 0;\nlet severity = 'ok';\nlet suggestedPrice = null;\n\nif (shoppingResults.length > 0) {\n  competitorPrices = shoppingResults\n    .filter(r => r.price)\n    .map(r => ({\n      store: r.source || 'Unknown',\n      price: parseFloat(String(r.price).replace(/[^0-9.]/g, '')) || 0,\n      title: r.title || '',\n      link: r.link || ''\n    }))\n    .filter(r => r.price > 0);\n\n  if (competitorPrices.length > 0) {\n    const prices = competitorPrices.map(p => p.price);\n    lowestPrice = Math.min(...prices);\n    averagePrice = parseFloat((prices.reduce((a,b) => a+b,0) / prices.length).toFixed(2));\n\n    // Gap: positive = you are MORE expensive than competitor\n    gapPercent = parseFloat(((prev.yourPrice - lowestPrice) / lowestPrice * 100).toFixed(2));\n\n    if (gapPercent >= 20 || gapPercent <= -20) severity = 'critical';\n    else if (gapPercent >= 10 || gapPercent <= -10) severity = 'warning';\n    else severity = 'ok';\n\n    // Suggested price = 3% below lowest competitor (check it against your own cost first)\n    suggestedPrice = parseFloat((lowestPrice * 0.97).toFixed(2));\n  }\n}\n\nreturn [{\n  json: {\n    productName:           prev.productName,\n    sku:                   prev.sku,\n    category:              prev.category,\n    brand:                 prev.brand,\n    yourPrice:             prev.yourPrice,\n    lowestCompetitorPrice: lowestPrice,\n    averageCompetitorPrice:averagePrice,\n    gapPercent,\n    severity,\n    suggestedPrice,\n    topCompetitors:        competitorPrices.slice(0, 5),\n    totalResultsFound:     competitorPrices.length,\n    analyzedAt:            new Date().toISOString()\n  }\n}];"
       },
       "id": "42a9214e-f822-4ff6-92aa-2d4fbd48cf52",
       "name": "Analyze Pricing Gap",
@@ -107,48 +112,15 @@
     },
     {
       "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict",
-            "version": 1
-          },
-          "conditions": [
-            {
-              "id": "cond-1",
-              "leftValue": "={{ $json.severity }}",
-              "rightValue": "ok",
-              "operator": {
-                "type": "string",
-                "operation": "notEquals"
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      },
-      "id": "79f22aa4-d315-462e-9e08-c90411afc9a5",
-      "name": "Filter Critical or Warning Alerts",
-      "type": "n8n-nodes-base.filter",
-      "typeVersion": 2,
-      "position": [
-        880,
-        176
-      ]
-    },
-    {
-      "parameters": {
         "authentication": "oAuth2",
         "select": "channel",
         "channelId": {
           "__rl": true,
-          "value": "C0AK5VBUE1Z",
+          "value": "REPLACE_WITH_SLACK_CHANNEL_ID",
           "mode": "list",
           "cachedResultName": "pricing-alerts"
         },
-        "text": "={{ $json.severity === 'critical' ? '🚨' : '⚠️' }} *Pricing {{ $json.severity === 'critical' ? 'CRITICAL' : 'WARNING' }}: {{ $json.productName }}*\n\n• 🏷️ Your Price: *${{ $json.yourPrice }}*\n• 🏪 Lowest Competitor: *${{ $json.lowestCompetitorPrice }}*\n• 📊 Price Gap: *{{ $json.gapPercent }}%*\n• 💡 Suggested Price: *${{ $json.suggestedPrice }}*\n• 📦 SKU: {{ $json.sku || 'N/A' }}\n\n_Analyzed at {{ $json.analyzedAt }}_",
+        "text": "={{ $('Analyze Pricing Gap').item.json.severity === 'critical' ? '🚨' : '⚠️' }} *Pricing {{ $('Analyze Pricing Gap').item.json.severity === 'critical' ? 'CRITICAL' : 'WARNING' }}: {{ $('Analyze Pricing Gap').item.json.productName }}*\n\n• 🏷️ Your Price: *${{ $('Analyze Pricing Gap').item.json.yourPrice }}*\n• 🏪 Lowest Competitor: *${{ $('Analyze Pricing Gap').item.json.lowestCompetitorPrice }}*\n• 📊 Price Gap: *{{ $('Analyze Pricing Gap').item.json.gapPercent }}%*\n• 💡 Suggested Price: *${{ $('Analyze Pricing Gap').item.json.suggestedPrice }}*\n• 📦 SKU: {{ $('Analyze Pricing Gap').item.json.sku || 'N/A' }}\n\n_Analyzed at {{ $('Analyze Pricing Gap').item.json.analyzedAt }}_",
         "otherOptions": {}
       },
       "id": "9a9fbd84-27dc-452e-b971-80ffdb04448f",
@@ -156,8 +128,8 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
       "position": [
-        1104,
-        176
+        1344,
+        80
       ],
       "webhookId": "7a84ee26-36e1-4897-abdf-557b20507911",
       "credentials": {
@@ -174,7 +146,7 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1552,
+        1568,
         176
       ]
     },
@@ -239,11 +211,11 @@
         304
       ],
       "id": "5fa79700-dc0a-493f-b600-017ad8a5b445",
-      "name": "Get products from sheets",
+      "name": "Get Products",
       "credentials": {
         "googleSheetsOAuth2Api": {
           "id": "REPLACE_WITH_CREDENTIAL_ID",
-          "name": "Newzz"
+          "name": "Google Sheets account"
         }
       }
     },
@@ -253,7 +225,7 @@
         "select": "channel",
         "channelId": {
           "__rl": true,
-          "value": "C0AK1R8LT3M",
+          "value": "REPLACE_WITH_SLACK_CHANNEL_ID",
           "mode": "list",
           "cachedResultName": "all-general-all-department"
         },
@@ -269,7 +241,7 @@
         432
       ],
       "id": "df19f01e-b574-42b3-84d6-87b72fd62393",
-      "name": "Send a message",
+      "name": "Post Daily Summary",
       "webhookId": "0e58e214-1b80-45b1-95f6-462d5e7adaf1",
       "credentials": {
         "slackOAuth2Api": {
@@ -283,7 +255,7 @@
         "operation": "append",
         "documentId": {
           "__rl": true,
-          "value": "https://docs.google.com/spreadsheets/d/1zMSlJ3YHlkffZ_V0m1pS_HG12jhxNMRInG7QioQxgNQ/edit?gid=0#gid=0",
+          "value": "https://docs.google.com/spreadsheets/d/REPLACE_WITH_SPREADSHEET_ID/edit?gid=0#gid=0",
           "mode": "url"
         },
         "sheetName": {
@@ -291,28 +263,28 @@
           "value": "gid=0",
           "mode": "list",
           "cachedResultName": "Sheet1",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1zMSlJ3YHlkffZ_V0m1pS_HG12jhxNMRInG7QioQxgNQ/edit#gid=0"
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/REPLACE_WITH_SPREADSHEET_ID/edit#gid=0"
         },
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
-            "Date ": "={{ $('Search Google Shopping Prices').item.json.search_metadata.created_at }}",
-            "Product name ": "={{ $('Analyze Pricing Gap').item.json.productName }}",
-            "Sku": "={{ $('Analyze Pricing Gap').item.json.sku }}",
+            "Date": "={{ $now.toISODate() }}",
+            "Product": "={{ $('Analyze Pricing Gap').item.json.productName }}",
+            "SKU": "={{ $('Analyze Pricing Gap').item.json.sku }}",
             "Category": "={{ $('Analyze Pricing Gap').item.json.category }}",
             "My Price": "={{ $('Analyze Pricing Gap').item.json.yourPrice }}",
-            "Lowest Compitition": "={{ $('Analyze Pricing Gap').item.json.topCompetitors[0].price }}",
-            "Average compition": "={{ $('Analyze Pricing Gap').item.json.averageCompetitorPrice }}",
-            "GAP(%)": "={{ $('Analyze Pricing Gap').item.json.gapPercent }}",
+            "Lowest Competitor": "={{ $('Analyze Pricing Gap').item.json.lowestCompetitorPrice ?? '' }}",
+            "Average Competitor": "={{ $('Analyze Pricing Gap').item.json.averageCompetitorPrice ?? '' }}",
+            "Gap %": "={{ $('Analyze Pricing Gap').item.json.gapPercent }}",
             "Severity": "={{ $('Analyze Pricing Gap').item.json.severity }}",
-            "Suggested price": "={{ $('Analyze Pricing Gap').item.json.suggestedPrice }}",
-            "Total results found": "={{ $('Analyze Pricing Gap').item.json.totalResultsFound }}"
+            "Suggested Price": "={{ $('Analyze Pricing Gap').item.json.suggestedPrice ?? '' }}",
+            "Results Found": "={{ $('Analyze Pricing Gap').item.json.totalResultsFound }}"
           },
           "matchingColumns": [],
           "schema": [
             {
-              "id": "Date ",
-              "displayName": "Date ",
+              "id": "Date",
+              "displayName": "Date",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -320,8 +292,8 @@
               "canBeUsedToMatch": true
             },
             {
-              "id": "Product name ",
-              "displayName": "Product name ",
+              "id": "Product",
+              "displayName": "Product",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -329,8 +301,8 @@
               "canBeUsedToMatch": true
             },
             {
-              "id": "Sku",
-              "displayName": "Sku",
+              "id": "SKU",
+              "displayName": "SKU",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -356,8 +328,8 @@
               "canBeUsedToMatch": true
             },
             {
-              "id": "Lowest Compitition",
-              "displayName": "Lowest Compitition",
+              "id": "Lowest Competitor",
+              "displayName": "Lowest Competitor",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -365,8 +337,8 @@
               "canBeUsedToMatch": true
             },
             {
-              "id": "Average compition",
-              "displayName": "Average compition",
+              "id": "Average Competitor",
+              "displayName": "Average Competitor",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -374,8 +346,8 @@
               "canBeUsedToMatch": true
             },
             {
-              "id": "GAP(%)",
-              "displayName": "GAP(%)",
+              "id": "Gap %",
+              "displayName": "Gap %",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -392,8 +364,8 @@
               "canBeUsedToMatch": true
             },
             {
-              "id": "Suggested price",
-              "displayName": "Suggested price",
+              "id": "Suggested Price",
+              "displayName": "Suggested Price",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -401,8 +373,8 @@
               "canBeUsedToMatch": true
             },
             {
-              "id": "Total results found",
-              "displayName": "Total results found",
+              "id": "Results Found",
+              "displayName": "Results Found",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -418,7 +390,7 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        1344,
+        880,
         176
       ],
       "id": "3e14a04d-5ef5-465f-bedc-f937cc3084c2",
@@ -426,7 +398,7 @@
       "credentials": {
         "googleSheetsOAuth2Api": {
           "id": "REPLACE_WITH_CREDENTIAL_ID",
-          "name": "Newzz"
+          "name": "Google Sheets account"
         }
       }
     },
@@ -448,6 +420,40 @@
       ],
       "id": "37427376-fa1e-4852-9b8f-184b49bb7453",
       "name": "Schedule Trigger"
+    },
+    {
+      "id": "5fee8bac-d1bf-535e-afbd-b35ce08f4d20",
+      "name": "Price Far Off?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1104,
+        176
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "dbeabd6a-1ed8-5c36-a2d4-4156a1711693",
+              "leftValue": "={{ $('Analyze Pricing Gap').item.json.severity !== 'ok' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
     }
   ],
   "pinData": {},
@@ -518,18 +524,7 @@
       "main": [
         [
           {
-            "node": "Filter Critical or Warning Alerts",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Filter Critical or Warning Alerts": {
-      "main": [
-        [
-          {
-            "node": "Send Slack Pricing Alert",
+            "node": "Log to Price History Sheet",
             "type": "main",
             "index": 0
           }
@@ -540,7 +535,7 @@
       "main": [
         [
           {
-            "node": "Log to Price History Sheet",
+            "node": "Continue to Next Product",
             "type": "main",
             "index": 0
           }
@@ -567,14 +562,14 @@
             "index": 0
           },
           {
-            "node": "Send a message",
+            "node": "Post Daily Summary",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Get products from sheets": {
+    "Get Products": {
       "main": [
         [
           {
@@ -589,7 +584,7 @@
       "main": [
         [
           {
-            "node": "Continue to Next Product",
+            "node": "Price Far Off?",
             "type": "main",
             "index": 0
           }
@@ -600,7 +595,25 @@
       "main": [
         [
           {
-            "node": "Get products from sheets",
+            "node": "Get Products",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Price Far Off?": {
+      "main": [
+        [
+          {
+            "node": "Send Slack Pricing Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Continue to Next Product",
             "type": "main",
             "index": 0
           }
@@ -617,7 +630,7 @@
   "versionId": "e218bbf9-b4e3-4c8f-855d-d28025710dbc",
   "meta": {
     "templateCredsSetupCompleted": true,
-    "instanceId": "6bfc721d0c2658be4e0acd7bcdd9f3211dd8941f193fa97f0907d4e7ae274ca0"
+    "instanceId": "REPLACE_WITH_INSTANCE_ID"
   },
   "id": "7p7vCgSEbioNVvvc",
   "tags": []

@@ -108,7 +108,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Remind 2 and 4 days after sending, final reminder at day 7, escalate to the owner at day 9.\nconst today = new Date($('Chaser Settings').first().json.today + 'T00:00:00Z');\nconst out = [];\nfor (const item of $input.all()) {\n  const c = item.json;\n  if (!c.email || !c.sentDate) continue;\n  const days = Math.round((today - new Date(String(c.sentDate).slice(0, 10) + 'T00:00:00Z')) / 86400000);\n  const stage = { 2: 'reminder', 4: 'reminder', 7: 'final', 9: 'escalate' }[days];\n  if (!stage) continue;\n  out.push({ json: { row_number: c.row_number, firstName: (c.clientName || 'there').split(' ')[0], clientName: c.clientName, email: c.email,\n    contractName: c.contractName, signLink: c.signLink, ownerEmail: c.ownerEmail || '', daysWaiting: days, stage } });\n}\nreturn out;"
+        "jsCode": "// Remind 2 and 4 days after sending, final reminder at day 7, escalate to the owner at day 9.\nconst today = new Date($('Chaser Settings').first().json.today + 'T00:00:00Z');\nconst steps = { 2: 'reminder', 4: 'reminder', 7: 'final', 9: 'escalate' };\n// No run at the weekend, so Monday also picks up anything that fell on Saturday or Sunday.\nconst lookBack = today.getUTCDay() === 1 ? 2 : 0;\nconst out = [];\nfor (const item of $input.all()) {\n  const c = item.json;\n  if (!c.email || !c.sentDate) continue;\n  const days = Math.round((today - new Date(String(c.sentDate).slice(0, 10) + 'T00:00:00Z')) / 86400000);\n  const stage = [days, days - 1, days - 2].slice(0, lookBack + 1).map(d => steps[d]).find(Boolean);\n  if (!stage) continue;\n  out.push({ json: { row_number: c.row_number, firstName: (c.clientName || 'there').split(' ')[0], clientName: c.clientName, email: c.email,\n    contractName: c.contractName, signLink: c.signLink, ownerEmail: c.ownerEmail || '', daysWaiting: days, stage } });\n}\nreturn out;"
       }
     },
     {
@@ -299,7 +299,7 @@
           "value": "sales"
         },
         "messageType": "text",
-        "text": "=:writing_hand: *Contract stalled:* {{ $('Route by Stage').item.json.clientName }} has not signed _{{ $('Route by Stage').item.json.contractName }}_ after {{ $('Route by Stage').item.json.daysWaiting }} days and three reminders. A call task is in HubSpot.",
+        "text": "=:writing_hand: *Contract stalled:* {{ $('Route by Stage').item.json.clientName }} has not signed _{{ $('Route by Stage').item.json.contractName }}_ after {{ $('Route by Stage').item.json.daysWaiting }} days, reminders included. A call task is in HubSpot.",
         "otherOptions": {
           "includeLinkToWorkflow": false
         }

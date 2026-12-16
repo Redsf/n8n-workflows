@@ -10,33 +10,24 @@ Built for creators and thought leaders who post regularly on LinkedIn and want t
 
 ## What it does
 
-1. **Schedule Trigger** runs every 15 minutes.
-2. **Fetch LinkedIn Comments** (HTTP Request against the LinkedIn `socialActions` API) retrieves up to 50 comments on the configured post URN.
-3. **Split Comments** splits the `elements` array into one item per comment.
-4. **Extract Comment Data** (Set) pulls out `commentId`, `commentText`, `authorName`, `postUrl` and a `timestamp` for each comment.
-5. **AI Agent** (LangChain Agent, backed by **Groq Chat Model**) generates a reply to the comment.
-6. **Prepare Reply Data** (Set) reassembles the AI's reply alongside the original comment metadata (`commentId`, `commentText`, `authorName`, `postUrl`, `timestamp`).
-7. **Post Reply to LinkedIn** (HTTP Request) posts the generated reply back to the comment thread via the LinkedIn API.
-8. **Log to Google Sheets** appends the comment, author and reply to a tracking spreadsheet.
-
-A separate **Error Trigger** → **Slack Error Alert** pair is wired in parallel to catch workflow-level failures.
+1. **Schedule Trigger** runs every 15 minutes, and **Post Settings** (Set) holds the post, your LinkedIn ID and your voice.
+2. **Fetch LinkedIn Comments** → **Split Comments** load the comments on that post.
+3. **Only New Comments** (Code) remembers what was handled and skips your own comments, so nobody gets two replies.
+4. **Extract Comment Data** → **AI Agent** (**Groq Chat Model**) writes a reply of one or two sentences. For complaints, spam or anything only you can know, it answers SKIP.
+5. **Prepare Reply Data** → **Safe to Reply?** lets real replies through to **Post Reply to LinkedIn**.
+6. **Log to Google Sheets** saves every comment, including the skipped ones for you to answer.
 
 ## Setup (about 15 minutes)
 
-1. **LinkedIn** — connect LinkedIn OAuth2 in **Fetch LinkedIn Comments** and **Post Reply to LinkedIn**.
-2. **Post URN** — set the `LINKEDIN_POST_URN` workflow variable to the post you want to monitor; it's referenced via `$vars.LINKEDIN_POST_URN` in both the fetch and reply HTTP nodes.
-3. **Groq** — add your Groq API key in **Groq Chat Model**.
-4. **Google Sheets** — connect Google Sheets OAuth2 in **Log to Google Sheets** and point it at your own tracking sheet (currently set to spreadsheet ID `1Ocv_xyy3B9WpcpyJWo8MnngKB1HBA_WvUx_h5W_iXoI`).
-5. **Slack** — the **Slack Error Alert** node currently posts to a literal placeholder URL (`YOUR_SLACK_WEBHOOK_URL`); replace this with a real Slack incoming-webhook URL before relying on it.
-
-## Known issues to fix before use
-
-- The **AI Agent** node's prompt is currently set to the placeholder text `"hellp"` instead of real reply-drafting instructions, and it doesn't reference `{{ $json.commentText }}` as input — this needs a proper system/user prompt (persona, tone, length limits, the actual comment text) before the workflow will produce usable replies.
-- **Post Reply to LinkedIn**'s body parameters are empty (`bodyParameters.parameters: [{}]`), so the actual reply text/body needs to be mapped in before this call will work.
+1. **LinkedIn** — connect LinkedIn OAuth2 on **Fetch LinkedIn Comments** and **Post Reply to LinkedIn**. Your LinkedIn app needs permission to read and write comments.
+2. **Post Settings** — fill in the post ID, your person ID and your voice.
+3. **Groq** — add your API key on **Groq Chat Model**.
+4. **Google Sheets** — connect an account on **Log to Google Sheets** and pick your spreadsheet.
+5. **Slack** — replace the placeholder webhook URL in **Slack Error Alert**.
 
 ## Error handling
 
-An **Error Trigger** captures any workflow failure and forwards it to **Slack Error Alert** via HTTP POST — but that node's webhook URL is a placeholder (see Setup above), so alerts will not be delivered until it's configured with a real endpoint.
+**Error Trigger** → **Slack Error Alert** posts failures to Slack once the webhook URL is set.
 
 ---
 
@@ -55,19 +46,26 @@ flowchart LR
         N6["Log to Google Sheets<br/><small>googleSheets</small>"]
         N9["AI Agent<br/><small>agent</small>"]
         N10["Groq Chat Model<br/><small>lmChatGroq</small>"]
+        N11["Post Settings<br/><small>set</small>"]
+        N12["Only New Comments<br/><small>code</small>"]
+        N13{{"Safe to Reply?<br/><small>if</small>"}}
     end
     subgraph G1 ["Error handling"]
         N7["Slack Error Alert<br/><small>httpRequest</small>"]
         N8(["Error Trigger<br/><small>errorTrigger</small>"])
     end
-    N0 --> N1
+    N0 --> N11
     N1 --> N2
-    N2 --> N3
+    N2 --> N12
     N3 --> N9
-    N4 --> N5
+    N4 --> N13
     N5 --> N6
     N8 --> N7
     N9 --> N4
+    N11 --> N1
+    N12 --> N3
+    N13 -->|true| N5
+    N13 -->|false| N6
     N10 -.languageModel.-> N9
 
     class N0 trigger

@@ -1,7 +1,7 @@
 {
   "id": "VvXeV734jY3Quxn0",
   "meta": {
-    "instanceId": "8247b806b0e6f94d28ae959e03ad09e53ffbc2a7aafba4df32b48bec8415d11b",
+    "instanceId": "REPLACE_WITH_INSTANCE_ID",
     "templateCredsSetupCompleted": true
   },
   "name": "Appointment Reminder Sender",
@@ -48,7 +48,7 @@
           "mode": "list",
           "value": "REPLACE_WITH_SPREADSHEET_ID",
           "cachedResultUrl": "https://docs.google.com/spreadsheets/d/REPLACE_WITH_SPREADSHEET_ID/edit?usp=drivesdk",
-          "cachedResultName": "New Form_fashinbrand"
+          "cachedResultName": "Appointments"
         }
       },
       "credentials": {
@@ -83,9 +83,9 @@
       "webhookId": "07b01893-2bd4-4f69-aa6c-7ccbe961abba",
       "parameters": {
         "sendTo": "={{$json['Email']}}",
-        "message": "Hi {{$json['Patient']}}, this is a reminder of your appointment on {{$json['Date']}} at {{$json['Time']}}. Please reply if you need to reschedule.",
+        "message": "=Hi {{$json['Patient']}}, this is a reminder of your appointment on {{$json['Date']}} at {{$json['Time']}}. Please reply if you need to reschedule.",
         "options": {},
-        "subject": "Appointment reminder for {{$json['Date']}}"
+        "subject": "=Appointment reminder for {{$json['Date']}}"
       },
       "credentials": {
         "gmailOAuth2": {
@@ -118,13 +118,13 @@
       ],
       "webhookId": "1ed3a439-015e-44c5-b66f-b88951956504",
       "parameters": {
-        "text": "Reminders sent for {{$json.count}} appointments scheduled on {{$json.date}}.",
+        "text": "=Reminders sent for {{$json.count}} appointments scheduled on {{$json.date}}.",
         "select": "channel",
         "channelId": {
           "__rl": true,
           "mode": "list",
-          "value": "C0B1SAX5L3W",
-          "cachedResultName": "new_ai-updates"
+          "value": "REPLACE_WITH_SLACK_CHANNEL_ID",
+          "cachedResultName": "team-updates"
         },
         "otherOptions": {},
         "authentication": "oAuth2"

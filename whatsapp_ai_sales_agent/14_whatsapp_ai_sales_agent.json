@@ -64,8 +64,8 @@
       "name": "Ignore Non-Text",
       "type": "n8n-nodes-base.noOp",
       "position": [
-        320,
-        120
+        80,
+        180
       ],
       "parameters": {},
       "typeVersion": 1
@@ -83,7 +83,7 @@
         "text": "={{ $json.messages[0].text.body }}",
         "hasOutputParser": false,
         "options": {
-          "systemMessage": "You are a friendly WhatsApp sales assistant. Use the Product Catalog tool to answer product questions accurately, use the Calendar tools to check availability and book appointments when the customer wants one. Keep replies under 60 words. If you are not confident in your answer or the request is out of scope (refunds, complaints, complex negotiation), end your reply with the exact tag HANDOFF:true on its own line; otherwise end with HANDOFF:false."
+          "systemMessage": "=You are a friendly WhatsApp sales assistant. Today is {{ $now.toFormat('cccc d LLLL yyyy, HH:mm') }}. Always check availability before you book, and never book a time in the past. Never invent prices or stock. Use the Product Catalog tool to answer product questions accurately, use the Calendar tools to check availability and book appointments when the customer wants one. Keep replies under 60 words. If you are not confident in your answer or the request is out of scope (refunds, complaints, complex negotiation), end your reply with the exact tag HANDOFF:true on its own line; otherwise end with HANDOFF:false."
         }
       },
       "typeVersion": 1.7
@@ -102,9 +102,7 @@
           "mode": "list",
           "value": "gpt-5-mini"
         },
-        "options": {
-          "temperature": 0.3
-        }
+        "options": {}
       },
       "credentials": {
         "openAiApi": {
@@ -119,7 +117,7 @@
       "name": "Session Memory",
       "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
       "position": [
-        440,
+        460,
         120
       ],
       "parameters": {
@@ -134,7 +132,7 @@
       "name": "Product Catalog (RAG Tool)",
       "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
       "position": [
-        600,
+        620,
         120
       ],
       "parameters": {
@@ -161,8 +159,8 @@
       "name": "Catalog Embeddings",
       "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
       "position": [
-        600,
-        260
+        640,
+        300
       ],
       "parameters": {
         "model": "text-embedding-3-small"
@@ -180,8 +178,8 @@
       "name": "Check Availability (Tool)",
       "type": "n8n-nodes-base.googleCalendarTool",
       "position": [
-        760,
-        120
+        920,
+        160
       ],
       "parameters": {
         "resource": "calendar",
@@ -210,8 +208,8 @@
       "name": "Book Appointment (Tool)",
       "type": "n8n-nodes-base.googleCalendarTool",
       "position": [
-        920,
-        120
+        1100,
+        160
       ],
       "parameters": {
         "resource": "event",
@@ -240,11 +238,11 @@
       "name": "Parse Handoff Flag",
       "type": "n8n-nodes-base.code",
       "position": [
-        580,
+        720,
         -80
       ],
       "parameters": {
-        "jsCode": "const raw = $json.output || '';\nconst needsHuman = /HANDOFF:\\s*true/i.test(raw);\nconst reply = raw.replace(/HANDOFF:\\s*(true|false)/i, '').trim();\nreturn [{ json: { reply, needsHuman } }];"
+        "jsCode": "const raw = $json.output || '';\nconst needsHuman = /HANDOFF:\\s*true/i.test(raw);\nconst draft = raw.replace(/HANDOFF:\\s*(true|false)/ig, '').trim();\n// The customer always gets an answer, even when a person has to take over.\nconst reply = needsHuman || !draft ? 'Good question. I am passing this to a colleague, who will reply here soon.' : draft;\nreturn [{ json: { reply, draft, needsHuman: needsHuman || !draft } }];"
       },
       "typeVersion": 2
     },
@@ -253,7 +251,7 @@
       "name": "Needs Human?",
       "type": "n8n-nodes-base.if",
       "position": [
-        820,
+        960,
         -80
       ],
       "parameters": {
@@ -285,8 +283,8 @@
       "name": "Route to Human",
       "type": "n8n-nodes-base.slack",
       "position": [
-        1060,
-        -160
+        1220,
+        -200
       ],
       "parameters": {
         "resource": "message",
@@ -298,7 +296,7 @@
           "value": "REPLACE_WITH_CHANNEL_ID",
           "cachedResultName": "whatsapp-handoffs"
         },
-        "text": "=🙋 Handoff needed from {{ $('Incoming WhatsApp Message').item.json.messages[0].from }}: \"{{ $('Incoming WhatsApp Message').item.json.messages[0].text.body }}\"\\nDraft reply: {{ $json.reply }}",
+        "text": "=🙋 A person is needed for {{ $('Incoming WhatsApp Message').item.json.messages[0].from }}: \"{{ $('Incoming WhatsApp Message').item.json.messages[0].text.body }}\"\nDraft answer: {{ $json.draft }}",
         "otherOptions": {}
       },
       "credentials": {
@@ -314,8 +312,8 @@
       "name": "Reply on WhatsApp",
       "type": "n8n-nodes-base.whatsApp",
       "position": [
-        1060,
-        20
+        1220,
+        0
       ],
       "parameters": {
         "resource": "message",
@@ -507,6 +505,11 @@
         [
           {
             "node": "Route to Human",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Reply on WhatsApp",
             "type": "main",
             "index": 0
           }

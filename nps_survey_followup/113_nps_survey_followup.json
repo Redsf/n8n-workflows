@@ -395,8 +395,7 @@
           "value": "claude-haiku-5-5"
         },
         "options": {
-          "maxTokensToSample": 300,
-          "temperature": 0.3
+          "maxTokensToSample": 8000
         }
       },
       "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
@@ -482,7 +481,9 @@
             }
           ]
         },
-        "options": {}
+        "options": {
+          "fallbackOutput": "extra"
+        }
       },
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
@@ -824,6 +825,13 @@
         [
           {
             "node": "Ask for Review",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Response",
             "type": "main",
             "index": 0
           }

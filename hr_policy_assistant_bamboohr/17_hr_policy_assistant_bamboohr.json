@@ -13,10 +13,16 @@
       "parameters": {
         "public": true,
         "mode": "hostedChat",
-        "authentication": "none",
+        "authentication": "basicAuth",
         "initialMessages": "Hi! I can answer questions about our policies and benefits, and point you to the right HR document.\nWhat would you like to know?"
       },
-      "webhookId": "80f1e85d-4c88-4dad-810c-04a73e5b6f0b"
+      "webhookId": "80f1e85d-4c88-4dad-810c-04a73e5b6f0b",
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Staff login"
+        }
+      }
     },
     {
       "id": "0d733283-93f1-4fd8-a9d4-f67126101b55",
@@ -94,8 +100,7 @@
           "value": "claude-sonnet-5-5"
         },
         "options": {
-          "maxTokensToSample": 800,
-          "temperature": 0.2
+          "maxTokensToSample": 8000
         }
       },
       "credentials": {

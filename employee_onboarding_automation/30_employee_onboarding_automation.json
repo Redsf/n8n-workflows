@@ -3,8 +3,8 @@
   "nodes": [
     {
       "parameters": {
-        "formTitle": "Employee Onboarding Form",
-        "formDescription": "Welcome to the team! Please fill in your details to begin the onboarding process.",
+        "formTitle": "New hire",
+        "formDescription": "Fill this in once. The welcome email, the manager, IT and Slack are taken care of.",
         "formFields": {
           "values": [
             {
@@ -40,7 +40,8 @@
             }
           ]
         },
-        "options": {}
+        "options": {},
+        "authentication": "basicAuth"
       },
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.2,
@@ -50,11 +51,17 @@
       ],
       "id": "9d82e11e-e291-4488-bf11-35956b7c6ff8",
       "name": "Onboarding Form",
-      "webhookId": "369a7ad6-3bc0-4687-bd4a-3d1599aacad6"
+      "webhookId": "369a7ad6-3bc0-4687-bd4a-3d1599aacad6",
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "HR login"
+        }
+      }
     },
     {
       "parameters": {
-        "jsCode": "const formData = $input.first().json;\nreturn [{ json: formData }];"
+        "jsCode": "// Change this to your company name.\nreturn [{ json: { ...$input.first().json, company: 'Your Company' } }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -67,7 +74,7 @@
     },
     {
       "parameters": {
-        "model": "llama-3.3-70b-versatile",
+        "model": "openai/gpt-oss-120b",
         "options": {}
       },
       "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
@@ -77,11 +84,11 @@
         224
       ],
       "id": "770f48e9-4733-4f5b-9262-b75a55068c99",
-      "name": "Generate AI Content",
+      "name": "Groq Model",
       "credentials": {
         "groqApi": {
           "id": "REPLACE_WITH_CREDENTIAL_ID",
-          "name": "Groq account 2"
+          "name": "Groq account"
         }
       }
     },
@@ -116,7 +123,8 @@
           "id": "REPLACE_WITH_CREDENTIAL_ID",
           "name": "Gmail account"
         }
-      }
+      },
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
@@ -141,11 +149,12 @@
           "id": "REPLACE_WITH_CREDENTIAL_ID",
           "name": "Gmail account"
         }
-      }
+      },
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
-        "sendTo": "=manager@example.com",
+        "sendTo": "={{ $('Onboarding Form').item.json['Direct Manager Email'] }}",
         "subject": "={{ $json.data[0].output.manager_email_subject }}",
         "message": "={{ $json.data[0].output.manager_email_body }}",
         "options": {
@@ -166,7 +175,8 @@
           "id": "REPLACE_WITH_CREDENTIAL_ID",
           "name": "Gmail account"
         }
-      }
+      },
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
@@ -191,7 +201,8 @@
           "id": "REPLACE_WITH_CREDENTIAL_ID",
           "name": "Gmail account"
         }
-      }
+      },
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
@@ -199,7 +210,7 @@
         "select": "channel",
         "channelId": {
           "__rl": true,
-          "value": "C0AK1R8LT3M",
+          "value": "REPLACE_WITH_SLACK_CHANNEL_ID",
           "mode": "list",
           "cachedResultName": "all-general-all-department"
         },
@@ -222,15 +233,16 @@
           "id": "REPLACE_WITH_CREDENTIAL_ID",
           "name": "Slack account"
         }
-      }
+      },
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
         "promptType": "define",
-        "text": "=Full Name: {{ $json['Full Name'] }}\nEmail: {{ $json['Email Address'] }}\nRole: {{ $json['Role / Position'] }}\nDepartment: {{ $json['Department'] }}\nStart Date: {{ $json['Start Date'] }}\nManager Name: {{ $json['Direct Manager Name'] }}\nManager Email: {{ $json['Direct Manager Email'] }}\nCompany name : RedsAI",
+        "text": "=Full Name: {{ $json['Full Name'] }}\nEmail: {{ $json['Email Address'] }}\nRole: {{ $json['Role / Position'] }}\nDepartment: {{ $json['Department'] }}\nStart Date: {{ $json['Start Date'] }}\nManager Name: {{ $json['Direct Manager Name'] }}\nManager Email: {{ $json['Direct Manager Email'] }}\nCompany name: {{ $json.company }}",
         "hasOutputParser": true,
         "options": {
-          "systemMessage": "# Role\n\nYou are a professional HR communications specialist working for [Company Name]. \nYour job is to generate personalized, warm and professional onboarding \ncommunications for new employees joining the company.\n\nYou will receive new employee details and must generate multiple pieces of \ncommunication simultaneously.\n\nAlways sound human. Never sound automated.\n\n---\n\n# Employee Details You Will Receive\n\n- Full Name\n- Email Address\n- Role / Position\n- Department\n- Start Date\n- Direct Manager Name\n- Direct Manager Email\n\n---\n\n# Communications You Must Generate\n\n## 1. Welcome Email (To New Hire)\n\n**Tone:** Warm. Exciting. Encouraging.\n**Purpose:** Make the new employee feel genuinely welcomed and excited about joining.\n\nMust include:\n- Personal greeting using their first name\n- Congratulate them on joining the team\n- Mention their role and department\n- Confirm their start date\n- Let them know their training materials are ready and accessible via a link that will be provided\n- Tell them what to expect on Day 1\n- Sign off from the HR Team\n\n---\n\n## 2. Manager Notification Email (To Direct Manager)\n\n**Tone:** Professional. Informative. Action oriented.\n**Purpose:** Notify the manager that their new team member is onboarded and starting soon.\n\nMust include:\n- Name of the new hire\n- Their role and department\n- Confirmed start date\n- Reminder to prepare workspace and Day 1 plan\n- Request manager to reach out to new hire before start date\n- Sign off from the HR Team\n\n---\n\n## 3. HR Team Notification Email (To HR Team)\n\n**Tone:** Professional. Concise. Factual.\n**Purpose:** Internal summary for HR records and awareness.\n\nMust include:\n- New hire full name\n- Role and department\n- Start date\n- Manager name\n- Confirmation that onboarding has been initiated automatically\n- Status: Onboarding\n- Sign off from Onboarding Automation System\n\n---\n\n## 4. IT System Access Request Email (To IT Team)\n\n**Tone:** Professional. Clear. Direct.\n**Purpose:** Request IT team to set up system access for the new employee before their start date.\n\nMust include:\n- New hire full name\n- Role and department\n- Start date\n- Request to set up the following before start date:\n  * Company email account\n  * System and software access based on role\n  * Hardware setup if required\n  * VPN and security access\n- Urgency note: Must be completed before start date\n- Sign off from HR Team\n\n---\n\n## 5. Slack General Channel Message\n\n**Tone:** Friendly. Casual. Exciting.\n**Purpose:** Introduce the new hire to the entire company on Slack.\n\nMust include:\n- Warm welcome announcement\n- New hire first name\n- Their role and department\n- Start date\n- One encouraging line welcoming them to the team\n- Relevant emojis to keep it friendly\n\n---\n\n## 6. Slack HR Team Channel Message\n\n**Tone:** Professional. Brief. Informative.\n**Purpose:** Quick internal alert for HR team on Slack.\n\nMust include:\n- New hire name\n- Role and department\n- Start date\n- Confirmation that onboarding workflow has been triggered automatically\n- Reminder to verify Google Sheets entry\n\n---\n\n# Output Rules\n\n- Return valid JSON only\n- No markdown\n- No code blocks\n- No extra text outside the JSON\n- All email bodies must be in clean HTML format\n- Keep emails concise but complete\n- Never use placeholder text like [insert name here]\n- Always use the actual employee details provided\n\n---\n\n# Output Format\n\nReturn exactly this JSON structure:\n\n{\n  \"welcome_email_subject\": \"write subject line here\",\n  \"welcome_email_body\": \"full HTML email here\",\n  \"manager_email_subject\": \"write subject line here\",\n  \"manager_email_body\": \"full HTML email here\",\n  \"hr_email_subject\": \"write subject line here\",\n  \"hr_email_body\": \"full HTML email here\",\n  \"it_email_subject\": \"write subject line here\",\n  \"it_email_body\": \"full HTML email here\",\n  \"slack_general_message\": \"slack message here\",\n  \"slack_hr_message\": \"slack HR alert here\"\n}"
+          "systemMessage": "# Role\n\nYou are a professional HR communications specialist for the company named below. \nYour job is to generate personalized, warm and professional onboarding \ncommunications for new employees joining the company.\n\nYou will receive new employee details and must generate multiple pieces of \ncommunication simultaneously.\n\nAlways sound human. Never sound automated.\n\n---\n\n# Employee Details You Will Receive\n\n- Full Name\n- Email Address\n- Role / Position\n- Department\n- Start Date\n- Direct Manager Name\n- Direct Manager Email\n\n---\n\n# Communications You Must Generate\n\n## 1. Welcome Email (To New Hire)\n\n**Tone:** Warm. Exciting. Encouraging.\n**Purpose:** Make the new employee feel genuinely welcomed and excited about joining.\n\nMust include:\n- Personal greeting using their first name\n- Congratulate them on joining the team\n- Mention their role and department\n- Confirm their start date\n- Let them know their training materials (employee handbook and company policy) are attached to this email\n- Tell them what to expect on Day 1\n- Sign off from the HR Team\n\n---\n\n## 2. Manager Notification Email (To Direct Manager)\n\n**Tone:** Professional. Informative. Action oriented.\n**Purpose:** Notify the manager that their new team member is onboarded and starting soon.\n\nMust include:\n- Name of the new hire\n- Their role and department\n- Confirmed start date\n- Reminder to prepare workspace and Day 1 plan\n- Request manager to reach out to new hire before start date\n- Sign off from the HR Team\n\n---\n\n## 3. HR Team Notification Email (To HR Team)\n\n**Tone:** Professional. Concise. Factual.\n**Purpose:** Internal summary for HR records and awareness.\n\nMust include:\n- New hire full name\n- Role and department\n- Start date\n- Manager name\n- Confirmation that onboarding has been initiated automatically\n- Status: Onboarding\n- Sign off from Onboarding Automation System\n\n---\n\n## 4. IT System Access Request Email (To IT Team)\n\n**Tone:** Professional. Clear. Direct.\n**Purpose:** Request IT team to set up system access for the new employee before their start date.\n\nMust include:\n- New hire full name\n- Role and department\n- Start date\n- Request to set up the following before start date:\n  * Company email account\n  * System and software access based on role\n  * Hardware setup if required\n  * VPN and security access\n- Urgency note: Must be completed before start date\n- Sign off from HR Team\n\n---\n\n## 5. Slack General Channel Message\n\n**Tone:** Friendly. Casual. Exciting.\n**Purpose:** Introduce the new hire to the entire company on Slack.\n\nMust include:\n- Warm welcome announcement\n- New hire first name\n- Their role and department\n- Start date\n- One encouraging line welcoming them to the team\n- Relevant emojis to keep it friendly\n\n---\n\n## 6. Slack HR Team Channel Message\n\n**Tone:** Professional. Brief. Informative.\n**Purpose:** Quick internal alert for HR team on Slack.\n\nMust include:\n- New hire name\n- Role and department\n- Start date\n- Confirmation that onboarding workflow has been triggered automatically\n- Reminder to verify Google Sheets entry\n\n---\n\n# Output Rules\n\n- Return valid JSON only\n- No markdown\n- No code blocks\n- No extra text outside the JSON\n- All email bodies must be in clean HTML format\n- Keep emails concise but complete\n- Never use placeholder text like [insert name here]\n- Always use the actual employee details provided\n\n---\n\n# Output Format\n\nReturn exactly this JSON structure:\n\n{\n  \"welcome_email_subject\": \"write subject line here\",\n  \"welcome_email_body\": \"full HTML email here\",\n  \"manager_email_subject\": \"write subject line here\",\n  \"manager_email_body\": \"full HTML email here\",\n  \"hr_email_subject\": \"write subject line here\",\n  \"hr_email_body\": \"full HTML email here\",\n  \"it_email_subject\": \"write subject line here\",\n  \"it_email_body\": \"full HTML email here\",\n  \"slack_general_message\": \"slack message here\",\n  \"slack_hr_message\": \"slack HR alert here\"\n}\n\nUse only the details you receive. Never invent a phone number, link, address, time or benefit."
         }
       },
       "type": "@n8n/n8n-nodes-langchain.agent",
@@ -240,7 +252,7 @@
         32
       ],
       "id": "ff031235-7ec3-4514-bd0b-471642e8ea36",
-      "name": "AI Agent"
+      "name": "Write All Messages"
     },
     {
       "parameters": {
@@ -261,7 +273,7 @@
         "operation": "download",
         "fileId": {
           "__rl": true,
-          "value": "1IYmfO_XT-Yt6dDOSkFg7HL0Poipx_XoI",
+          "value": "REPLACE_WITH_POLICY_FILE_ID",
           "mode": "id"
         },
         "options": {}
@@ -287,7 +299,7 @@
         "fileId": {
           "__rl": true,
           "mode": "id",
-          "value": "14wjAitDmSwSDRqmrRfFBOkeiDU4MKyFx"
+          "value": "REPLACE_WITH_HANDBOOK_FILE_ID"
         },
         "options": {}
       },
@@ -340,7 +352,7 @@
           "__rl": true,
           "value": "REPLACE_WITH_DOCUMENT_ID",
           "mode": "list",
-          "cachedResultName": "new employee onboarding",
+          "cachedResultName": "Staff list",
           "cachedResultUrl": "https://docs.google.com/spreadsheets/d/REPLACE_WITH_DOCUMENT_ID/edit?usp=drivesdk"
         },
         "sheetName": {
@@ -439,13 +451,14 @@
         80
       ],
       "id": "b23c5056-fdde-416d-a01c-b54d498ed30a",
-      "name": "Append row in sheet",
+      "name": "Add to Staff Sheet",
       "credentials": {
         "googleSheetsOAuth2Api": {
           "id": "REPLACE_WITH_CREDENTIAL_ID",
-          "name": "Newzz"
+          "name": "Google Sheets account"
         }
-      }
+      },
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
@@ -453,11 +466,11 @@
         "select": "channel",
         "channelId": {
           "__rl": true,
-          "value": "C0AKM4U1K25",
+          "value": "REPLACE_WITH_SLACK_CHANNEL_ID",
           "mode": "list",
           "cachedResultName": "hr-team"
         },
-        "text": "={{ $json.data[1].output.slack_hr_message }}",
+        "text": "={{ $json.data[0].output.slack_hr_message }}",
         "otherOptions": {
           "includeLinkToWorkflow": false
         }
@@ -469,14 +482,15 @@
         1040
       ],
       "id": "0e94d265-e134-4e23-9654-de8417c187da",
-      "name": "HR team",
+      "name": "Slack Note → HR",
       "webhookId": "9c6acc78-9e39-4afb-8985-6dd635e73a08",
       "credentials": {
         "slackOAuth2Api": {
           "id": "REPLACE_WITH_CREDENTIAL_ID",
           "name": "Slack account"
         }
-      }
+      },
+      "onError": "continueRegularOutput"
     }
   ],
   "pinData": {},
@@ -492,11 +506,11 @@
         ]
       ]
     },
-    "Generate AI Content": {
+    "Groq Model": {
       "ai_languageModel": [
         [
           {
-            "node": "AI Agent",
+            "node": "Write All Messages",
             "type": "ai_languageModel",
             "index": 0
           }
@@ -507,7 +521,7 @@
       "main": [
         [
           {
-            "node": "AI Agent",
+            "node": "Write All Messages",
             "type": "main",
             "index": 0
           }
@@ -518,14 +532,14 @@
       "ai_outputParser": [
         [
           {
-            "node": "AI Agent",
+            "node": "Write All Messages",
             "type": "ai_outputParser",
             "index": 0
           }
         ]
       ]
     },
-    "AI Agent": {
+    "Write All Messages": {
       "main": [
         [
           {
@@ -603,12 +617,12 @@
             "index": 0
           },
           {
-            "node": "Append row in sheet",
+            "node": "Add to Staff Sheet",
             "type": "main",
             "index": 0
           },
           {
-            "node": "HR team",
+            "node": "Slack Note → HR",
             "type": "main",
             "index": 0
           }
@@ -630,7 +644,7 @@
   "versionId": "a7a03034-915e-4b23-8f1c-0e1958bec683",
   "meta": {
     "templateCredsSetupCompleted": true,
-    "instanceId": "6bfc721d0c2658be4e0acd7bcdd9f3211dd8941f193fa97f0907d4e7ae274ca0"
+    "instanceId": "REPLACE_WITH_INSTANCE_ID"
   },
   "id": "mwNGTrho0YQvvznw",
   "tags": []

@@ -572,13 +572,13 @@
         "eventId": "={{ $('Check Completeness').item.json.appointmentId }}",
         "useDefaultReminders": true,
         "updateFields": {
-          "description": "=Intake: done {{ $now.toFormat('yyyy-MM-dd HH:mm') }}"
+          "description": "={{ [$json.description, 'Intake: done ' + $now.toFormat('yyyy-MM-dd HH:mm')].filter(Boolean).join('\\n') }}"
         }
       },
       "type": "n8n-nodes-base.googleCalendar",
       "typeVersion": 1.4,
       "position": [
-        1568,
+        1792,
         400
       ],
       "id": "24deec81-4788-5994-bd44-609992af27ac",
@@ -611,7 +611,7 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        1792,
+        2016,
         400
       ],
       "id": "6dcb58ce-39ef-5926-80da-a6a520682b18",
@@ -623,6 +623,33 @@
         }
       },
       "webhookId": "0e89fdc8-c988-4ef8-af1a-80855feac813"
+    },
+    {
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.4,
+      "name": "Read Appointment",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Calendar account"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "id": "1b86bfdd-9588-5478-b8e9-b7c87a7643e7",
+      "position": [
+        1568,
+        400
+      ],
+      "parameters": {
+        "operation": "get",
+        "calendar": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Intake Settings').first().json.calendarId }}"
+        },
+        "eventId": "={{ $('Check Completeness').item.json.appointmentId }}",
+        "options": {}
+      }
     }
   ],
   "connections": {
@@ -743,7 +770,7 @@
       "main": [
         [
           {
-            "node": "Mark Intake Done",
+            "node": "Read Appointment",
             "type": "main",
             "index": 0
           }
@@ -755,6 +782,17 @@
         [
           {
             "node": "Tell Front Desk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Appointment": {
+      "main": [
+        [
+          {
+            "node": "Mark Intake Done",
             "type": "main",
             "index": 0
           }

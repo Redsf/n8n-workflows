@@ -323,7 +323,7 @@
             "invoiceId": "={{ $('Read Stripe Event').item.json.invoiceId }}",
             "email": "={{ $('Read Stripe Event').item.json.email }}",
             "amount": "={{ $('Read Stripe Event').item.json.amount }}",
-            "outcome": "={{ $('Alert Owner').isExecuted ? 'escalated' : 'recovered' }}"
+            "outcome": "={{ $('Alert Owner').isExecuted ? 'escalated' : $json.status === 'void' ? 'voided' : 'recovered' }}"
           },
           "schema": []
         },

@@ -14,7 +14,7 @@ Built for analysts, founders and finance teams who read many earnings releases a
 
 1. **Earnings Report Form** (n8n Form: PDF, company, email) → **Analyst Settings** (Set) holds the output folder and page limit.
 2. **Read Report Text** (Extract from File).
-3. **Analyse Results with AI** (Basic LLM Chain with **Claude Model** and **Briefing Schema**, temperature 0) uses only figures stated in the report, with units as written, and writes "not stated" instead of calculating or guessing. It never gives a buy or sell view.
+3. **Analyse Results with AI** (Basic LLM Chain with **Claude Model** and **Briefing Schema**) uses only figures stated in the report, with units as written, and writes "not stated" instead of calculating or guessing. It never gives a buy or sell view.
 4. **Build Briefing Text** (Code) lays out the page and always adds the "not investment advice" line.
 5. **Create Briefing Doc** and **Fill Briefing Doc** (Google Docs) → **Email Briefing** (Gmail).
 

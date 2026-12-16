@@ -12,7 +12,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Book courier shipments for Shopify orders and send delivery updates with Postgres, WhatsApp and Slack\n\n### How it works\n**New orders:** each new Shopify order is sent to your courier's booking API. If a tracking number comes back, it is written onto the order and the customer gets it by email and WhatsApp. If booking fails, the order is flagged in Slack.\n\n**Delivery updates:** every 30 minutes the workflow reads undelivered shipments from a Postgres `shipments` table, asks the courier for each one's status, and messages the customer on WhatsApp only when the stage has changed. The new stage is saved back to Postgres.\n\nAn Error Trigger posts any failure to Slack.",
+        "content": "## Book courier shipments for Shopify orders and send delivery updates with Postgres, WhatsApp and Slack\n\n### How it works\n**New orders:** each new Shopify order is sent to your courier's booking API. If a tracking number comes back, it is written onto the order, saved to Postgres, and the customer gets it by email and WhatsApp. If booking fails, the order is flagged in Slack.\n\n**Delivery updates:** every 30 minutes the workflow reads undelivered shipments from a Postgres `shipments` table, asks the courier for each one's status, and messages the customer on WhatsApp only when the stage has changed. The new stage is saved back to Postgres.\n\nAn Error Trigger posts any failure to Slack.",
         "height": 412,
         "width": 560,
         "color": 7
@@ -28,7 +28,7 @@
     },
     {
       "parameters": {
-        "content": "### Set up steps (about 20 minutes)\n1. Connect Shopify on **New Order Placed**, and a Shopify Admin header-auth credential on **Update Order Tracking** (replace `YOUR_STORE`).\n2. Add a header-auth credential for your courier on **Book Courier** and **Get Courier Status**, and replace `https://api.yourcourier.com` with your courier's API.\n3. Connect Gmail and WhatsApp Business Cloud on the notify nodes, and set your WhatsApp phone number ID.\n4. Connect Postgres. Create a `shipments` table with `order_id`, `tracking_number`, `last_stage`, `delivered` and `phone` columns.\n5. Connect Slack on **Flag Ops (Booking Failed)** and **Notify Ops (Error)** and pick your channel.",
+        "content": "### Set up steps (about 20 minutes)\n1. Connect Shopify on **New Order Placed**, and a Shopify Admin header-auth credential on **Update Order Tracking** (replace `YOUR_STORE`).\n2. Add a header-auth credential for your courier on **Book Courier** and **Get Courier Status**, and replace `https://api.yourcourier.com` with your courier's API.\n3. Connect Gmail and WhatsApp Business Cloud on the notify nodes, set your WhatsApp phone number ID, and get the message templates approved by WhatsApp.\n4. Connect Postgres. Create a `shipments` table with `order_id`, `tracking_number`, `last_stage`, `delivered` and `phone` columns.\n5. Connect Slack on **Flag Ops (Booking Failed)** and **Notify Ops (Error)** and pick your channel.",
         "height": 368,
         "width": 560,
         "color": 5
@@ -77,21 +77,23 @@
           "parameters": [
             {
               "name": "order_id",
-              "value": "={{ $json.body.id }}"
+              "value": "={{ $json.id }}"
             },
             {
               "name": "address",
-              "value": "={{ $json.body.shipping_address }}"
+              "value": "={{ $json.shipping_address }}"
             },
             {
               "name": "customer_name",
-              "value": "={{ $json.body.customer.first_name }} {{ $json.body.customer.last_name }}"
+              "value": "={{ $json.customer.first_name }} {{ $json.customer.last_name }}"
             }
           ]
         },
         "options": {
           "timeout": 10000
-        }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
       },
       "credentials": {
         "httpHeaderAuth": {
@@ -146,13 +148,15 @@
       ],
       "parameters": {
         "method": "PUT",
-        "url": "=https://{{ $('New Order Placed').item.json.body.domain || 'YOUR_STORE' }}.myshopify.com/admin/api/2024-01/orders/{{ $('New Order Placed').item.json.body.id }}.json",
+        "url": "=https://YOUR_STORE.myshopify.com/admin/api/2026-10/orders/{{ $('New Order Placed').item.json.id }}.json",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ { order: { id: $('New Order Placed').item.json.body.id, tags: 'tracking:' + $json.tracking_number } } }}",
+        "jsonBody": "={{ { order: { id: $('New Order Placed').item.json.id, tags: [$('New Order Placed').item.json.tags, 'tracking:' + $json.tracking_number].filter(Boolean).join(', ') } } }}",
         "options": {
           "timeout": 10000
-        }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
       },
       "credentials": {
         "httpHeaderAuth": {
@@ -169,16 +173,16 @@
       "name": "Notify Customer (Email)",
       "type": "n8n-nodes-base.gmail",
       "position": [
-        800,
+        1040,
         -260
       ],
       "parameters": {
         "resource": "message",
         "operation": "send",
-        "sendTo": "={{ $('New Order Placed').item.json.body.email }}",
-        "subject": "Your order is on its way!",
+        "sendTo": "={{ $('New Order Placed').item.json.email }}",
+        "subject": "=Your order #{{ $('New Order Placed').item.json.order_number }} is booked with the courier",
         "emailType": "html",
-        "message": "=<p>Your order #{{ $('New Order Placed').item.json.body.order_number }} has shipped.</p><p>Tracking number: <b>{{ $json.tracking_number }}</b></p>",
+        "message": "=<p>Good news: your order #{{ $('New Order Placed').item.json.order_number }} is booked with the courier.</p><p>Tracking number: <b>{{ $('Book Courier').item.json.tracking_number }}</b></p>",
         "options": {
           "appendAttribution": false
         }
@@ -191,23 +195,42 @@
       },
       "retryOnFail": true,
       "maxTries": 2,
-      "typeVersion": 2.1
+      "typeVersion": 2.1,
+      "onError": "continueRegularOutput"
     },
     {
       "id": "o0000000-0000-0000-0000-000000000007",
       "name": "Notify Customer (WhatsApp)",
       "type": "n8n-nodes-base.whatsApp",
       "position": [
-        800,
+        1040,
         -100
       ],
       "parameters": {
         "resource": "message",
-        "operation": "send",
+        "operation": "sendTemplate",
         "phoneNumberId": "REPLACE_WITH_PHONE_NUMBER_ID",
-        "recipientPhoneNumber": "={{ $('New Order Placed').item.json.body.phone }}",
-        "messageType": "text",
-        "textBody": "=Your order #{{ $('New Order Placed').item.json.body.order_number }} has shipped! Tracking: {{ $json.tracking_number }}"
+        "recipientPhoneNumber": "={{ $('New Order Placed').item.json.phone || $('New Order Placed').item.json.shipping_address?.phone || '' }}",
+        "template": "order_booked|en_US",
+        "components": {
+          "component": [
+            {
+              "type": "body",
+              "bodyParameters": {
+                "parameter": [
+                  {
+                    "type": "text",
+                    "text": "={{ String($('New Order Placed').item.json.order_number) }}"
+                  },
+                  {
+                    "type": "text",
+                    "text": "={{ $('Book Courier').item.json.tracking_number }}"
+                  }
+                ]
+              }
+            }
+          ]
+        }
       },
       "credentials": {
         "whatsAppApi": {
@@ -238,7 +261,7 @@
           "value": "REPLACE_WITH_CHANNEL_ID",
           "cachedResultName": "ops-fulfillment"
         },
-        "text": "=⚠️ Courier booking failed for order #{{ $('New Order Placed').item.json.body.order_number }}. Check address: {{ JSON.stringify($('New Order Placed').item.json.body.shipping_address) }}",
+        "text": "=⚠️ Courier booking failed for order #{{ $('New Order Placed').item.json.order_number }}. Check address: {{ JSON.stringify($('New Order Placed').item.json.shipping_address) }}",
         "otherOptions": {}
       },
       "credentials": {
@@ -255,7 +278,7 @@
       "type": "n8n-nodes-base.scheduleTrigger",
       "position": [
         -160,
-        200
+        320
       ],
       "parameters": {
         "rule": {
@@ -275,11 +298,11 @@
       "type": "n8n-nodes-base.postgres",
       "position": [
         80,
-        200
+        320
       ],
       "parameters": {
         "operation": "executeQuery",
-        "query": "SELECT order_id, tracking_number, last_stage FROM shipments WHERE delivered = false",
+        "query": "SELECT order_id, order_number, tracking_number, phone, last_stage FROM shipments WHERE delivered = false",
         "options": {}
       },
       "credentials": {
@@ -296,7 +319,7 @@
       "type": "n8n-nodes-base.splitInBatches",
       "position": [
         320,
-        200
+        320
       ],
       "parameters": {
         "batchSize": 1,
@@ -310,7 +333,7 @@
       "type": "n8n-nodes-base.noOp",
       "position": [
         560,
-        100
+        220
       ],
       "parameters": {},
       "typeVersion": 1
@@ -321,13 +344,15 @@
       "type": "n8n-nodes-base.httpRequest",
       "position": [
         560,
-        300
+        420
       ],
       "parameters": {
         "url": "=https://api.yourcourier.com/v1/bookings/{{ $json.tracking_number }}/status",
         "options": {
           "timeout": 10000
-        }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
       },
       "credentials": {
         "httpHeaderAuth": {
@@ -345,7 +370,7 @@
       "type": "n8n-nodes-base.if",
       "position": [
         800,
-        300
+        420
       ],
       "parameters": {
         "options": {},
@@ -378,15 +403,33 @@
       "type": "n8n-nodes-base.whatsApp",
       "position": [
         1040,
-        260
+        380
       ],
       "parameters": {
         "resource": "message",
-        "operation": "send",
+        "operation": "sendTemplate",
         "phoneNumberId": "REPLACE_WITH_PHONE_NUMBER_ID",
         "recipientPhoneNumber": "={{ $('Check Each Shipment').item.json.phone }}",
-        "messageType": "text",
-        "textBody": "=Update on order #{{ $('Check Each Shipment').item.json.order_id }}: {{ $json.stage }}"
+        "template": "delivery_update|en_US",
+        "components": {
+          "component": [
+            {
+              "type": "body",
+              "bodyParameters": {
+                "parameter": [
+                  {
+                    "type": "text",
+                    "text": "={{ String($('Check Each Shipment').item.json.order_number) }}"
+                  },
+                  {
+                    "type": "text",
+                    "text": "={{ $json.stage }}"
+                  }
+                ]
+              }
+            }
+          ]
+        }
       },
       "credentials": {
         "whatsAppApi": {
@@ -403,13 +446,13 @@
       "type": "n8n-nodes-base.postgres",
       "position": [
         1280,
-        300
+        420
       ],
       "parameters": {
         "operation": "executeQuery",
         "query": "UPDATE shipments SET last_stage = $1, delivered = $2 WHERE order_id = $3",
         "options": {
-          "queryReplacement": "={{ $json.stage }},={{ $json.stage === 'delivered' }},={{ $('Check Each Shipment').item.json.order_id }}"
+          "queryReplacement": "={{ [$('Get Courier Status').item.json.stage, $('Get Courier Status').item.json.stage === 'delivered', $('Check Each Shipment').item.json.order_id] }}"
         }
       },
       "credentials": {
@@ -426,7 +469,7 @@
       "type": "n8n-nodes-base.errorTrigger",
       "position": [
         -160,
-        480
+        600
       ],
       "parameters": {},
       "typeVersion": 1
@@ -437,7 +480,7 @@
       "type": "n8n-nodes-base.slack",
       "position": [
         80,
-        480
+        600
       ],
       "parameters": {
         "resource": "message",
@@ -459,6 +502,30 @@
         }
       },
       "typeVersion": 2.3
+    },
+    {
+      "id": "6ff106e6-22c0-5129-9b0b-59651064c31d",
+      "name": "Save Shipment",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        800,
+        -220
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO shipments (order_id, order_number, tracking_number, phone, last_stage, delivered) VALUES ($1, $2, $3, $4, 'booked', false) ON CONFLICT (order_id) DO UPDATE SET tracking_number = EXCLUDED.tracking_number",
+        "options": {
+          "queryReplacement": "={{ [$('New Order Placed').item.json.id, $('New Order Placed').item.json.order_number, $('Book Courier').item.json.tracking_number, $('New Order Placed').item.json.phone || $('New Order Placed').item.json.shipping_address?.phone || ''] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Postgres account"
+        }
+      },
+      "alwaysOutputData": true
     }
   ],
   "active": false,
@@ -514,12 +581,7 @@
       "main": [
         [
           {
-            "node": "Notify Customer (Email)",
-            "type": "main",
-            "index": 0
-          },
-          {
-            "node": "Notify Customer (WhatsApp)",
+            "node": "Save Shipment",
             "type": "main",
             "index": 0
           }
@@ -622,6 +684,22 @@
         [
           {
             "node": "Notify Ops (Error)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Shipment": {
+      "main": [
+        [
+          {
+            "node": "Notify Customer (Email)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Notify Customer (WhatsApp)",
             "type": "main",
             "index": 0
           }

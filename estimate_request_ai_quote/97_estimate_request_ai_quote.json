@@ -256,8 +256,7 @@
           "value": "claude-sonnet-5-5"
         },
         "options": {
-          "maxTokensToSample": 900,
-          "temperature": 0.2
+          "maxTokensToSample": 8000
         }
       },
       "credentials": {
@@ -293,7 +292,7 @@
       "parameters": {
         "mode": "runOnceForEachItem",
         "language": "javaScript",
-        "jsCode": "const req = $('Normalize Request').item.json;\nconst q = $json.output;\nconst money = (n) => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });\nreturn { json: { ...req, ...q,\n  lineItemsText: q.lineItems.map((l) => l.description + ' - ' + l.quantity + ' x ' + money(l.unitPrice) + ' = ' + money(l.amount)).join('\\n'),\n  totalText: money(q.total), assumptionsText: (q.assumptions || []).map((a) => '- ' + a).join('\\n'),\n  quoteDate: $now.toFormat('MMMM d, yyyy'), validUntil: $now.plus(30, 'days').toFormat('MMMM d, yyyy'),\n  fileName: 'Estimate - ' + req.name + ' - ' + $now.toFormat('yyyy-MM-dd') } };"
+        "jsCode": "const req = $('Normalize Request').item.json;\nconst q = $json.output;\nconst money = (n) => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });\nreturn { json: { ...req, ...q,\n  lineItemsText: q.lineItems.map((l) => l.description + ' - ' + l.quantity + ' x ' + money(l.unitPrice) + ' = ' + money(l.amount)).join('\\n'),\n  totalText: money(q.total), assumptionsText: (q.assumptions || []).map((a) => '- ' + a).join('\\n'),\n  quoteDate: $now.toFormat('MMMM d, yyyy'), validUntil: $now.plus({ days: 30 }).toFormat('MMMM d, yyyy'),\n  fileName: 'Estimate - ' + req.name + ' - ' + $now.toFormat('yyyy-MM-dd') } };"
       }
     },
     {

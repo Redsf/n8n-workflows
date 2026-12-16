@@ -62,7 +62,8 @@
       },
       "retryOnFail": true,
       "maxTries": 2,
-      "typeVersion": 2.2
+      "typeVersion": 2.2,
+      "alwaysOutputData": true
     },
     {
       "id": "k0000000-0000-0000-0000-000000000004",
@@ -80,7 +81,8 @@
         "filter": {
           "whatToSearch": "files"
         },
-        "options": {}
+        "options": {},
+        "queryString": "(mimeType='application/vnd.google-apps.document' or mimeType='text/plain' or mimeType='text/markdown') and trashed=false"
       },
       "credentials": {
         "googleDriveOAuth2Api": {
@@ -90,7 +92,8 @@
       },
       "retryOnFail": true,
       "maxTries": 2,
-      "typeVersion": 3
+      "typeVersion": 3,
+      "alwaysOutputData": true
     },
     {
       "id": "k0000000-0000-0000-0000-000000000005",
@@ -101,10 +104,8 @@
         -160
       ],
       "parameters": {
-        "mode": "combine",
-        "combineBy": "combineAll",
-        "numberInputs": 2,
-        "options": {}
+        "mode": "append",
+        "numberInputs": 2
       },
       "typeVersion": 3.2
     },
@@ -117,7 +118,7 @@
         -160
       ],
       "parameters": {
-        "jsCode": "const notionDocs = $('Search Notion Pages').all().map(i => ({ id: i.json.id, title: i.json.name || 'Untitled', url: i.json.url, source: 'notion' }));\nconst driveDocs = $('Search Drive Files').all().map(i => ({ id: i.json.id, title: i.json.name, url: `https://drive.google.com/file/d/${i.json.id}/view`, source: 'drive' }));\nreturn [...notionDocs, ...driveDocs].map(d => ({ json: d }));"
+        "jsCode": "const notionDocs = $('Search Notion Pages').all().map(i => ({ id: i.json.id, title: i.json.name || 'Untitled', url: i.json.url, source: 'notion' }));\nconst driveDocs = $('Search Drive Files').all().map(i => ({ id: i.json.id, title: i.json.name, url: `https://drive.google.com/file/d/${i.json.id}/view`, source: 'drive' }));\nreturn [...notionDocs, ...driveDocs].filter(d => d.id).map(d => ({ json: d }));"
       },
       "typeVersion": 2
     },
@@ -140,7 +141,7 @@
       "name": "Sync Done",
       "type": "n8n-nodes-base.noOp",
       "position": [
-        960,
+        1200,
         -300
       ],
       "parameters": {},
@@ -151,7 +152,7 @@
       "name": "Is Notion Doc?",
       "type": "n8n-nodes-base.if",
       "position": [
-        960,
+        1200,
         -100
       ],
       "parameters": {
@@ -171,7 +172,7 @@
                 "type": "string",
                 "operation": "equals"
               },
-              "leftValue": "={{ $json.source }}",
+              "leftValue": "={{ $('Process Each Doc').item.json.source }}",
               "rightValue": "notion"
             }
           ]
@@ -184,7 +185,7 @@
       "name": "Get Notion Page Blocks",
       "type": "n8n-nodes-base.notion",
       "position": [
-        1200,
+        1440,
         -220
       ],
       "parameters": {
@@ -193,7 +194,7 @@
         "blockId": {
           "__rl": true,
           "mode": "id",
-          "value": "={{ $json.id }}"
+          "value": "={{ $('Process Each Doc').item.json.id }}"
         },
         "returnAll": true
       },
@@ -203,18 +204,20 @@
           "name": "Notion account"
         }
       },
-      "typeVersion": 2.2
+      "typeVersion": 2.2,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
     },
     {
       "id": "k0000000-0000-0000-0000-00000000000b",
       "name": "Flatten Notion Text",
       "type": "n8n-nodes-base.code",
       "position": [
-        1440,
+        1680,
         -220
       ],
       "parameters": {
-        "jsCode": "const doc = $('Process Each Doc').item.json;\nconst text = $input.all().map(b => b.json.text || '').filter(Boolean).join('\\n');\nreturn [{ json: { id: doc.id, title: doc.title, url: doc.url, source: doc.source, content: text || doc.title } }];"
+        "jsCode": "const doc = $('Process Each Doc').item.json;\nconst text = $input.all().map(b => b.json.content || '').filter(Boolean).join('\\n');\nreturn [{ json: { id: doc.id, title: doc.title, url: doc.url, source: doc.source, content: text || doc.title } }];"
       },
       "typeVersion": 2
     },
@@ -223,7 +226,7 @@
       "name": "Download Drive File",
       "type": "n8n-nodes-base.googleDrive",
       "position": [
-        1200,
+        1440,
         40
       ],
       "parameters": {
@@ -232,9 +235,15 @@
         "fileId": {
           "__rl": true,
           "mode": "id",
-          "value": "={{ $json.id }}"
+          "value": "={{ $('Process Each Doc').item.json.id }}"
         },
-        "options": {}
+        "options": {
+          "googleFileConversion": {
+            "conversion": {
+              "docsToFormat": "text/plain"
+            }
+          }
+        }
       },
       "credentials": {
         "googleDriveOAuth2Api": {
@@ -250,21 +259,22 @@
       "name": "Extract Drive Text",
       "type": "n8n-nodes-base.extractFromFile",
       "position": [
-        1440,
+        1680,
         40
       ],
       "parameters": {
         "operation": "text",
         "options": {}
       },
-      "typeVersion": 1.1
+      "typeVersion": 1.1,
+      "onError": "continueRegularOutput"
     },
     {
       "id": "k0000000-0000-0000-0000-00000000000e",
       "name": "Build Drive Doc",
       "type": "n8n-nodes-base.code",
       "position": [
-        1680,
+        1920,
         40
       ],
       "parameters": {
@@ -277,7 +287,7 @@
       "name": "Pinecone: Insert Docs",
       "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
       "position": [
-        1920,
+        2160,
         -100
       ],
       "parameters": {
@@ -302,7 +312,7 @@
       "name": "Insert Embeddings",
       "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
       "position": [
-        1900,
+        2140,
         80
       ],
       "parameters": {
@@ -321,7 +331,7 @@
       "name": "Doc Loader",
       "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
       "position": [
-        2060,
+        2300,
         80
       ],
       "parameters": {
@@ -386,7 +396,7 @@
         320
       ],
       "parameters": {
-        "jsCode": "const text = ($json.event?.text || '').replace(/<@[^>]+>/g, '').trim();\nreturn [{ json: { question: text, channel: $json.event.channel, threadTs: $json.event.thread_ts || $json.event.ts } }];"
+        "jsCode": "// The Slack trigger hands over the event itself.\nconst e = $json.event || $json;\nconst question = String(e.text || '').replace(/<@[^>]+>/g, '').trim();\nreturn [{ json: { question: question || 'Say hello and ask what they would like to know.', channel: e.channel, threadTs: e.thread_ts || e.ts } }];"
       },
       "typeVersion": 2
     },
@@ -422,9 +432,7 @@
           "mode": "list",
           "value": "gpt-5-mini"
         },
-        "options": {
-          "temperature": 0.2
-        }
+        "options": {}
       },
       "credentials": {
         "openAiApi": {
@@ -555,6 +563,33 @@
         }
       },
       "typeVersion": 2.3
+    },
+    {
+      "id": "3a597eae-0f86-57fa-b753-a5586d0f0a50",
+      "name": "Remove Old Copy",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        -100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://REPLACE_WITH_PINECONE_INDEX_HOST/vectors/delete",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "pineconeApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ filter: { url: { $eq: $json.url } } }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "pineconeApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Pinecone account"
+        }
+      },
+      "onError": "continueRegularOutput"
     }
   ],
   "active": false,
@@ -637,7 +672,7 @@
         ],
         [
           {
-            "node": "Is Notion Doc?",
+            "node": "Remove Old Copy",
             "type": "main",
             "index": 0
           }
@@ -821,6 +856,17 @@
         [
           {
             "node": "Notify Ops",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove Old Copy": {
+      "main": [
+        [
+          {
+            "node": "Is Notion Doc?",
             "type": "main",
             "index": 0
           }

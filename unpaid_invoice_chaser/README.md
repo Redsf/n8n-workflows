@@ -12,7 +12,7 @@ Built for service businesses, agencies and professional firms that lose cash to 
 
 1. **Weekdays 9 AM** (Schedule Trigger) starts the run, and **Chaser Settings** (Set) holds your sender name and payment instructions.
 2. **Get Overdue Invoices** (QuickBooks Online) fetches every invoice with a balance past its due date.
-3. **Pick Invoices to Chase** (Code) keeps invoices that are 1, 7 or 14 days overdue, then every 7 days after that, skips any without an email address, and sets the stage: friendly (under 7 days), firm (7 to 20) or final (21+).
+3. **Pick Invoices to Chase** (Code) keeps invoices that are 1, 7 or 14 days overdue, then every 7 days after that (reminders that fall on a weekend go out on Monday), skips any without an email address, and sets the stage: friendly (under 7 days), firm (7 to 20) or final (21+).
 4. **Route by Stage** (Switch) sends each invoice down one of three paths:
    - **Send Friendly Reminder** (Gmail) for a light nudge.
    - **Send Firm Reminder** (Gmail) asking for payment this week.

@@ -230,7 +230,8 @@
           "id": "REPLACE_WITH_CREDENTIAL_ID",
           "name": "Google Sheets account"
         }
-      }
+      },
+      "alwaysOutputData": true
     },
     {
       "parameters": {
@@ -311,8 +312,7 @@
           "value": "claude-sonnet-5-5"
         },
         "options": {
-          "maxTokensToSample": 600,
-          "temperature": 0
+          "maxTokensToSample": 8000
         }
       },
       "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
@@ -364,15 +364,7 @@
             "disapproveLabel": "Conflict - decline"
           }
         },
-        "options": {
-          "limitWaitTime": {
-            "values": {
-              "limitType": "afterTimeInterval",
-              "resumeAmount": 2,
-              "resumeUnit": "days"
-            }
-          }
-        }
+        "options": {}
       },
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,

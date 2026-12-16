@@ -137,8 +137,7 @@
           "value": "claude-sonnet-5-5"
         },
         "options": {
-          "maxTokensToSample": 2500,
-          "temperature": 0
+          "maxTokensToSample": 8000
         }
       },
       "credentials": {

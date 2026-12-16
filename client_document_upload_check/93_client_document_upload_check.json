@@ -146,7 +146,7 @@
       "typeVersion": 3,
       "position": [
         896,
-        112
+        -80
       ],
       "parameters": {
         "resource": "file",
@@ -229,8 +229,7 @@
           "value": "claude-haiku-5-5"
         },
         "options": {
-          "maxTokensToSample": 300,
-          "temperature": 0
+          "maxTokensToSample": 8000
         }
       },
       "credentials": {
@@ -553,19 +552,18 @@
             "node": "Save to Client Folder",
             "type": "main",
             "index": 0
-          }
-        ]
-      ]
-    },
-    "Save to Client Folder": {
-      "main": [
-        [
+          },
           {
             "node": "Read PDF Text",
             "type": "main",
             "index": 0
           }
         ]
+      ]
+    },
+    "Save to Client Folder": {
+      "main": [
+        []
       ]
     },
     "Read PDF Text": {

@@ -71,6 +71,7 @@ flowchart TD
     N13["Collect Created Tasks<br/><small>aggregate</small>"]
     N14["Post Recap to Slack<br/><small>slack</small>"]
     N15(["Ignore Other Events<br/><small>respondToWebhook</small>"])
+    N16{{"Any Tasks?<br/><small>if</small>"}}
     N0 --> N1
     N1 --> N2
     N2 -->|Zoom check| N3
@@ -80,10 +81,12 @@ flowchart TD
     N5 --> N6
     N6 --> N7
     N7 --> N8
-    N8 --> N11
+    N8 --> N16
     N11 --> N12
     N12 --> N13
     N13 --> N14
+    N16 -->|true| N11
+    N16 -->|false| N14
     N9 -.languageModel.-> N8
     N10 -.outputParser.-> N8
 

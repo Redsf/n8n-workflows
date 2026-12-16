@@ -4,7 +4,7 @@
 ![Workflow canvas](canvas.png)
 <!-- CANVAS:END -->
 
-A Vision AI pipeline that reads a receipt or invoice image with GPT 4o Vision, validates the extracted total and currency against the expected booking values, auto approves clean documents, flags the rest for human review, and logs every result to Google Sheets.
+A Vision AI pipeline that reads a receipt or invoice image with OpenAI vision (`gpt-5-mini`), validates the extracted total and currency against the expected booking values, auto approves clean documents, flags the rest for human review, and logs every result to Google Sheets.
 
 Built for hospitality finance and operations teams that need to verify guest receipts, deposits and supplier invoices at scale.
 
@@ -41,7 +41,7 @@ The image URL must be publicly reachable by the OpenAI API.
 ## Verdicts
 
 - **APPROVED** all checks passed within tolerance.
-- **REVIEW** a mismatch worth a human look, such as an amount outside tolerance.
+- **REVIEW** a mismatch worth a human look, such as an amount outside tolerance or no expected amount to compare with.
 - **REJECTED** low confidence or a missing total.
 - **ERROR** the vision call failed after retries.
 
@@ -87,6 +87,7 @@ flowchart LR
     N5 -->|true| N8
     N5 -->|false| N6
     N5 -->|false| N8
+    N7 --> N6
     N7 --> N8
     N8 --> N9
     N10 --> N11

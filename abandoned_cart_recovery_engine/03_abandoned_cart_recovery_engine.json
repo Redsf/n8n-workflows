@@ -12,7 +12,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Recover abandoned Shopify checkouts with Gmail and WhatsApp follow-ups\n\n### How it works\n1. A Shopify trigger fires when a shopper starts checkout.\n2. The workflow waits 15 minutes, then asks the Shopify Admin API whether an order now exists for that checkout.\n3. If the shopper finished on their own, the run ends and no message is sent.\n4. If not, it builds a recovery message with the cart summary, a discount code and the checkout link, and sends it by Gmail and WhatsApp at the same time.\n5. An Error Trigger posts any failure to a Slack channel.",
+        "content": "## Recover abandoned Shopify checkouts with Gmail and WhatsApp follow-ups\n\n### How it works\n1. A Shopify trigger fires when a shopper starts checkout.\n2. The workflow waits 15 minutes, then asks the Shopify Admin API whether an order now exists for that checkout.\n3. If the shopper finished on their own, the run ends and no message is sent.\n4. If not, it builds a recovery message with the cart summary, a discount code and the checkout link, and sends it by Gmail, and by WhatsApp if the shopper left a number and agreed to marketing messages.\n5. An Error Trigger posts any failure to a Slack channel.",
         "height": 346,
         "width": 560,
         "color": 7
@@ -28,7 +28,7 @@
     },
     {
       "parameters": {
-        "content": "### Set up steps (about 15 minutes)\n1. Connect your Shopify credential on **Checkout Abandoned**.\n2. Add a header-auth credential (Shopify Admin token) on **Check Order Status** and replace `YOUR_STORE` in the URL.\n3. Connect Gmail on **Send Recovery Email**.\n4. Connect WhatsApp Business Cloud on **Send Recovery WhatsApp** and set your phone number ID.\n5. Connect Slack on **Notify Ops** and pick your alerts channel.\n6. Change the discount code in **Build Recovery Message** and the delay in **Wait 15 Min** to match your offer.",
+        "content": "### Set up steps (about 15 minutes)\n1. Connect your Shopify credential on **Checkout Abandoned**.\n2. Add a header-auth credential (Shopify Admin token) on **Check Order Status** and replace `YOUR_STORE` in the URL.\n3. Connect Gmail on **Send Recovery Email**.\n4. Connect WhatsApp Business Cloud on **Send Recovery WhatsApp** set your phone number ID, and get your message template approved by WhatsApp.\n5. Connect Slack on **Notify Ops** and pick your alerts channel.\n6. Change the discount code in **Build Recovery Message** and the delay in **Wait 15 Min** to match your offer.",
         "height": 302,
         "width": 560,
         "color": 5
@@ -84,19 +84,33 @@
         0
       ],
       "parameters": {
-        "url": "=https://{{ $json.body.domain || \"YOUR_STORE\" }}.myshopify.com/admin/api/2024-01/orders.json",
+        "url": "https://YOUR_STORE.myshopify.com/admin/api/2026-10/orders.json",
         "sendQuery": true,
         "queryParameters": {
           "parameters": [
             {
-              "name": "checkout_token",
-              "value": "={{ $json.body.token }}"
+              "name": "status",
+              "value": "any"
+            },
+            {
+              "name": "created_at_min",
+              "value": "={{ $('Checkout Abandoned').item.json.created_at }}"
+            },
+            {
+              "name": "limit",
+              "value": "250"
+            },
+            {
+              "name": "fields",
+              "value": "id,checkout_token,email"
             }
           ]
         },
         "options": {
           "timeout": 10000
-        }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
       },
       "credentials": {
         "httpHeaderAuth": {
@@ -134,7 +148,7 @@
                 "type": "number",
                 "operation": "gt"
               },
-              "leftValue": "={{ ($json.orders || []).length }}",
+              "leftValue": "={{ ($json.orders || []).filter(o => o.checkout_token === $('Checkout Abandoned').item.json.token || (o.email && o.email === $('Checkout Abandoned').item.json.email)).length }}",
               "rightValue": 0
             }
           ]
@@ -168,19 +182,19 @@
               "id": "a1",
               "name": "customerEmail",
               "type": "string",
-              "value": "={{ $('Checkout Abandoned').item.json.body.email }}"
+              "value": "={{ $('Checkout Abandoned').item.json.email }}"
             },
             {
               "id": "a2",
               "name": "customerPhone",
               "type": "string",
-              "value": "={{ $('Checkout Abandoned').item.json.body.phone }}"
+              "value": "={{ $('Checkout Abandoned').item.json.phone }}"
             },
             {
               "id": "a3",
               "name": "cartSummary",
               "type": "string",
-              "value": "={{ ($('Checkout Abandoned').item.json.body.line_items || []).map(i => i.title + ' x' + i.quantity).join(', ') }}"
+              "value": "={{ ($('Checkout Abandoned').item.json.line_items || []).map(i => i.title + ' x' + i.quantity).join(', ') }}"
             },
             {
               "id": "a4",
@@ -192,7 +206,13 @@
               "id": "a5",
               "name": "recoveryUrl",
               "type": "string",
-              "value": "={{ $('Checkout Abandoned').item.json.body.abandoned_checkout_url }}"
+              "value": "={{ $('Checkout Abandoned').item.json.abandoned_checkout_url }}"
+            },
+            {
+              "id": "a6",
+              "name": "mayMessage",
+              "type": "boolean",
+              "value": "={{ $('Checkout Abandoned').item.json.buyer_accepts_marketing === true }}"
             }
           ]
         },
@@ -205,14 +225,14 @@
       "name": "Send Recovery Email",
       "type": "n8n-nodes-base.gmail",
       "position": [
-        1040,
+        1280,
         40
       ],
       "parameters": {
         "resource": "message",
         "operation": "send",
         "sendTo": "={{ $json.customerEmail }}",
-        "subject": "You left something in your cart 👀",
+        "subject": "You left something in your cart",
         "emailType": "html",
         "message": "=<p>Still thinking it over? Here's 10% off to finish checking out: <b>{{ $json.discountCode }}</b></p><p>{{ $json.cartSummary }}</p><p><a href=\"{{ $json.recoveryUrl }}\">Complete your order</a></p>",
         "options": {
@@ -234,16 +254,38 @@
       "name": "Send Recovery WhatsApp",
       "type": "n8n-nodes-base.whatsApp",
       "position": [
-        1040,
+        1280,
         200
       ],
       "parameters": {
         "resource": "message",
-        "operation": "send",
+        "operation": "sendTemplate",
         "phoneNumberId": "REPLACE_WITH_PHONE_NUMBER_ID",
         "recipientPhoneNumber": "={{ $json.customerPhone }}",
-        "messageType": "text",
-        "textBody": "=Hey! You left {{ $json.cartSummary }} in your cart. Use code {{ $json.discountCode }} for 10% off: {{ $json.recoveryUrl }}"
+        "template": "cart_reminder|en_US",
+        "components": {
+          "component": [
+            {
+              "type": "body",
+              "bodyParameters": {
+                "parameter": [
+                  {
+                    "type": "text",
+                    "text": "={{ $json.cartSummary }}"
+                  },
+                  {
+                    "type": "text",
+                    "text": "={{ $json.discountCode }}"
+                  },
+                  {
+                    "type": "text",
+                    "text": "={{ $json.recoveryUrl }}"
+                  }
+                ]
+              }
+            }
+          ]
+        }
       },
       "credentials": {
         "whatsAppApi": {
@@ -295,6 +337,74 @@
         }
       },
       "typeVersion": 2.3
+    },
+    {
+      "id": "d3227779-d50e-5b1d-95da-cf6dcc40e751",
+      "name": "Has Email?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1040,
+        -40
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "0ddba6a4-191d-5d71-8ec8-0fdd1f46e7e1",
+              "leftValue": "={{ !!$json.customerEmail && $json.mayMessage }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "e2313566-7345-5829-8a6d-8129002077e9",
+      "name": "Has Phone?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1040,
+        200
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c2778523-84e4-5287-8084-b72a8352d247",
+              "leftValue": "={{ !!$json.customerPhone && $json.mayMessage }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
     }
   ],
   "active": false,
@@ -361,12 +471,12 @@
       "main": [
         [
           {
-            "node": "Send Recovery Email",
+            "node": "Has Email?",
             "type": "main",
             "index": 0
           },
           {
-            "node": "Send Recovery WhatsApp",
+            "node": "Has Phone?",
             "type": "main",
             "index": 0
           }
@@ -378,6 +488,28 @@
         [
           {
             "node": "Notify Ops",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Email?": {
+      "main": [
+        [
+          {
+            "node": "Send Recovery Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Phone?": {
+      "main": [
+        [
+          {
+            "node": "Send Recovery WhatsApp",
             "type": "main",
             "index": 0
           }

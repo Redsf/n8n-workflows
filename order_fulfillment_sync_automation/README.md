@@ -16,7 +16,7 @@ This workflow has two independent triggers.
 1. **New Order Placed** (Shopify Trigger, `orders/create`) fires for every new order.
 2. **Book Courier** posts the order ID, shipping address and customer name to the courier's booking endpoint.
 3. **Booking Success?** (IF) checks whether a `tracking_number` came back.
-   - On success, **Update Order Tracking** writes the tracking number back onto the Shopify order as a tag, then **Notify Customer (Email)** and **Notify Customer (WhatsApp)** both send the tracking details in parallel.
+   - On success, **Update Order Tracking** writes the tracking number back onto the Shopify order as a tag and keeps the existing tags. **Save Shipment** adds the shipment to Postgres, so the polling path can follow it. Then **Notify Customer (Email)** and **Notify Customer (WhatsApp)** both send the tracking details in parallel.
    - On failure, **Flag Ops (Booking Failed)** posts the order number and shipping address to an ops Slack channel for manual follow-up.
 
 **Delivery polling path:**
@@ -31,11 +31,11 @@ This workflow has two independent triggers.
 ## Setup (about 20 minutes)
 
 1. **Shopify Admin API** — connect your credential on the **New Order Placed** trigger.
-2. **Shopify Admin Header Auth** — add a header-auth credential on **Update Order Tracking**, and replace `YOUR_STORE` in the URL if the order payload's `body.domain` doesn't resolve.
+2. **Shopify Admin Header Auth** — add a header-auth credential on **Update Order Tracking** and replace `YOUR_STORE` in the URL.
 3. **Courier API** — add a header-auth credential on **Book Courier** and **Get Courier Status**, pointing at your courier's real API base URL in place of `https://api.yourcourier.com`.
 4. **Gmail** — connect an account on **Notify Customer (Email)**.
-5. **WhatsApp Business Cloud** — connect your credential on **Notify Customer (WhatsApp)** and **Notify Stage Update**, and replace `REPLACE_WITH_PHONE_NUMBER_ID` with your WhatsApp phone number ID.
-6. **Postgres** — connect your database on **Get In-Transit Orders** and **Update Shipment Record**; both expect a `shipments` table with `order_id`, `tracking_number`, `last_stage`, `delivered` and `phone` columns.
+5. **WhatsApp Business Cloud** — connect your credential on **Notify Customer (WhatsApp)** and **Notify Stage Update**, and replace `REPLACE_WITH_PHONE_NUMBER_ID` with your WhatsApp phone number ID. Both messages use WhatsApp templates that you create and get approved first.
+6. **Postgres** — connect your database on **Get In-Transit Orders**, **Save Shipment** and **Update Shipment Record**; they expect a `shipments` table with `order_id`, `tracking_number`, `last_stage`, `delivered` and `phone` columns.
 7. **Slack** — connect an account on **Flag Ops (Booking Failed)** and **Notify Ops (Error)**, and replace `REPLACE_WITH_CHANNEL_ID` with your ops-fulfillment channel.
 
 ## Error handling
@@ -57,6 +57,7 @@ flowchart LR
         N4["Notify Customer (Email)<br/><small>gmail</small>"]
         N5["Notify Customer (WhatsApp)<br/><small>whatsApp</small>"]
         N6["Flag Ops (Booking Failed)<br/><small>slack</small>"]
+        N17["Save Shipment<br/><small>postgres</small>"]
     end
     subgraph G1 ["Poll Delivery Status"]
         N7(["Poll Delivery Status<br/><small>scheduleTrigger</small>"])
@@ -76,8 +77,7 @@ flowchart LR
     N1 --> N2
     N2 -->|true| N3
     N2 -->|false| N6
-    N3 --> N4
-    N3 --> N5
+    N3 --> N17
     N7 --> N8
     N8 --> N9
     N9 -->|done| N10
@@ -88,6 +88,8 @@ flowchart LR
     N13 --> N14
     N14 --> N9
     N15 --> N16
+    N17 --> N4
+    N17 --> N5
 
     class N0,N7 trigger
     class N15 errorPath

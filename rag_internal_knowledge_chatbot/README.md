@@ -15,15 +15,16 @@ This workflow runs two independent flows off two triggers.
 **Nightly index sync:**
 
 1. **Nightly Sync (2am)** fires once a day.
-2. **Search Notion Pages** and **Search Drive Files** run in parallel, pulling the full page/file list from each source.
+2. **Search Notion Pages** and **Search Drive Files** run in parallel, pulling the page and file list from each source. From Drive it takes Google Docs and plain text files.
 3. **Combine Doc Sources** merges both lists into one stream.
 4. **Normalize Doc List** (Code node) reshapes every item into a common `{id, title, url, source}` structure.
 5. **Process Each Doc** loops through the documents one at a time (batch size 1).
-6. **Is Notion Doc?** branches on the `source` field:
+6. **Remove Old Copy** deletes the previous version of that document from Pinecone, so old text never comes back in answers.
+7. **Is Notion Doc?** branches on the `source` field:
    - Notion path: **Get Notion Page Blocks** fetches the page's blocks, then **Flatten Notion Text** joins the block text into a single content string.
    - Drive path: **Download Drive File** downloads the binary, **Extract Drive Text** pulls plain text out of it, then **Build Drive Doc** assembles the same `{id, title, url, source, content}` shape.
-7. **Pinecone: Insert Docs** upserts each document into Pinecone, embedding it via **Insert Embeddings** and chunking/loading it through **Doc Loader**, which attaches title, url, and source as metadata.
-8. The loop feeds back into **Process Each Doc** until every document is processed, then falls through to **Sync Done**.
+8. **Pinecone: Insert Docs** upserts each document into Pinecone, embedding it via **Insert Embeddings** and chunking/loading it through **Doc Loader**, which attaches title, url, and source as metadata.
+9. The loop feeds back into **Process Each Doc** until every document is processed, then falls through to **Sync Done**.
 
 **Slack Q&A:**
 
@@ -39,7 +40,7 @@ This workflow runs two independent flows off two triggers.
 1. **Notion** — connect your account in **Search Notion Pages** and **Get Notion Page Blocks**.
 2. **Google Drive** — connect your account in **Search Drive Files** and **Download Drive File**.
 3. **OpenAI** — add your key in **Insert Embeddings**, **Retrieval Embeddings**, and **OpenAI Chat Model (Q&A)** (uses `text-embedding-3-small` for embeddings and `gpt-5-mini` for chat).
-4. **Pinecone** — connect your account in **Pinecone: Insert Docs** and **Knowledge Base (RAG Tool)**, and set your actual index name in both nodes (replace the `REPLACE_WITH_PINECONE_INDEX` placeholder).
+4. **Pinecone** — connect your account in **Pinecone: Insert Docs** and **Knowledge Base (RAG Tool)**, and set your actual index name in both nodes (replace the `REPLACE_WITH_PINECONE_INDEX` placeholder). Put the index host in the URL of **Remove Old Copy**.
 5. **Slack** — connect your account in **Slack Q&A Trigger**, **Reply in Thread**, and **Notify Ops**. Enable the `app_mention` event on your Slack app, set the target channel ID in **Slack Q&A Trigger** (replace `REPLACE_WITH_CHANNEL_ID`), and set the ops-alerts channel in **Notify Ops**.
 
 All credential IDs in this workflow are placeholders (`REPLACE_WITH_CREDENTIAL_ID`) — assign your own n8n credentials to each node before activating.
@@ -72,6 +73,7 @@ flowchart LR
         N13["Pinecone: Insert Docs<br/><small>vectorStorePinecone</small>"]
         N14["Insert Embeddings<br/><small>embeddingsOpenAi</small>"]
         N15["Doc Loader<br/><small>documentDefaultDataLoader</small>"]
+        N25["Remove Old Copy<br/><small>httpRequest</small>"]
     end
     subgraph G1 ["Slack Q&amp;A Trigger"]
         N16(["Slack Q&amp;A Trigger<br/><small>slackTrigger</small>"])
@@ -93,7 +95,7 @@ flowchart LR
     N3 --> N4
     N4 --> N5
     N5 -->|done| N6
-    N5 -->|loop| N7
+    N5 -->|loop| N25
     N7 -->|true| N8
     N7 -->|false| N10
     N8 --> N9
@@ -106,6 +108,7 @@ flowchart LR
     N17 --> N18
     N18 --> N22
     N23 --> N24
+    N25 --> N7
     N14 -.embedding.-> N13
     N15 -.document.-> N13
     N19 -.languageModel.-> N18

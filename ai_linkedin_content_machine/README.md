@@ -17,28 +17,25 @@ Built for founders, consultants and thought leaders in the AI/tech space who wan
 5. **Merge** combines all five sources into one item.
 6. **Aggregate & Rank Topics** (Code) normalizes every item, removes duplicates by title fingerprint, scores each topic for relevance using keyword weighting, recency and engagement, and picks the single top-ranked topic.
 7. **For text content** (LangChain Agent, backed by **OpenAI Chat Model** on GPT-5-mini) writes the LinkedIn post — hook, body, closing question and hashtags — following a strict ghostwriting system prompt (no weak openers, no buzzwords, 150–300 words).
-8. In parallel, **Image generation** (LangChain Agent, backed by **Google Gemini Chat Model**) and **Generate an image** (Gemini 2.5 Flash "Nano Banana" image model) produce a matching visual for the post.
-9. **Download Generated Image** fetches the generated image binary via HTTP.
-10. **Quality Gate Check** (Code) runs the drafted post through 10 automated checks — word count, hook strength, hashtag count/placement, paragraph length, buzzword usage, closing question quality, character count — and computes a pass/fail verdict plus a fix list.
-11. **Quality Gate** (IF) branches on `approved`: passing posts go straight to merging; failing posts are sent to **Regenerate & Fix Post** (OpenAI GPT-4.1-mini), which rewrites the post using the itemized fix instructions before continuing.
-12. **Merge Post + Image** (Code) combines the final post text with the downloaded image binary.
-13. **Upload Image to LinkedIn** uploads the image as LinkedIn media.
-14. **Post to LinkedIn** publishes the post with the attached image to the configured LinkedIn person profile.
-15. **Log Success** (Code) logs the published post ID, topic, source and stats to the execution log.
-16. **Error Handler** (Code) — parallel branch off the Quality Gate path — captures failures and logs the topic and error details.
+8. For a post that passes, **Image generation** (LangChain Agent, backed by **Google Gemini Chat Model**) and **Generate an image** (Gemini 2.5 Flash "Nano Banana" image model) produce a matching visual for the post.
+9. **Quality Gate Check** (Code) runs the drafted post through 10 automated checks — word count, hook strength, hashtag count/placement, paragraph length, buzzword usage, closing question quality, character count — and computes a pass/fail verdict plus a fix list.
+10. **Quality Gate** (IF) branches on `approved`. Failing posts go through **Tries Left?** to **Regenerate & Fix Post** (OpenAI `gpt-5-mini`), which rewrites the post from the list of problems and has it checked again. After three tries, **Stop: Needs a Person** ends the run and nothing is published.
+11. **Merge Post + Image** (Code) combines the final post text with the generated image.
+12. **Post to LinkedIn** publishes the post with the attached image to the configured LinkedIn person profile.
+13. **Log Success** (Code) logs the published post ID, topic, source and stats to the execution log.
 
 ## Setup (about 20 minutes)
 
 1. **Apify** — add your Apify OAuth2 credentials in the **Reddit** node (uses the "Reddit Posts Scraper" actor).
 2. **SerpApi** — add your SerpApi key in **Google_trends search** for Google Trends data.
-3. **OpenAI** — add your API key in **OpenAI Chat Model** (used by the post-writing agent, GPT-5-mini) and in **Regenerate & Fix Post** (GPT-4.1-mini fallback).
+3. **OpenAI** — add your API key in **OpenAI Chat Model** (used by the post-writing agent, GPT-5-mini) and in **Regenerate & Fix Post** (`gpt-5-mini`).
 4. **Google Gemini** — add your Google Gemini (PaLM) API key in **Google Gemini Chat Model** and **Generate an image** (Nano Banana image model).
-5. **LinkedIn** — connect LinkedIn OAuth2 in **Upload Image to LinkedIn** and **Post to LinkedIn**; replace the hardcoded `urn:li:person:{{ $credentials.linkedInPersonId }}` reference in **Post to LinkedIn** with your own LinkedIn person URN.
+5. **LinkedIn** — connect LinkedIn OAuth2 in **Post to LinkedIn** and replace `REPLACE_WITH_YOUR_PERSON_ID` with your own.
 6. No webhook or external trigger is required — this workflow runs on demand or can be wired to a Schedule Trigger for daily automated posting.
 
 ## Error handling
 
-The Quality Gate enforces a minimum 7/10 score plus three critical checks (word count, hashtag count, closing question) before a post is allowed to publish; anything that fails is automatically rewritten by **Regenerate & Fix Post** using the specific list of failed checks. A separate **Error Handler** branch catches and logs any failure with the topic and error payload for troubleshooting, though it is not wired to a live alert channel (e.g. Slack/email) — logging is console/execution-log only.
+The Quality Gate enforces a minimum 7/10 score plus three critical checks (word count, hashtag count, closing question) before a post is allowed to publish; anything that fails is rewritten by **Regenerate & Fix Post** and checked again, up to three times. There is no Error Trigger in this workflow. Import [Workflow Error Handler](../workflow_error_handler) and select it under *Workflow settings → Error workflow* to be told when a run fails.
 
 ---
 
@@ -46,61 +43,56 @@ The Quality Gate enforces a minimum 7/10 score plus three critical checks (word 
 ## Architecture
 
 ```mermaid
-flowchart LR
-    subgraph G0 ["When clicking ‘Execute workflow’"]
-        N0["Aggregate &amp; Rank Topics<br/><small>code</small>"]
-        N1["Download Generated Image<br/><small>httpRequest</small>"]
-        N2["Quality Gate Check<br/><small>code</small>"]
-        N3{{"Quality Gate<br/><small>if</small>"}}
-        N4["Regenerate &amp; Fix Post<br/><small>openAi</small>"]
-        N5["Merge Post + Image<br/><small>code</small>"]
-        N6["Upload Image to LinkedIn<br/><small>linkedIn</small>"]
-        N7["Post to LinkedIn<br/><small>linkedIn</small>"]
-        N8["Log Success<br/><small>code</small>"]
-        N10(["When clicking ‘Execute workflow’<br/><small>manualTrigger</small>"])
-        N11["Reddit<br/><small>apify</small>"]
-        N12["TechCrunch<br/><small>rssFeedRead</small>"]
-        N13["The Verge<br/><small>rssFeedRead</small>"]
-        N14["Wired<br/><small>rssFeedRead</small>"]
-        N15["Google_trends search<br/><small>serpApi</small>"]
-        N16["Merge<br/><small>merge</small>"]
-        N17["OpenAI Chat Model<br/><small>lmChatOpenAi</small>"]
-        N18["Generate an image<br/><small>googleGemini</small>"]
-        N19["Google Gemini Chat Model<br/><small>lmChatGoogleGemini</small>"]
-        N20["Image generation<br/><small>agent</small>"]
-        N21["For text content<br/><small>agent</small>"]
-    end
-    subgraph G1 ["Unwired node"]
-        N9["Error Handler<br/><small>code</small>"]
-    end
-    N0 --> N21
-    N2 --> N3
-    N3 -->|true| N5
-    N3 -->|false| N4
+flowchart TD
+    N0["Aggregate &amp; Rank Topics<br/><small>code</small>"]
+    N1["Quality Gate Check<br/><small>code</small>"]
+    N2{{"Quality Gate<br/><small>if</small>"}}
+    N3["Regenerate &amp; Fix Post<br/><small>openAi</small>"]
+    N4["Merge Post + Image<br/><small>code</small>"]
+    N5["Post to LinkedIn<br/><small>linkedIn</small>"]
+    N6["Log Success<br/><small>code</small>"]
+    N7["Stop: Needs a Person<br/><small>code</small>"]
+    N8(["When clicking ‘Execute workflow’<br/><small>manualTrigger</small>"])
+    N9["Reddit<br/><small>apify</small>"]
+    N10["TechCrunch<br/><small>rssFeedRead</small>"]
+    N11["The Verge<br/><small>rssFeedRead</small>"]
+    N12["Wired<br/><small>rssFeedRead</small>"]
+    N13["Google_trends search<br/><small>serpApi</small>"]
+    N14["Merge<br/><small>merge</small>"]
+    N15["OpenAI Chat Model<br/><small>lmChatOpenAi</small>"]
+    N16["Generate an image<br/><small>googleGemini</small>"]
+    N17["Google Gemini Chat Model<br/><small>lmChatGoogleGemini</small>"]
+    N18["Image generation<br/><small>agent</small>"]
+    N19["For text content<br/><small>agent</small>"]
+    N20{{"Tries Left?<br/><small>if</small>"}}
+    N0 --> N19
+    N1 --> N2
+    N2 -->|true| N18
+    N2 -->|false| N20
+    N3 --> N1
     N4 --> N5
-    N1 --> N5
     N5 --> N6
-    N6 --> N7
-    N7 --> N8
-    N10 --> N11
-    N10 --> N12
-    N10 --> N13
+    N8 --> N9
+    N8 --> N10
+    N8 --> N11
+    N8 --> N12
+    N8 --> N13
+    N9 --> N14
     N10 --> N14
-    N10 --> N15
-    N11 --> N16
-    N12 --> N16
-    N13 --> N16
-    N14 --> N16
-    N15 --> N16
-    N16 --> N0
-    N16 --> N20
-    N18 --> N1
-    N21 --> N2
-    N17 -.languageModel.-> N21
-    N19 -.languageModel.-> N20
+    N11 --> N14
+    N12 --> N14
+    N13 --> N14
+    N14 --> N0
+    N16 --> N4
+    N18 --> N16
+    N19 --> N1
+    N20 -->|true| N3
+    N20 -->|false| N7
+    N15 -.languageModel.-> N19
+    N17 -.languageModel.-> N18
 
-    class N10 trigger
-    class N17,N19 aiSubnode
+    class N8 trigger
+    class N15,N17 aiSubnode
     classDef trigger stroke-width:3px
     classDef aiSubnode stroke-dasharray:5 3
     classDef errorPath stroke-width:3px,stroke-dasharray:2 2

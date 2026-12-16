@@ -192,6 +192,7 @@ def build(out: Path, base_url: str) -> None:
     for name in ("styles.css", "app.js"):
         shutil.copyfile(SITE_SRC / name, out / name)
     shutil.copyfile(ROOT / "assets" / "portfolio-hero.png", out / "og.png")
+    shutil.copytree(SITE_SRC / "share", out / "share")
     (out / ".nojekyll").touch()
     print(f"Built {len(items)} workflows, {len(all_apps)} apps, {len(categories)} categories -> {out}")
 

@@ -37,7 +37,10 @@ No dedicated error-handling nodes are present. A failed download, embedding call
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-![Architecture diagram](architecture.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="architecture-dark.svg">
+  <img alt="Architecture diagram" src="architecture.svg">
+</picture>
 
-> Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
+> Pill = trigger, diamond or hexagon = decision. AI models, memory and tools are listed inside the step that uses them. Dashed lines go back round a loop.
 <!-- ARCHITECTURE:END -->

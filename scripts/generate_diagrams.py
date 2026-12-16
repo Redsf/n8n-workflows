@@ -1,12 +1,9 @@
 #!/usr/bin/env python3
-"""Generate each workflow's architecture diagram (architecture.svg) from its JSON.
+"""Generate each workflow's architecture diagrams (light and dark SVG) from its JSON.
 
 Every diagram is derived from the workflow export, so the two cannot drift. Run
-with --check in CI to fail when a README or diagram is stale.
-
-The diagrams are drawn ahead of time and committed as SVG files, so they show
-even where GitHub's live Mermaid viewer fails to load. Drawing needs Node and
-Playwright (see scripts/render_diagrams.js); --check needs only Python.
+with --check in CI to fail when a README or diagram is stale. Only Python is
+needed. Stage names for the headline workflows live in diagram_stages.json.
 
     python3 scripts/generate_diagrams.py           # rewrite READMEs in place
     python3 scripts/generate_diagrams.py --check    # exit 1 if any README is stale
@@ -15,21 +12,21 @@ Playwright (see scripts/render_diagrams.js); --check needs only Python.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import re
-import subprocess
 import sys
 from collections import defaultdict
 from pathlib import Path
+
+import diagram_svg
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 ARCH_START = "<!-- ARCHITECTURE:START -->"
 ARCH_END = "<!-- ARCHITECTURE:END -->"
 
-SVG_NAME = "architecture.svg"
-RENDERER = Path(__file__).with_name("render_diagrams.js")
+SVG_FILES = {"light": "architecture.svg", "dark": "architecture-dark.svg"}
+STAGES_FILE = Path(__file__).with_name("diagram_stages.json")
 
 # Mermaid lays sibling subgraphs out perpendicular to the flow direction, and
 # GitHub scales a diagram down to the width of the README column. So a
@@ -76,16 +73,6 @@ def is_decision(node: dict) -> bool:
         "textClassifier",
         "sentimentAnalysis",
     }
-
-
-def escape_label(text: str) -> str:
-    """Mermaid node labels are quoted, so inner quotes need entities."""
-    return (
-        text.replace("&", "&amp;")
-        .replace('"', "&quot;")
-        .replace("<", "&lt;")
-        .replace(">", "&gt;")
-    )
 
 
 def output_labels(node: dict, count: int) -> list[str | None]:
@@ -203,104 +190,30 @@ def component_title(group: list[str], by_name: dict) -> str:
     return "Unwired node" if len(group) == 1 else "Unwired fragment"
 
 
-def render(workflow: dict) -> str:
+def render(workflow: dict, theme: str, stages=None) -> str:
     nodes, main_edges, ai_edges = build_graph(workflow)
-    if not nodes:
-        return ""
-
-    names = [n["name"] for n in nodes]
     by_name = {n["name"]: n for n in nodes}
-    node_id = {name: f"N{i}" for i, name in enumerate(names)}
-
-    components = connected_components(names, main_edges + ai_edges)
-    direction = (
-        DIRECTION_SINGLE_ISLAND if len(components) == 1 else DIRECTION_MULTI_ISLAND
-    )
-    lines = [f"flowchart {direction}"]
-
-    def declare(name: str, indent: str) -> str:
-        node = by_name[name]
-        label = f"{escape_label(name)}<br/><small>{escape_label(short_type(node))}</small>"
-        if is_trigger(node):
-            body = f'(["{label}"])'
-        elif is_decision(node):
-            body = f'{{{{"{label}"}}}}'
-        else:
-            body = f'["{label}"]'
-        return f"{indent}{node_id[name]}{body}"
-
-    if len(components) == 1:
-        for name in names:
-            lines.append(declare(name, "    "))
-    else:
-        # Islands are the norm here (error handlers, secondary triggers). Naming
-        # each one keeps the reader from wondering why fragments float apart.
-        for index, group in enumerate(components):
-            title = escape_label(component_title(group, by_name))
-            lines.append(f'    subgraph G{index} ["{title}"]')
-            for name in group:
-                lines.append(declare(name, "        "))
-            lines.append("    end")
-
-    for source, target, label in main_edges:
-        arrow = f"-->|{escape_label(label)}|" if label else "-->"
-        lines.append(f"    {node_id[source]} {arrow} {node_id[target]}")
-
-    for source, target, kind in ai_edges:
-        lines.append(f"    {node_id[source]} -.{escape_label(kind)}.-> {node_id[target]}")
-
-    # Roles are conveyed with stroke only. Any fill or text colour would break
-    # under whichever of GitHub's two themes it was not picked for.
-    roles = defaultdict(list)
-    for name in names:
-        node = by_name[name]
-        if node.get("disabled"):
-            roles["disabled"].append(node_id[name])
-        elif short_type(node) == "errorTrigger":
-            roles["errorPath"].append(node_id[name])
-        elif is_trigger(node):
-            roles["trigger"].append(node_id[name])
-    subnode_targets = {source for source, _, _ in ai_edges}
-    for name in names:
-        if name in subnode_targets and not by_name[name].get("disabled"):
-            roles["aiSubnode"].append(node_id[name])
-
-    if roles:
-        lines.append("")
-        for role, ids in roles.items():
-            lines.append(f"    class {','.join(ids)} {role}")
-        lines.append("    classDef trigger stroke-width:3px")
-        lines.append("    classDef aiSubnode stroke-dasharray:5 3")
-        lines.append("    classDef errorPath stroke-width:3px,stroke-dasharray:2 2")
-        lines.append("    classDef disabled stroke-dasharray:1 4,opacity:0.45")
-
-    return "\n".join(lines)
+    components = connected_components(list(by_name), main_edges + ai_edges)
+    titles = [component_title(group, by_name) for group in components]
+    return diagram_svg.draw(nodes, main_edges, ai_edges, components, titles, theme, stages)
 
 
 def build_section() -> str:
     note = (
-        "\n> Shapes: rounded = trigger, hexagon = branch point. "
-        "Dashed borders mark AI sub-nodes; dotted edges are the model, memory "
-        "and tool connections feeding an agent. Faded nodes are disabled in "
-        "this export.\n"
+        "\n> Pill = trigger, diamond or hexagon = decision. AI models, memory and "
+        "tools are listed inside the step that uses them. Dashed lines go back "
+        "round a loop.\n"
     )
-    return (
-        f"{ARCH_START}\n## Architecture\n\n![Architecture diagram]({SVG_NAME})\n{note}{ARCH_END}"
+    picture = (
+        "<picture>\n"
+        f'  <source media="(prefers-color-scheme: dark)" srcset="{SVG_FILES["dark"]}">\n'
+        f'  <img alt="Architecture diagram" src="{SVG_FILES["light"]}">\n'
+        "</picture>"
     )
+    return f"{ARCH_START}\n## Architecture\n\n{picture}\n{note}{ARCH_END}"
 
 
 NON_WORKFLOW_DIRS = {"scripts", "assets", "site", "_site"}
-
-
-def source_stamp(diagram: str) -> str:
-    """Marker stored in the SVG, tying it to the diagram source it was drawn from."""
-    return f"<!-- source:{hashlib.sha256(diagram.encode()).hexdigest()} -->"
-
-
-def draw(jobs: list[dict]) -> None:
-    subprocess.run(
-        ["node", str(RENDERER)], input=json.dumps(jobs), text=True, check=True
-    )
 
 
 def workflow_dirs() -> list[Path]:
@@ -323,7 +236,7 @@ def main() -> int:
     stale: list[str] = []
     problems: list[str] = []
     written = 0
-    jobs: list[dict] = []
+    stages = json.loads(STAGES_FILE.read_text())
 
     for directory in workflow_dirs():
         readme = directory / "README.md"
@@ -346,20 +259,24 @@ def main() -> int:
             problems.append(f"{readme}: no ARCHITECTURE markers")
             continue
 
-        diagram = render(workflow)
-        stamp = source_stamp(diagram)
-        svg = directory / SVG_NAME
-        drawn = svg.exists() and stamp in svg.read_text()
-        if not drawn:
-            jobs.append({"source": diagram, "stamp": stamp, "out": str(svg)})
+        try:
+            wanted = {
+                directory / name: render(workflow, theme, stages.get(directory.name))
+                for theme, name in SVG_FILES.items()
+            }
+        except ValueError as exc:
+            problems.append(f"{directory.name}: {exc}")
+            continue
+        wanted[readme] = pattern.sub(lambda _: build_section(), text)
 
-        section = build_section()
-        updated = pattern.sub(lambda _: section, text)
+        changed = [p for p, body in wanted.items() if not p.exists() or p.read_text() != body]
+        if not changed:
+            continue
         if args.check:
-            if updated != text or not drawn:
-                stale.append(directory.name)
-        elif updated != text:
-            readme.write_text(updated)
+            stale.append(directory.name)
+        else:
+            for path in changed:
+                path.write_text(wanted[path])
             written += 1
 
     for problem in problems:
@@ -378,9 +295,7 @@ def main() -> int:
         print(f"All {len(workflow_dirs())} diagrams match their workflow JSON.")
         return 0
 
-    if jobs:
-        draw(jobs)
-    print(f"Updated {written} README(s), drew {len(jobs)} diagram(s).")
+    print(f"Updated {written} workflow(s).")
     return 1 if problems else 0
 
 

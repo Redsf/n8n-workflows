@@ -39,46 +39,7 @@ curl -X POST https://YOUR-N8N/webhook/missed-call \
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["Twilio Call Status<br/><small>webhook</small>"])
-    N1["Business Settings<br/><small>set</small>"]
-    N2["Normalize Call<br/><small>set</small>"]
-    N3{{"Missed Call?<br/><small>if</small>"}}
-    N4(["Acknowledge Missed Call<br/><small>respondToWebhook</small>"])
-    N5["Find Caller in HubSpot<br/><small>hubspot</small>"]
-    N6{{"During Business Hours?<br/><small>if</small>"}}
-    N7["Text Back (Open Hours)<br/><small>twilio</small>"]
-    N8{{"Known Contact?<br/><small>if</small>"}}
-    N9["Text Back (After Hours)<br/><small>twilio</small>"]
-    N10(["Acknowledge Answered Call<br/><small>respondToWebhook</small>"])
-    N11["Create Callback Task<br/><small>hubspot</small>"]
-    N12["Alert Team<br/><small>slack</small>"]
-    N13["Build Call Log Row<br/><small>set</small>"]
-    N14["Log Missed Call<br/><small>googleSheets</small>"]
-    N0 --> N1
-    N1 --> N2
-    N2 --> N3
-    N3 -->|true| N4
-    N3 -->|false| N10
-    N4 --> N5
-    N5 --> N6
-    N6 -->|true| N7
-    N6 -->|false| N9
-    N7 --> N8
-    N8 -->|true| N11
-    N8 -->|false| N12
-    N9 --> N8
-    N11 --> N12
-    N12 --> N13
-    N13 --> N14
-
-    class N0,N4,N10 trigger
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

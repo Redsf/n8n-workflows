@@ -45,53 +45,7 @@ Template placeholders: `{{customer_name}}`, `{{address}}`, `{{scope}}`, `{{line_
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["Estimate Requested<br/><small>webhook</small>"])
-    N1["Quote Settings<br/><small>set</small>"]
-    N2["Normalize Request<br/><small>set</small>"]
-    N3{{"Valid Request?<br/><small>if</small>"}}
-    N4(["Confirm Request<br/><small>respondToWebhook</small>"])
-    N5["Save Contact to HubSpot<br/><small>hubspot</small>"]
-    N6["Draft Quote with AI<br/><small>chainLlm</small>"]
-    N7["Claude Model<br/><small>lmChatAnthropic</small>"]
-    N8["Quote Schema<br/><small>outputParserStructured</small>"]
-    N9["Build Quote Data<br/><small>code</small>"]
-    N10["Copy Quote Template<br/><small>googleDrive</small>"]
-    N11["Fill Quote<br/><small>googleDocs</small>"]
-    N12["Approve Quote<br/><small>slack</small>"]
-    N13{{"Approved?<br/><small>if</small>"}}
-    N14["Export Quote as PDF<br/><small>googleDrive</small>"]
-    N15["Email Quote<br/><small>gmail</small>"]
-    N16["Create Deal<br/><small>hubspot</small>"]
-    N17["Note Quote on Hold<br/><small>slack</small>"]
-    N18(["Reject Invalid Request<br/><small>respondToWebhook</small>"])
-    N0 --> N1
-    N1 --> N2
-    N2 --> N3
-    N3 -->|true| N4
-    N3 -->|false| N18
-    N4 --> N5
-    N5 --> N6
-    N6 --> N9
-    N9 --> N10
-    N10 --> N11
-    N11 --> N12
-    N12 --> N13
-    N13 -->|true| N14
-    N13 -->|false| N17
-    N14 --> N15
-    N15 --> N16
-    N7 -.languageModel.-> N6
-    N8 -.outputParser.-> N6
-
-    class N0,N4,N18 trigger
-    class N7,N8 aiSubnode
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

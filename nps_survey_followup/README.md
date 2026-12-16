@@ -43,51 +43,7 @@ Built for service businesses that want to hear about a bad experience before it 
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["Daily 10 AM<br/><small>scheduleTrigger</small>"])
-    N1(["NPS Survey<br/><small>formTrigger</small>"])
-    N2["Survey Settings<br/><small>set</small>"]
-    N3{{"Which Trigger?<br/><small>switch</small>"}}
-    N4["Read Completed Jobs<br/><small>googleSheets</small>"]
-    N5["Pick Customers to Survey<br/><small>code</small>"]
-    N6["Email Survey Link<br/><small>gmail</small>"]
-    N7["Mark Surveyed<br/><small>googleSheets</small>"]
-    N8["Normalize Answer<br/><small>set</small>"]
-    N9["Read the Comment<br/><small>chainLlm</small>"]
-    N10["Claude Model<br/><small>lmChatAnthropic</small>"]
-    N11["Comment Schema<br/><small>outputParserStructured</small>"]
-    N12{{"Score Band<br/><small>switch</small>"}}
-    N13["Alert Owner<br/><small>slack</small>"]
-    N14["Create Call-Back Task<br/><small>hubspot</small>"]
-    N15["Ask for Review<br/><small>gmail</small>"]
-    N16["Log Response<br/><small>googleSheets</small>"]
-    N0 --> N2
-    N1 --> N2
-    N2 --> N3
-    N3 -->|send surveys| N4
-    N3 -->|answer received| N8
-    N4 --> N5
-    N5 --> N6
-    N6 --> N7
-    N8 --> N9
-    N9 --> N12
-    N12 -->|detractor| N13
-    N12 -->|promoter| N15
-    N12 -->|fallback| N16
-    N13 --> N14
-    N14 --> N16
-    N15 --> N16
-    N10 -.languageModel.-> N9
-    N11 -.outputParser.-> N9
-
-    class N0,N1 trigger
-    class N10,N11 aiSubnode
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

@@ -38,38 +38,7 @@ Built for landscaping, HVAC, gutter, pest and pool businesses whose quiet months
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["Mondays 9 AM<br/><small>scheduleTrigger</small>"])
-    N1["Season Settings<br/><small>set</small>"]
-    N2["Read Customers<br/><small>googleSheets</small>"]
-    N3["Pick Seasonal Offers<br/><small>code</small>"]
-    N4["Write Seasonal Reminder<br/><small>chainLlm</small>"]
-    N5["Claude Model<br/><small>lmChatAnthropic</small>"]
-    N6["Reminder Schema<br/><small>outputParserStructured</small>"]
-    N7["Email Reminder<br/><small>gmail</small>"]
-    N8{{"Has Phone?<br/><small>if</small>"}}
-    N9["Text Reminder<br/><small>twilio</small>"]
-    N10["Mark Season Reminded<br/><small>googleSheets</small>"]
-    N0 --> N1
-    N1 --> N2
-    N2 --> N3
-    N3 --> N4
-    N4 --> N7
-    N7 --> N8
-    N8 -->|true| N9
-    N8 -->|false| N10
-    N9 --> N10
-    N5 -.languageModel.-> N4
-    N6 -.outputParser.-> N4
-
-    class N0 trigger
-    class N5,N6 aiSubnode
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

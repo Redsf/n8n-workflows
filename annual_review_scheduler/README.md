@@ -39,32 +39,7 @@ Built for RIAs and financial advisors who must offer every client a periodic rev
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["Mondays 9 AM<br/><small>scheduleTrigger</small>"])
-    N1["Review Settings<br/><small>set</small>"]
-    N2["Get Booked Reviews<br/><small>googleCalendar</small>"]
-    N3["Read Client List<br/><small>googleSheets</small>"]
-    N4["Find Reviews Due<br/><small>code</small>"]
-    N5["Email Review Invite<br/><small>gmail</small>"]
-    N6["Create Advisor Follow-Up<br/><small>hubspot</small>"]
-    N7["Log Compliance Record<br/><small>googleSheets</small>"]
-    N8["Update Client Row<br/><small>googleSheets</small>"]
-    N0 --> N1
-    N1 --> N2
-    N2 --> N3
-    N3 --> N4
-    N4 --> N5
-    N5 --> N6
-    N6 --> N7
-    N7 --> N8
-
-    class N0 trigger
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

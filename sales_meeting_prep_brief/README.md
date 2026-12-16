@@ -52,39 +52,7 @@ From a test run with one sample meeting and sample HubSpot and website data:
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["Weekdays 7:30am<br/><small>scheduleTrigger</small>"])
-    N1["Prep Settings<br/><small>set</small>"]
-    N2["Get Today's Meetings<br/><small>googleCalendar</small>"]
-    N3["External Meetings Only<br/><small>code</small>"]
-    N4["Look Up Contact in HubSpot<br/><small>hubspot</small>"]
-    N5["Fetch Company Website<br/><small>httpRequest</small>"]
-    N6["Extract Website Text<br/><small>html</small>"]
-    N7["Write Prep Brief with AI<br/><small>chainLlm</small>"]
-    N8["Claude Model<br/><small>lmChatAnthropic</small>"]
-    N9["Collect Briefs<br/><small>aggregate</small>"]
-    N10["Send Brief on WhatsApp<br/><small>whatsApp</small>"]
-    N11["Email the Same Brief<br/><small>gmail</small>"]
-    N0 --> N1
-    N1 --> N2
-    N2 --> N3
-    N3 --> N4
-    N4 --> N5
-    N5 --> N6
-    N6 --> N7
-    N7 --> N9
-    N9 --> N10
-    N9 --> N11
-    N8 -.languageModel.-> N7
-
-    class N0 trigger
-    class N8 aiSubnode
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

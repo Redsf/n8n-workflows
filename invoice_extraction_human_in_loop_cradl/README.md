@@ -88,65 +88,7 @@ Worth knowing before running this unattended:
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart LR
-    subgraph G0 ["Gmail Trigger"]
-        N0(["Gmail Trigger<br/><small>gmailTrigger</small>"])
-        N1["Filter &amp; Flag Attachments<br/><small>code</small>"]
-        N2{{"Has PDF?<br/><small>if</small>"}}
-        N3["Extract invoice details with AI<br/><small>cradlAi</small>"]
-        N4["Validate &amp; Score<br/><small>code</small>"]
-        N5["Fetch Existing Invoice Numbers<br/><small>googleSheets</small>"]
-        N6["Duplicate Check<br/><small>code</small>"]
-        N7{{"Already Recorded?<br/><small>if</small>"}}
-        N8["Skip Duplicate<br/><small>noOp</small>"]
-        N9{{"Needs Review?<br/><small>if</small>"}}
-        N10["Request Approval (Slack)<br/><small>slack</small>"]
-        N11{{"Approved?<br/><small>if</small>"}}
-        N12["Add invoice line to Google Sheets<br/><small>googleSheets</small>"]
-        N13["Label as Recorded<br/><small>gmail</small>"]
-        N14["Mark as Read<br/><small>gmail</small>"]
-        N16["One Invoice at a Time<br/><small>splitInBatches</small>"]
-        N17["No Attachment Notice<br/><small>slack</small>"]
-        N18["One Row per Line<br/><small>code</small>"]
-        N19["Notify Manual Entry Needed<br/><small>slack</small>"]
-    end
-    subgraph G1 ["Error handling"]
-        N15(["On Workflow Error<br/><small>errorTrigger</small>"])
-        N20["Notify Failure<br/><small>slack</small>"]
-    end
-    N0 --> N1
-    N1 --> N16
-    N2 -->|true| N3
-    N2 -->|false| N17
-    N3 --> N4
-    N4 --> N5
-    N5 --> N6
-    N6 --> N7
-    N7 -->|true| N8
-    N7 -->|false| N9
-    N8 --> N14
-    N9 -->|true| N10
-    N9 -->|false| N18
-    N10 --> N11
-    N11 -->|true| N18
-    N11 -->|false| N19
-    N12 --> N13
-    N13 --> N14
-    N15 --> N20
-    N16 -->|loop| N2
-    N14 --> N16
-    N17 --> N14
-    N18 --> N12
-    N19 --> N14
-
-    class N0 trigger
-    class N15 errorPath
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

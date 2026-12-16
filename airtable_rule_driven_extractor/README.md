@@ -47,35 +47,7 @@ From a test run on a sample invoice with four rules (Invoice Number, Invoice Dat
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["Document Marked Ready<br/><small>airtableTrigger</small>"])
-    N1["Extractor Settings<br/><small>set</small>"]
-    N2["Download Attachment<br/><small>httpRequest</small>"]
-    N3["Read Document Text<br/><small>extractFromFile</small>"]
-    N4["Load Field Rules<br/><small>airtable</small>"]
-    N5["Build Extraction Prompt<br/><small>code</small>"]
-    N6["Extract Fields with AI<br/><small>chainLlm</small>"]
-    N7["Claude Model<br/><small>lmChatAnthropic</small>"]
-    N8["Check Values<br/><small>code</small>"]
-    N9["Write Back to Airtable<br/><small>airtable</small>"]
-    N0 --> N1
-    N1 --> N2
-    N2 --> N3
-    N3 --> N4
-    N4 --> N5
-    N5 --> N6
-    N6 --> N8
-    N8 --> N9
-    N7 -.languageModel.-> N6
-
-    class N0 trigger
-    class N7 aiSubnode
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

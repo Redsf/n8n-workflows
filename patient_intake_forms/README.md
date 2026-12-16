@@ -39,43 +39,7 @@ Built for dental, chiropractic, physio and small medical practices where new pat
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["Daily 8 AM<br/><small>scheduleTrigger</small>"])
-    N1(["Patient Intake Form<br/><small>formTrigger</small>"])
-    N2["Intake Settings<br/><small>set</small>"]
-    N3{{"Which Trigger?<br/><small>switch</small>"}}
-    N4["Get Upcoming Appointments<br/><small>googleCalendar</small>"]
-    N5["Pick New Patients<br/><small>code</small>"]
-    N6["Email Intake Link<br/><small>gmail</small>"]
-    N7["Check Completeness<br/><small>code</small>"]
-    N8{{"Card Uploaded?<br/><small>if</small>"}}
-    N9["Save Insurance Card<br/><small>googleDrive</small>"]
-    N10["Save Intake<br/><small>googleSheets</small>"]
-    N11["Mark Intake Done<br/><small>googleCalendar</small>"]
-    N12["Tell Front Desk<br/><small>slack</small>"]
-    N13["Read Appointment<br/><small>googleCalendar</small>"]
-    N0 --> N2
-    N1 --> N2
-    N2 --> N3
-    N3 -->|send intake links| N4
-    N3 -->|intake received| N7
-    N4 --> N5
-    N5 --> N6
-    N7 --> N8
-    N8 -->|true| N9
-    N8 -->|false| N10
-    N9 --> N10
-    N10 --> N13
-    N11 --> N12
-    N13 --> N11
-
-    class N0,N1 trigger
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

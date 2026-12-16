@@ -42,62 +42,7 @@ The Quality Gate enforces a minimum 7/10 score plus three critical checks (word 
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0["Aggregate &amp; Rank Topics<br/><small>code</small>"]
-    N1["Quality Gate Check<br/><small>code</small>"]
-    N2{{"Quality Gate<br/><small>if</small>"}}
-    N3["Regenerate &amp; Fix Post<br/><small>openAi</small>"]
-    N4["Merge Post + Image<br/><small>code</small>"]
-    N5["Post to LinkedIn<br/><small>linkedIn</small>"]
-    N6["Log Success<br/><small>code</small>"]
-    N7["Stop: Needs a Person<br/><small>code</small>"]
-    N8(["When clicking ‘Execute workflow’<br/><small>manualTrigger</small>"])
-    N9["Reddit<br/><small>apify</small>"]
-    N10["TechCrunch<br/><small>rssFeedRead</small>"]
-    N11["The Verge<br/><small>rssFeedRead</small>"]
-    N12["Wired<br/><small>rssFeedRead</small>"]
-    N13["Google_trends search<br/><small>serpApi</small>"]
-    N14["Merge<br/><small>merge</small>"]
-    N15["OpenAI Chat Model<br/><small>lmChatOpenAi</small>"]
-    N16["Generate an image<br/><small>googleGemini</small>"]
-    N17["Google Gemini Chat Model<br/><small>lmChatGoogleGemini</small>"]
-    N18["Image generation<br/><small>agent</small>"]
-    N19["For text content<br/><small>agent</small>"]
-    N20{{"Tries Left?<br/><small>if</small>"}}
-    N0 --> N19
-    N1 --> N2
-    N2 -->|true| N18
-    N2 -->|false| N20
-    N3 --> N1
-    N4 --> N5
-    N5 --> N6
-    N8 --> N9
-    N8 --> N10
-    N8 --> N11
-    N8 --> N12
-    N8 --> N13
-    N9 --> N14
-    N10 --> N14
-    N11 --> N14
-    N12 --> N14
-    N13 --> N14
-    N14 --> N0
-    N16 --> N4
-    N18 --> N16
-    N19 --> N1
-    N20 -->|true| N3
-    N20 -->|false| N7
-    N15 -.languageModel.-> N19
-    N17 -.languageModel.-> N18
-
-    class N8 trigger
-    class N15,N17 aiSubnode
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

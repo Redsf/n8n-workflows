@@ -54,45 +54,7 @@ We do not currently hold ISO 27001 certification, so we have no certificate to p
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["RFP Upload Form<br/><small>formTrigger</small>"])
-    N1["RFP Settings<br/><small>set</small>"]
-    N2["Read RFP Text<br/><small>extractFromFile</small>"]
-    N3["Load Capability Library<br/><small>googleDocs</small>"]
-    N4["List Questions with AI<br/><small>chainLlm</small>"]
-    N5["Claude Model<br/><small>lmChatAnthropic</small>"]
-    N6["Question List Schema<br/><small>outputParserStructured</small>"]
-    N7["One Item per Question<br/><small>splitOut</small>"]
-    N8["Answer Question with AI<br/><small>chainLlm</small>"]
-    N9["Claude Answer Model<br/><small>lmChatAnthropic</small>"]
-    N10["Answer Schema<br/><small>outputParserStructured</small>"]
-    N11["Build Response Draft<br/><small>code</small>"]
-    N12["Create Response Doc<br/><small>googleDocs</small>"]
-    N13["Fill Response Doc<br/><small>googleDocs</small>"]
-    N14["Tell Bid Team<br/><small>slack</small>"]
-    N0 --> N1
-    N1 --> N2
-    N2 --> N3
-    N3 --> N4
-    N4 --> N7
-    N7 --> N8
-    N8 --> N11
-    N11 --> N12
-    N12 --> N13
-    N13 --> N14
-    N5 -.languageModel.-> N4
-    N6 -.outputParser.-> N4
-    N9 -.languageModel.-> N8
-    N10 -.outputParser.-> N8
-
-    class N0 trigger
-    class N5,N6,N9,N10 aiSubnode
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

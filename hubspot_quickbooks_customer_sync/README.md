@@ -42,35 +42,7 @@ Create a single-line text property `quickbooks_id` on HubSpot contacts first.
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["Every Hour<br/><small>scheduleTrigger</small>"])
-    N1["Sync Settings<br/><small>set</small>"]
-    N2["Get Changed Customers<br/><small>hubspot</small>"]
-    N3["Get QuickBooks Customers<br/><small>quickbooks</small>"]
-    N4["Match and Compare<br/><small>code</small>"]
-    N5{{"Route by Action<br/><small>switch</small>"}}
-    N6["Create QuickBooks Customer<br/><small>quickbooks</small>"]
-    N7["Save QuickBooks ID to HubSpot<br/><small>hubspot</small>"]
-    N8["Update QuickBooks Customer<br/><small>quickbooks</small>"]
-    N9["Log Sync<br/><small>googleSheets</small>"]
-    N0 --> N1
-    N1 --> N2
-    N2 --> N3
-    N3 --> N4
-    N4 --> N5
-    N5 -->|create| N6
-    N5 -->|update| N8
-    N6 --> N7
-    N7 --> N9
-    N8 --> N9
-
-    class N0 trigger
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

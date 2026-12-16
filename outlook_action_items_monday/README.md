@@ -49,37 +49,7 @@ The FYI about the client's office move was correctly ignored.
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["New Outlook Email<br/><small>microsoftOutlookTrigger</small>"])
-    N1["Task Settings<br/><small>set</small>"]
-    N2["Clean Email<br/><small>set</small>"]
-    N3["Find Action Items with AI<br/><small>chainLlm</small>"]
-    N4["Claude Model<br/><small>lmChatAnthropic</small>"]
-    N5["Task Schema<br/><small>outputParserStructured</small>"]
-    N6{{"Any Tasks?<br/><small>if</small>"}}
-    N7["One Item per Task<br/><small>splitOut</small>"]
-    N8["Create monday Item<br/><small>mondayCom</small>"]
-    N9["Collect New Items<br/><small>aggregate</small>"]
-    N10["Tell Owner on Slack<br/><small>slack</small>"]
-    N0 --> N1
-    N1 --> N2
-    N2 --> N3
-    N3 --> N6
-    N6 --> N7
-    N7 --> N8
-    N8 --> N9
-    N9 --> N10
-    N4 -.languageModel.-> N3
-    N5 -.outputParser.-> N3
-
-    class N0 trigger
-    class N4,N5 aiSubnode
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

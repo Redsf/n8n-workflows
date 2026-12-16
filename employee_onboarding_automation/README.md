@@ -40,48 +40,7 @@ Built for HR teams who want new-hire day-one communications handled automaticall
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["Onboarding Form<br/><small>formTrigger</small>"])
-    N1["Store Form Data<br/><small>code</small>"]
-    N2["Groq Model<br/><small>lmChatGroq</small>"]
-    N3["Welcome Email → New Hire<br/><small>gmail</small>"]
-    N4["Notification Email → HR Team<br/><small>gmail</small>"]
-    N5["Notification Email → Manager<br/><small>gmail</small>"]
-    N6["System Access Request → IT Team<br/><small>gmail</small>"]
-    N7["Slack Intro → General Channel<br/><small>slack</small>"]
-    N8["Write All Messages<br/><small>agent</small>"]
-    N9["Structured Output Parser<br/><small>outputParserStructured</small>"]
-    N10["Download Policy<br/><small>googleDrive</small>"]
-    N11["Download Handbook<br/><small>googleDrive</small>"]
-    N12["Merge<br/><small>merge</small>"]
-    N13["Aggregate<br/><small>aggregate</small>"]
-    N14["Add to Staff Sheet<br/><small>googleSheets</small>"]
-    N15["Slack Note → HR<br/><small>slack</small>"]
-    N0 --> N1
-    N1 --> N8
-    N8 --> N11
-    N10 --> N12
-    N11 --> N10
-    N11 --> N12
-    N12 --> N13
-    N13 --> N3
-    N13 --> N4
-    N13 --> N5
-    N13 --> N6
-    N13 --> N7
-    N13 --> N14
-    N13 --> N15
-    N2 -.languageModel.-> N8
-    N9 -.outputParser.-> N8
-
-    class N0 trigger
-    class N2,N9 aiSubnode
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

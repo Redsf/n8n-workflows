@@ -40,34 +40,7 @@ Built for small litigation practices whose docket lives in one person's spreadsh
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["Weekdays 7 AM<br/><small>scheduleTrigger</small>"])
-    N1["Docket Settings<br/><small>set</small>"]
-    N2["Read Deadlines<br/><small>googleSheets</small>"]
-    N3["Plan Deadlines<br/><small>code</small>"]
-    N4{{"Route by Action<br/><small>switch</small>"}}
-    N5["Add to Docket Calendar<br/><small>googleCalendar</small>"]
-    N6["Mark Calendared<br/><small>googleSheets</small>"]
-    N7["Remind Attorney<br/><small>gmail</small>"]
-    N8["Save Reminder<br/><small>googleSheets</small>"]
-    N9["Escalate Overdue<br/><small>slack</small>"]
-    N0 --> N1
-    N1 --> N2
-    N2 --> N3
-    N3 --> N4
-    N4 -->|calendar| N5
-    N4 -->|remind| N7
-    N4 -->|overdue| N9
-    N5 --> N6
-    N7 --> N8
-
-    class N0 trigger
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

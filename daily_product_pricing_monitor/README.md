@@ -42,46 +42,7 @@ There is no dedicated error-handling branch (no Error Trigger or retry/notify-on
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0["Clear Memory and Normalize Columns<br/><small>code</small>"]
-    N1["Loop Through Each Product<br/><small>splitInBatches</small>"]
-    N2["Prepare Search Query<br/><small>code</small>"]
-    N3["Search Google Shopping Prices<br/><small>httpRequest</small>"]
-    N4["Analyze Pricing Gap<br/><small>code</small>"]
-    N5["Save Result to Memory<br/><small>code</small>"]
-    N6["Send Slack Pricing Alert<br/><small>slack</small>"]
-    N7["Continue to Next Product<br/><small>noOp</small>"]
-    N8["Build Daily Summary Report<br/><small>code</small>"]
-    N9["Email Daily Report<br/><small>gmail</small>"]
-    N10["Get Products<br/><small>googleSheets</small>"]
-    N11["Post Daily Summary<br/><small>slack</small>"]
-    N12["Log to Price History Sheet<br/><small>googleSheets</small>"]
-    N13(["Schedule Trigger<br/><small>scheduleTrigger</small>"])
-    N14{{"Price Far Off?<br/><small>if</small>"}}
-    N0 --> N1
-    N1 -->|done| N8
-    N1 -->|loop| N2
-    N2 --> N3
-    N3 --> N4
-    N4 --> N5
-    N5 --> N12
-    N6 --> N7
-    N7 --> N1
-    N8 --> N9
-    N8 --> N11
-    N10 --> N0
-    N12 --> N14
-    N13 --> N10
-    N14 -->|true| N6
-    N14 -->|false| N7
-
-    class N13 trigger
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

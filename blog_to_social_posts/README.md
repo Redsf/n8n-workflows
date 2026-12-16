@@ -44,43 +44,7 @@ From a test run with a short sample article:
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["New Blog Post<br/><small>rssFeedReadTrigger</small>"])
-    N1["Social Settings<br/><small>set</small>"]
-    N2["Fetch Article<br/><small>httpRequest</small>"]
-    N3["Extract Article Text<br/><small>html</small>"]
-    N4["Write Social Posts with AI<br/><small>chainLlm</small>"]
-    N5["Claude Model<br/><small>lmChatAnthropic</small>"]
-    N6["Social Posts Schema<br/><small>outputParserStructured</small>"]
-    N7["Approve Posts<br/><small>slack</small>"]
-    N8{{"Approved?<br/><small>if</small>"}}
-    N9["Post to LinkedIn<br/><small>linkedIn</small>"]
-    N10["Post to X<br/><small>twitter</small>"]
-    N11["Note Posts Skipped<br/><small>slack</small>"]
-    N12["One Article at a Time<br/><small>splitInBatches</small>"]
-    N0 --> N1
-    N1 --> N12
-    N2 --> N3
-    N3 --> N4
-    N4 --> N7
-    N7 --> N8
-    N8 -->|true| N9
-    N8 -->|false| N11
-    N9 --> N10
-    N12 -->|loop| N2
-    N10 --> N12
-    N11 --> N12
-    N5 -.languageModel.-> N4
-    N6 -.outputParser.-> N4
-
-    class N0 trigger
-    class N5,N6 aiSubnode
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

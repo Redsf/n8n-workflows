@@ -50,43 +50,7 @@ Only the first passed the minimum score of 7.
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["Monthly on the 2nd<br/><small>scheduleTrigger</small>"])
-    N1["Job Search Settings<br/><small>set</small>"]
-    N2["Pick Latest Thread<br/><small>code</small>"]
-    N3["Load Thread Comments<br/><small>httpRequest</small>"]
-    N4["One Item per Job Post<br/><small>code</small>"]
-    N5["Score Fit with AI<br/><small>chainLlm</small>"]
-    N6["Claude Model<br/><small>lmChatAnthropic</small>"]
-    N7["Fit Schema<br/><small>outputParserStructured</small>"]
-    N8{{"Strong Matches Only<br/><small>filter</small>"}}
-    N9["Build Match Row<br/><small>set</small>"]
-    N10["Save Matches<br/><small>googleSheets</small>"]
-    N11["Collect Matches<br/><small>aggregate</small>"]
-    N12["Email Match Digest<br/><small>gmail</small>"]
-    N13["Find Who's Hiring Threads<br/><small>httpRequest</small>"]
-    N0 --> N1
-    N2 --> N3
-    N3 --> N4
-    N4 --> N5
-    N5 --> N8
-    N8 --> N9
-    N9 --> N10
-    N10 --> N11
-    N11 --> N12
-    N1 --> N13
-    N13 --> N2
-    N6 -.languageModel.-> N5
-    N7 -.outputParser.-> N5
-
-    class N0 trigger
-    class N6,N7 aiSubnode
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

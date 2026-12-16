@@ -43,27 +43,7 @@ From a test run with three sample products:
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["Shopping Chat<br/><small>chatTrigger</small>"])
-    N1["Shop Settings<br/><small>set</small>"]
-    N2["Shopping Assistant<br/><small>agent</small>"]
-    N3["Claude Model<br/><small>lmChatAnthropic</small>"]
-    N4["Memory<br/><small>memoryBufferWindow</small>"]
-    N5["Search Products<br/><small>wooCommerceTool</small>"]
-    N0 --> N1
-    N1 --> N2
-    N3 -.languageModel.-> N2
-    N5 -.tool.-> N2
-    N4 -.memory.-> N2
-
-    class N0 trigger
-    class N3,N4,N5 aiSubnode
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

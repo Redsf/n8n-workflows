@@ -47,37 +47,7 @@ From a test run with a sample two-role resume (Mar 2023â€“present and Sep 2021â€
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["Resume Upload Form<br/><small>formTrigger</small>"])
-    N1["Parser Settings<br/><small>set</small>"]
-    N2["Read Resume Text<br/><small>extractFromFile</small>"]
-    N3{{"Readable Text?<br/><small>if</small>"}}
-    N4["Parse Resume with AI<br/><small>chainLlm</small>"]
-    N5["Claude Model<br/><small>lmChatAnthropic</small>"]
-    N6["Resume Schema<br/><small>outputParserStructured</small>"]
-    N7["Build Candidate Row<br/><small>set</small>"]
-    N8["Save Candidate<br/><small>googleSheets</small>"]
-    N9["Notify Recruiter<br/><small>slack</small>"]
-    N10["Flag Unreadable Resume<br/><small>slack</small>"]
-    N0 --> N1
-    N1 --> N2
-    N2 --> N3
-    N3 -->|true| N4
-    N3 -->|false| N10
-    N4 --> N7
-    N7 --> N8
-    N8 --> N9
-    N5 -.languageModel.-> N4
-    N6 -.outputParser.-> N4
-
-    class N0 trigger
-    class N5,N6 aiSubnode
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

@@ -39,47 +39,7 @@ Open the hosted form URL from **Client Uploads Documents**. The welcome email fr
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["Client Uploads Documents<br/><small>formTrigger</small>"])
-    N1["Find Client in Tracker<br/><small>googleSheets</small>"]
-    N2{{"Known Client?<br/><small>if</small>"}}
-    N3["Split Uploaded Files<br/><small>code</small>"]
-    N4["Save to Client Folder<br/><small>googleDrive</small>"]
-    N5["Read PDF Text<br/><small>extractFromFile</small>"]
-    N6["Check Document<br/><small>chainLlm</small>"]
-    N7["Claude Model<br/><small>lmChatAnthropic</small>"]
-    N8["Document Check Schema<br/><small>outputParserStructured</small>"]
-    N9["Update Checklist<br/><small>code</small>"]
-    N10["Save Progress<br/><small>googleSheets</small>"]
-    N11{{"All Documents In?<br/><small>if</small>"}}
-    N12["Email: All Received<br/><small>gmail</small>"]
-    N13["Ready for Kickoff<br/><small>slack</small>"]
-    N14["Email: Still Needed<br/><small>gmail</small>"]
-    N15["Flag Unknown Uploader<br/><small>slack</small>"]
-    N0 --> N1
-    N1 --> N2
-    N2 -->|true| N3
-    N2 -->|false| N15
-    N3 --> N4
-    N3 --> N5
-    N5 --> N6
-    N6 --> N9
-    N9 --> N10
-    N10 --> N11
-    N11 -->|true| N12
-    N11 -->|false| N14
-    N12 --> N13
-    N7 -.languageModel.-> N6
-    N8 -.outputParser.-> N6
-
-    class N0 trigger
-    class N7,N8 aiSubnode
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

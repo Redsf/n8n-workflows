@@ -44,31 +44,7 @@ From a test run with a sample cleaning-company guide:
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["Website Chat<br/><small>chatTrigger</small>"])
-    N1["Chat Settings<br/><small>set</small>"]
-    N2["Brand Assistant<br/><small>agent</small>"]
-    N3["Claude Model<br/><small>lmChatAnthropic</small>"]
-    N4["Visitor Memory<br/><small>memoryBufferWindow</small>"]
-    N5["Read Company Guide<br/><small>googleDocsTool</small>"]
-    N6["Save Lead<br/><small>googleSheetsTool</small>"]
-    N7["Notify Sales Team<br/><small>slackTool</small>"]
-    N0 --> N1
-    N1 --> N2
-    N3 -.languageModel.-> N2
-    N4 -.memory.-> N2
-    N5 -.tool.-> N2
-    N6 -.tool.-> N2
-    N7 -.tool.-> N2
-
-    class N0 trigger
-    class N3,N4,N5,N6,N7 aiSubnode
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

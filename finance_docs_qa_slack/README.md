@@ -51,47 +51,7 @@ From a test run with two sample Northwind Supplies invoices indexed. Question: "
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["New Finance Email<br/><small>gmailTrigger</small>"])
-    N1["Finance Settings<br/><small>set</small>"]
-    N2(["Slack /finance Command<br/><small>webhook</small>"])
-    N3{{"Route by Entry<br/><small>switch</small>"}}
-    N4["Store in Qdrant<br/><small>vectorStoreQdrant</small>"]
-    N5["Embeddings (Storing)<br/><small>embeddingsOpenAi</small>"]
-    N6["Attachment Loader<br/><small>documentDefaultDataLoader</small>"]
-    N7["Split into Chunks<br/><small>textSplitterRecursiveCharacterTextSplitter</small>"]
-    N8{{"Finance Channel Only<br/><small>filter</small>"}}
-    N9(["Tell Slack We Are On It<br/><small>respondToWebhook</small>"])
-    N10["Search Finance Docs<br/><small>vectorStoreQdrant</small>"]
-    N11["Embeddings (Search)<br/><small>embeddingsOpenAi</small>"]
-    N12["Gather Passages<br/><small>aggregate</small>"]
-    N13["Answer from Documents<br/><small>chainLlm</small>"]
-    N14["Claude Model<br/><small>lmChatAnthropic</small>"]
-    N15["Post Answer in Slack<br/><small>slack</small>"]
-    N0 --> N1
-    N1 --> N3
-    N2 --> N1
-    N3 -->|Store documents| N4
-    N3 -->|Answer question| N8
-    N8 --> N9
-    N9 --> N10
-    N10 --> N12
-    N12 --> N13
-    N13 --> N15
-    N5 -.embedding.-> N4
-    N6 -.document.-> N4
-    N7 -.textSplitter.-> N6
-    N11 -.embedding.-> N10
-    N14 -.languageModel.-> N13
-
-    class N0,N2,N9 trigger
-    class N5,N6,N7,N11,N14 aiSubnode
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

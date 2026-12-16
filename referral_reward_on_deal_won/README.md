@@ -38,30 +38,7 @@ curl -X POST https://YOUR-N8N/webhook/referral-deal-won \
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["Deal Won<br/><small>webhook</small>"])
-    N1["Won Deal Details<br/><small>set</small>"]
-    N2["Find Open Referral<br/><small>googleSheets</small>"]
-    N3{{"Was a Referral?<br/><small>if</small>"}}
-    N4["Ask Finance to Send Reward<br/><small>slack</small>"]
-    N5["Tell Referrer the Good News<br/><small>gmail</small>"]
-    N6["Mark Reward Sent<br/><small>googleSheets</small>"]
-    N7["Not a Referral Deal<br/><small>noOp</small>"]
-    N0 --> N1
-    N1 --> N2
-    N2 --> N3
-    N3 -->|true| N4
-    N3 -->|false| N7
-    N4 --> N5
-    N5 --> N6
-
-    class N0 trigger
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

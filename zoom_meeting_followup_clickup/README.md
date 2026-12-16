@@ -53,50 +53,7 @@ From a test run with a short sample transcript (meeting on 26 Nov):
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["Zoom Event<br/><small>webhook</small>"])
-    N1["Meeting Settings<br/><small>set</small>"]
-    N2{{"Route Zoom Event<br/><small>switch</small>"}}
-    N3["Sign Zoom Challenge<br/><small>crypto</small>"]
-    N4(["Answer Zoom Check<br/><small>respondToWebhook</small>"])
-    N5(["Acknowledge Zoom<br/><small>respondToWebhook</small>"])
-    N6["Download Transcript<br/><small>httpRequest</small>"]
-    N7["Clean Transcript<br/><small>code</small>"]
-    N8["Write Minutes with AI<br/><small>chainLlm</small>"]
-    N9["Claude Model<br/><small>lmChatAnthropic</small>"]
-    N10["Minutes Schema<br/><small>outputParserStructured</small>"]
-    N11["One Item per Action<br/><small>splitOut</small>"]
-    N12["Create ClickUp Task<br/><small>clickUp</small>"]
-    N13["Collect Created Tasks<br/><small>aggregate</small>"]
-    N14["Post Recap to Slack<br/><small>slack</small>"]
-    N15(["Ignore Other Events<br/><small>respondToWebhook</small>"])
-    N16{{"Any Tasks?<br/><small>if</small>"}}
-    N0 --> N1
-    N1 --> N2
-    N2 -->|Zoom check| N3
-    N2 -->|Transcript ready| N5
-    N2 -->|fallback| N15
-    N3 --> N4
-    N5 --> N6
-    N6 --> N7
-    N7 --> N8
-    N8 --> N16
-    N11 --> N12
-    N12 --> N13
-    N13 --> N14
-    N16 -->|true| N11
-    N16 -->|false| N14
-    N9 -.languageModel.-> N8
-    N10 -.outputParser.-> N8
-
-    class N0,N4,N5,N15 trigger
-    class N9,N10 aiSubnode
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

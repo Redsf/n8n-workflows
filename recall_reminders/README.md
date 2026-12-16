@@ -43,34 +43,7 @@ Built for dental, optometry and vet practices where a quarter of patients drift 
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["Weekdays 10 AM<br/><small>scheduleTrigger</small>"])
-    N1["Recall Settings<br/><small>set</small>"]
-    N2["Read Patient Recalls<br/><small>googleSheets</small>"]
-    N3["Find Due Recalls<br/><small>code</small>"]
-    N4{{"Route by Step<br/><small>switch</small>"}}
-    N5["Email Recall<br/><small>gmail</small>"]
-    N6["Text Recall<br/><small>twilio</small>"]
-    N7["Add to Call List<br/><small>slack</small>"]
-    N8["Save Recall Step<br/><small>googleSheets</small>"]
-    N0 --> N1
-    N1 --> N2
-    N2 --> N3
-    N3 --> N4
-    N4 -->|email| N5
-    N4 -->|text| N6
-    N4 -->|call list| N7
-    N5 --> N8
-    N6 --> N8
-    N7 --> N8
-
-    class N0 trigger
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

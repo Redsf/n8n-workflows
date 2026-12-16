@@ -40,37 +40,7 @@ Built for law firms and other hourly practices that lose billable time to 'I'll 
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["Weekdays 5 PM<br/><small>scheduleTrigger</small>"])
-    N1["Billing Settings<br/><small>set</small>"]
-    N2["Read Time Entries<br/><small>googleSheets</small>"]
-    N3["Read Team<br/><small>googleSheets</small>"]
-    N4["Check Hours<br/><small>code</small>"]
-    N5{{"Route<br/><small>switch</small>"}}
-    N6["Remind to Enter Time<br/><small>gmail</small>"]
-    N7["Review Narratives<br/><small>chainLlm</small>"]
-    N8["Claude Model<br/><small>lmChatAnthropic</small>"]
-    N9["Prebill Schema<br/><small>outputParserStructured</small>"]
-    N10["Email Prebill to Partner<br/><small>gmail</small>"]
-    N0 --> N1
-    N1 --> N2
-    N2 --> N3
-    N3 --> N4
-    N4 --> N5
-    N5 -->|remind| N6
-    N5 -->|prebill| N7
-    N7 --> N10
-    N8 -.languageModel.-> N7
-    N9 -.outputParser.-> N7
-
-    class N0 trigger
-    class N8,N9 aiSubnode
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

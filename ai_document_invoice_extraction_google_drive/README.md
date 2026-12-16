@@ -34,53 +34,7 @@ The two AI calls retry three times. An unreadable AI answer becomes a row in "Ne
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart LR
-    subgraph G0 ["Google Drive Trigger"]
-        N0{{"Complete?<br/><small>if</small>"}}
-        N1(["Google Drive Trigger<br/><small>googleDriveTrigger</small>"])
-        N2["Download File<br/><small>googleDrive</small>"]
-        N3["Check the File<br/><small>code</small>"]
-        N4["Classify Document with AI<br/><small>httpRequest</small>"]
-        N5["Parse Classification<br/><small>code</small>"]
-        N6["Build Extraction Prompt<br/><small>code</small>"]
-        N7["Extract Data with AI<br/><small>httpRequest</small>"]
-        N8["Parse &amp; Validate Extraction<br/><small>code</small>"]
-        N9["Save Extraction<br/><small>googleSheets</small>"]
-        N10["Flag for Review<br/><small>googleSheets</small>"]
-        N11["One File at a Time<br/><small>splitInBatches</small>"]
-        N12{{"File OK?<br/><small>if</small>"}}
-        N13["Say What Is Wrong<br/><small>slack</small>"]
-    end
-    subgraph G1 ["Error handling"]
-        N14(["Error Trigger<br/><small>errorTrigger</small>"])
-        N15["Tell the Team<br/><small>slack</small>"]
-    end
-    N0 -->|true| N9
-    N0 -->|false| N10
-    N1 --> N11
-    N2 --> N3
-    N3 --> N12
-    N4 --> N5
-    N5 --> N6
-    N6 --> N7
-    N7 --> N8
-    N8 --> N0
-    N9 --> N11
-    N10 --> N11
-    N11 -->|loop| N2
-    N12 -->|true| N4
-    N12 -->|false| N13
-    N13 --> N11
-    N14 --> N15
-
-    class N1 trigger
-    class N14 errorPath
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

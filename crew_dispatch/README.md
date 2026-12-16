@@ -50,34 +50,7 @@ Notes: Gate code 4411
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["Daily 5 PM<br/><small>scheduleTrigger</small>"])
-    N1["Dispatch Settings<br/><small>set</small>"]
-    N2["Get Tomorrow's Jobs<br/><small>googleCalendar</small>"]
-    N3["Read Crew Roster<br/><small>googleSheets</small>"]
-    N4["Build Job List<br/><small>code</small>"]
-    N5["Post Dispatch Board<br/><small>slack</small>"]
-    N6["Build Messages<br/><small>code</small>"]
-    N7{{"Route Message<br/><small>switch</small>"}}
-    N8["Email Arrival Window<br/><small>gmail</small>"]
-    N9["Text Crew Lead<br/><small>twilio</small>"]
-    N0 --> N1
-    N1 --> N2
-    N2 --> N3
-    N3 --> N4
-    N4 --> N5
-    N5 --> N6
-    N6 --> N7
-    N7 -->|customer| N8
-    N7 -->|crew| N9
-
-    class N0 trigger
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

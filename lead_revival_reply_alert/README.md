@@ -29,20 +29,7 @@ Not applicable — this workflow polls Gmail every 15 minutes rather than receiv
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["Reply Received<br/><small>gmailTrigger</small>"])
-    N1["Alert Rep of Reply<br/><small>slack</small>"]
-    N2["Mark Reply as Read<br/><small>gmail</small>"]
-    N0 --> N1
-    N1 --> N2
-
-    class N0 trigger
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

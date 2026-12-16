@@ -44,45 +44,7 @@ From a test run with a sample finance policy:
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["New File in Storage<br/><small>webhook</small>"])
-    N1["Docs Settings<br/><small>set</small>"]
-    N2(["Team Docs Chat<br/><small>chatTrigger</small>"])
-    N3{{"Route by Entry<br/><small>switch</small>"}}
-    N4{{"Supported File Type<br/><small>filter</small>"}}
-    N5["Download from Storage<br/><small>httpRequest</small>"]
-    N6["Index in Supabase<br/><small>vectorStoreSupabase</small>"]
-    N7["Embeddings (Indexing)<br/><small>embeddingsOpenAi</small>"]
-    N8["File Loader<br/><small>documentDefaultDataLoader</small>"]
-    N9["Split into Chunks<br/><small>textSplitterRecursiveCharacterTextSplitter</small>"]
-    N10["Docs Agent<br/><small>agent</small>"]
-    N11["Claude Model<br/><small>lmChatAnthropic</small>"]
-    N12["Chat Memory<br/><small>memoryBufferWindow</small>"]
-    N13["Search Team Docs<br/><small>vectorStoreSupabase</small>"]
-    N14["Embeddings (Search)<br/><small>embeddingsOpenAi</small>"]
-    N0 --> N1
-    N1 --> N3
-    N2 --> N1
-    N3 -->|Index new file| N4
-    N3 -->|Answer question| N10
-    N4 --> N5
-    N5 --> N6
-    N7 -.embedding.-> N6
-    N8 -.document.-> N6
-    N9 -.textSplitter.-> N8
-    N11 -.languageModel.-> N10
-    N12 -.memory.-> N10
-    N13 -.tool.-> N10
-    N14 -.embedding.-> N13
-
-    class N0,N2 trigger
-    class N7,N8,N9,N11,N12,N13,N14 aiSubnode
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

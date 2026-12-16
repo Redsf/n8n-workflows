@@ -50,44 +50,7 @@ Template placeholders: `{{client_name}}`, `{{service}}`, `{{fee}}`, `{{tax_year}
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["New Engagement<br/><small>webhook</small>"])
-    N1["Engagement Settings<br/><small>set</small>"]
-    N2["Normalize Client<br/><small>set</small>"]
-    N3{{"Valid Client?<br/><small>if</small>"}}
-    N4(["Confirm Engagement<br/><small>respondToWebhook</small>"])
-    N5(["Reject Bad Data<br/><small>respondToWebhook</small>"])
-    N6["Copy Letter Template<br/><small>googleDrive</small>"]
-    N7["Fill Letter<br/><small>googleDocs</small>"]
-    N8["Share Letter with Client<br/><small>googleDrive</small>"]
-    N9["Ask Client to Accept<br/><small>gmail</small>"]
-    N10{{"Accepted?<br/><small>if</small>"}}
-    N11["Save Client to HubSpot<br/><small>hubspot</small>"]
-    N12["Send Intake Form<br/><small>gmail</small>"]
-    N13["Log Acceptance<br/><small>googleSheets</small>"]
-    N14["Alert Partner<br/><small>slack</small>"]
-    N0 --> N1
-    N1 --> N2
-    N2 --> N3
-    N3 -->|true| N4
-    N3 -->|false| N5
-    N4 --> N6
-    N6 --> N7
-    N7 --> N8
-    N8 --> N9
-    N9 --> N10
-    N10 -->|true| N11
-    N10 -->|false| N14
-    N11 --> N12
-    N12 --> N13
-
-    class N0,N4,N5 trigger
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

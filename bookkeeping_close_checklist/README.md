@@ -40,41 +40,7 @@ Built for bookkeeping firms where month-end close means 30 copy-pasted checklist
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["1st of Month 8 AM<br/><small>scheduleTrigger</small>"])
-    N1["Close Settings<br/><small>set</small>"]
-    N2["Read Bookkeeping Clients<br/><small>googleSheets</small>"]
-    N3["Create Close Task<br/><small>clickUp</small>"]
-    N4["Read Open Questions<br/><small>googleSheets</small>"]
-    N5["Group Questions by Client<br/><small>code</small>"]
-    N6["Write Client Questions<br/><small>chainLlm</small>"]
-    N7["Claude Model<br/><small>lmChatAnthropic</small>"]
-    N8["Questions Schema<br/><small>outputParserStructured</small>"]
-    N9["Email Questions to Client<br/><small>gmail</small>"]
-    N10["Log Close Started<br/><small>googleSheets</small>"]
-    N11["Post Close Kickoff<br/><small>slack</small>"]
-    N12["Clients with Questions<br/><small>code</small>"]
-    N0 --> N1
-    N1 --> N2
-    N2 --> N3
-    N3 --> N4
-    N4 --> N5
-    N5 --> N10
-    N10 --> N11
-    N11 --> N12
-    N12 --> N6
-    N6 --> N9
-    N7 -.languageModel.-> N6
-    N8 -.outputParser.-> N6
-
-    class N0 trigger
-    class N7,N8 aiSubnode
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

@@ -49,45 +49,7 @@ From a test run (sample Backend Engineer opening and resume):
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["New Job Applicant<br/><small>webhook</small>"])
-    N1["Screening Settings<br/><small>set</small>"]
-    N2["Load Applicant<br/><small>erpNext</small>"]
-    N3["Load Job Opening<br/><small>erpNext</small>"]
-    N4{{"Resume Attached?<br/><small>if</small>"}}
-    N5["Download Resume<br/><small>httpRequest</small>"]
-    N6["Read Resume Text<br/><small>extractFromFile</small>"]
-    N7["Score Fit with AI<br/><small>chainLlm</small>"]
-    N8["Claude Model<br/><small>lmChatAnthropic</small>"]
-    N9["Fit Schema<br/><small>outputParserStructured</small>"]
-    N10["Apply Shortlist Rule<br/><small>code</small>"]
-    N11["Save Score to ERPNext<br/><small>erpNext</small>"]
-    N12{{"Shortlisted?<br/><small>if</small>"}}
-    N13["Tell Recruiter<br/><small>slack</small>"]
-    N14["Flag Missing Resume<br/><small>slack</small>"]
-    N0 --> N1
-    N1 --> N2
-    N2 --> N3
-    N3 --> N4
-    N4 -->|true| N5
-    N4 -->|false| N14
-    N5 --> N6
-    N6 --> N7
-    N7 --> N10
-    N10 --> N11
-    N11 --> N12
-    N12 --> N13
-    N8 -.languageModel.-> N7
-    N9 -.outputParser.-> N7
-
-    class N0 trigger
-    class N8,N9 aiSubnode
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

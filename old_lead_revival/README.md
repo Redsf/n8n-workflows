@@ -37,52 +37,7 @@ Not applicable — this workflow runs on a weekday schedule and reads from HubSp
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["Weekdays 9 AM<br/><small>scheduleTrigger</small>"])
-    N1["Revival Settings<br/><small>set</small>"]
-    N2["Find Cold Leads<br/><small>hubspot</small>"]
-    N3{{"Has Email<br/><small>filter</small>"}}
-    N4["Post Daily Summary<br/><small>slack</small>"]
-    N5["Write Revival Email<br/><small>chainLlm</small>"]
-    N6["Claude Model<br/><small>lmChatAnthropic</small>"]
-    N7["Ask for Approval<br/><small>slack</small>"]
-    N8{{"Approved?<br/><small>if</small>"}}
-    N9["Send Revival Email<br/><small>gmail</small>"]
-    N10["Log Email in HubSpot<br/><small>hubspot</small>"]
-    N11["Mark Sent<br/><small>set</small>"]
-    N12["Log Revival Attempt<br/><small>googleSheets</small>"]
-    N13["Mark Skipped<br/><small>set</small>"]
-    N14["One Lead at a Time<br/><small>splitInBatches</small>"]
-    N15{{"Declined?<br/><small>if</small>"}}
-    N16["Note Decline in HubSpot<br/><small>httpRequest</small>"]
-    N0 --> N1
-    N1 --> N2
-    N2 --> N3
-    N3 --> N14
-    N5 --> N7
-    N7 --> N8
-    N8 -->|true| N9
-    N8 -->|false| N15
-    N9 --> N10
-    N10 --> N11
-    N11 --> N12
-    N12 --> N14
-    N13 --> N12
-    N14 -->|done| N4
-    N14 -->|loop| N5
-    N15 -->|true| N16
-    N15 -->|false| N13
-    N16 --> N13
-    N6 -.languageModel.-> N5
-
-    class N0 trigger
-    class N6 aiSubnode
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

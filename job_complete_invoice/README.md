@@ -46,49 +46,7 @@ curl -X POST https://YOUR-N8N/webhook/job-completed \
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["Job Completed<br/><small>webhook</small>"])
-    N1["Invoice Settings<br/><small>set</small>"]
-    N2["Normalize Job<br/><small>set</small>"]
-    N3{{"Valid Job?<br/><small>if</small>"}}
-    N4(["Confirm Job<br/><small>respondToWebhook</small>"])
-    N5(["Reject Invalid Job<br/><small>respondToWebhook</small>"])
-    N6["Find Customer in QuickBooks<br/><small>quickbooks</small>"]
-    N7{{"Customer Exists?<br/><small>if</small>"}}
-    N8["Use Existing Customer<br/><small>set</small>"]
-    N9["Create Customer<br/><small>quickbooks</small>"]
-    N10["Build Invoice Lines<br/><small>code</small>"]
-    N11{{"Has Amount?<br/><small>if</small>"}}
-    N12["Create Invoice<br/><small>quickbooks</small>"]
-    N13["Email Invoice<br/><small>quickbooks</small>"]
-    N14["Log Invoice<br/><small>googleSheets</small>"]
-    N15["Post to Billing<br/><small>slack</small>"]
-    N16["Flag Zero Invoice<br/><small>slack</small>"]
-    N0 --> N1
-    N1 --> N2
-    N2 --> N3
-    N3 -->|true| N4
-    N3 -->|false| N5
-    N4 --> N6
-    N6 --> N7
-    N7 -->|true| N8
-    N7 -->|false| N9
-    N8 --> N10
-    N9 --> N10
-    N10 --> N11
-    N11 -->|true| N12
-    N11 -->|false| N16
-    N12 --> N13
-    N13 --> N14
-    N14 --> N15
-
-    class N0,N4,N5 trigger
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

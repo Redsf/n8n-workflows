@@ -46,54 +46,7 @@ Template placeholders: `{{insured}}`, `{{holder_name}}`, `{{holder_address}}`, `
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["COI Request Email<br/><small>gmailTrigger</small>"])
-    N1["COI Settings<br/><small>set</small>"]
-    N2["Read Request Email<br/><small>set</small>"]
-    N3["Find Insured Policy<br/><small>googleSheets</small>"]
-    N4["Extract Request Details<br/><small>chainLlm</small>"]
-    N5["Claude Model<br/><small>lmChatAnthropic</small>"]
-    N6["COI Schema<br/><small>outputParserStructured</small>"]
-    N7["Build Certificate Data<br/><small>code</small>"]
-    N8{{"Ready to Draft?<br/><small>if</small>"}}
-    N9["Copy COI Template<br/><small>googleDrive</small>"]
-    N10["Fill Certificate<br/><small>googleDocs</small>"]
-    N11["CSR Approves Certificate<br/><small>slack</small>"]
-    N12{{"Approved?<br/><small>if</small>"}}
-    N13["Export Certificate PDF<br/><small>googleDrive</small>"]
-    N14["Reply with Certificate<br/><small>gmail</small>"]
-    N15["Log Certificate<br/><small>googleSheets</small>"]
-    N16["Ask CSR to Handle<br/><small>slack</small>"]
-    N17["One Request at a Time<br/><small>splitInBatches</small>"]
-    N0 --> N1
-    N1 --> N2
-    N2 --> N17
-    N3 --> N4
-    N4 --> N7
-    N7 --> N8
-    N8 -->|true| N9
-    N8 -->|false| N16
-    N9 --> N10
-    N10 --> N11
-    N11 --> N12
-    N12 -->|true| N13
-    N12 -->|false| N16
-    N13 --> N14
-    N14 --> N15
-    N17 -->|loop| N3
-    N15 --> N17
-    N16 --> N17
-    N5 -.languageModel.-> N4
-    N6 -.outputParser.-> N4
-
-    class N0 trigger
-    class N5,N6 aiSubnode
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

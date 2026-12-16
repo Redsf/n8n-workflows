@@ -31,35 +31,7 @@ There is no Error Trigger in this workflow. Import [Workflow Error Handler](../w
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["Gmail Trigger<br/><small>gmailTrigger</small>"])
-    N1["Find the Answer<br/><small>agent</small>"]
-    N2["OpenAI Chat Model<br/><small>lmChatOpenAi</small>"]
-    N3["Simple Memory<br/><small>memoryBufferWindow</small>"]
-    N4["Search Your Documents<br/><small>vectorStoreSupabase</small>"]
-    N5["Embeddings OpenAI<br/><small>embeddingsOpenAi</small>"]
-    N6["Write the Email<br/><small>agent</small>"]
-    N7["OpenAI Chat Model1<br/><small>lmChatOpenAi</small>"]
-    N8["Skip Automated Mail<br/><small>code</small>"]
-    N9["Save as Draft<br/><small>gmail</small>"]
-    N0 --> N8
-    N1 --> N6
-    N8 --> N1
-    N6 --> N9
-    N2 -.languageModel.-> N1
-    N3 -.memory.-> N1
-    N4 -.tool.-> N1
-    N5 -.embedding.-> N4
-    N7 -.languageModel.-> N6
-
-    class N0 trigger
-    class N2,N3,N4,N5,N7 aiSubnode
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

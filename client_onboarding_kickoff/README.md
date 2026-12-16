@@ -41,38 +41,7 @@ curl -X POST https://YOUR-N8N/webhook/client-signed \
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["Client Signed<br/><small>webhook</small>"])
-    N1["Onboarding Settings<br/><small>set</small>"]
-    N2["Normalize Client<br/><small>set</small>"]
-    N3{{"Valid Client?<br/><small>if</small>"}}
-    N4(["Confirm Signing<br/><small>respondToWebhook</small>"])
-    N5["Create Client Folder<br/><small>googleDrive</small>"]
-    N6["Build Checklist<br/><small>code</small>"]
-    N7["Add to Onboarding Tracker<br/><small>googleSheets</small>"]
-    N8["Send Welcome Email<br/><small>gmail</small>"]
-    N9["Mark as Customer in HubSpot<br/><small>hubspot</small>"]
-    N10["Brief the Team<br/><small>slack</small>"]
-    N11(["Reject Bad Data<br/><small>respondToWebhook</small>"])
-    N0 --> N1
-    N1 --> N2
-    N2 --> N3
-    N3 -->|true| N4
-    N3 -->|false| N11
-    N4 --> N5
-    N5 --> N6
-    N6 --> N7
-    N7 --> N8
-    N8 --> N9
-    N9 --> N10
-
-    class N0,N4,N11 trigger
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

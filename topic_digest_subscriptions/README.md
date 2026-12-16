@@ -50,59 +50,7 @@ From a test run against a live AI news feed (one active reader; an unsubscribed 
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["Subscribe Form<br/><small>formTrigger</small>"])
-    N1["Digest Settings<br/><small>set</small>"]
-    N2(["Unsubscribe Link<br/><small>webhook</small>"])
-    N3(["Every Morning 7am<br/><small>scheduleTrigger</small>"])
-    N4{{"Route by Entry<br/><small>switch</small>"}}
-    N5["Clean Sign-up<br/><small>code</small>"]
-    N6["Save Subscriber<br/><small>googleSheets</small>"]
-    N7["Send Welcome Email<br/><small>gmail</small>"]
-    N8["Mark Unsubscribed<br/><small>googleSheets</small>"]
-    N9(["Show Goodbye Page<br/><small>respondToWebhook</small>"])
-    N10["Load Topic Feeds<br/><small>googleSheets</small>"]
-    N11["Load Subscribers<br/><small>googleSheets</small>"]
-    N12["Group Due Readers by Topic<br/><small>code</small>"]
-    N13["Read Topic Feed<br/><small>rssFeedRead</small>"]
-    N14["Pick Fresh Articles<br/><small>code</small>"]
-    N15{{"Any News?<br/><small>if</small>"}}
-    N16["Write Digest with AI<br/><small>chainLlm</small>"]
-    N17["Claude Model<br/><small>lmChatAnthropic</small>"]
-    N18["One Email per Reader<br/><small>code</small>"]
-    N19["Send Digest<br/><small>gmail</small>"]
-    N20["One Topic at a Time<br/><small>splitInBatches</small>"]
-    N0 --> N1
-    N1 --> N4
-    N2 --> N1
-    N3 --> N1
-    N4 -->|Sign-up| N5
-    N4 -->|Unsubscribe| N8
-    N4 -->|Daily send| N10
-    N5 --> N6
-    N6 --> N7
-    N8 --> N9
-    N10 --> N11
-    N11 --> N12
-    N12 --> N20
-    N13 --> N14
-    N14 --> N15
-    N15 -->|true| N16
-    N15 -->|false| N20
-    N16 --> N18
-    N18 --> N19
-    N19 --> N20
-    N20 -->|loop| N13
-    N17 -.languageModel.-> N16
-
-    class N0,N2,N3,N9 trigger
-    class N17 aiSubnode
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

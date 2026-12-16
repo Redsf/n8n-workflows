@@ -39,37 +39,7 @@ Built for independent agencies where every new commercial quote starts with some
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["Quote Request Form<br/><small>formTrigger</small>"])
-    N1["Quote Settings<br/><small>set</small>"]
-    N2["Read Carrier Appetite<br/><small>googleSheets</small>"]
-    N3["Rank Carriers<br/><small>chainLlm</small>"]
-    N4["Claude Model<br/><small>lmChatAnthropic</small>"]
-    N5["Carrier Schema<br/><small>outputParserStructured</small>"]
-    N6["Create Comparison Sheet<br/><small>googleSheets</small>"]
-    N7["Comparison Rows<br/><small>code</small>"]
-    N8["Write Comparison Rows<br/><small>googleSheets</small>"]
-    N9["Save Prospect to HubSpot<br/><small>hubspot</small>"]
-    N10["Notify Agent<br/><small>slack</small>"]
-    N0 --> N1
-    N1 --> N2
-    N2 --> N3
-    N3 --> N6
-    N6 --> N7
-    N7 --> N8
-    N8 --> N9
-    N9 --> N10
-    N4 -.languageModel.-> N3
-    N5 -.outputParser.-> N3
-
-    class N0 trigger
-    class N4,N5 aiSubnode
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

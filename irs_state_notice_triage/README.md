@@ -40,40 +40,7 @@ Always have a preparer check the AI reading against the notice before responding
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["Notice Received<br/><small>gmailTrigger</small>"])
-    N1["Pick Notice PDF<br/><small>code</small>"]
-    N2["Read Notice Text<br/><small>extractFromFile</small>"]
-    N3["Read Notice with AI<br/><small>chainLlm</small>"]
-    N4["Claude Model<br/><small>lmChatAnthropic</small>"]
-    N5["Notice Schema<br/><small>outputParserStructured</small>"]
-    N6["Calculate Deadline<br/><small>set</small>"]
-    N7["Create Deadline Task<br/><small>hubspot</small>"]
-    N8{{"Due Within 14 Days?<br/><small>if</small>"}}
-    N9["Alert Partner<br/><small>slack</small>"]
-    N10["Log Notice<br/><small>googleSheets</small>"]
-    N11["Post to Notices Channel<br/><small>slack</small>"]
-    N0 --> N1
-    N1 --> N2
-    N2 --> N3
-    N3 --> N6
-    N6 --> N7
-    N7 --> N8
-    N8 -->|true| N9
-    N8 -->|false| N11
-    N9 --> N10
-    N11 --> N10
-    N4 -.languageModel.-> N3
-    N5 -.outputParser.-> N3
-
-    class N0 trigger
-    class N4,N5 aiSubnode
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

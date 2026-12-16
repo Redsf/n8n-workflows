@@ -39,48 +39,7 @@ Built for listing agents who promise sellers feedback after every showing and sp
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["Hourly 9-8<br/><small>scheduleTrigger</small>"])
-    N1(["Showing Feedback Form<br/><small>formTrigger</small>"])
-    N2["Feedback Settings<br/><small>set</small>"]
-    N3{{"Which Trigger?<br/><small>switch</small>"}}
-    N4["Get Recent Showings<br/><small>googleCalendar</small>"]
-    N5["Pick Buyer Agents<br/><small>code</small>"]
-    N6["Ask Agent for Feedback<br/><small>gmail</small>"]
-    N7["Summarise Feedback<br/><small>chainLlm</small>"]
-    N8["Claude Model<br/><small>lmChatAnthropic</small>"]
-    N9["Feedback Schema<br/><small>outputParserStructured</small>"]
-    N10["Find Listing<br/><small>googleSheets</small>"]
-    N11["Log Feedback<br/><small>googleSheets</small>"]
-    N12{{"Seller on File?<br/><small>if</small>"}}
-    N13["Update Seller<br/><small>gmail</small>"]
-    N14{{"Hot Buyer?<br/><small>if</small>"}}
-    N15["Alert Listing Agent<br/><small>slack</small>"]
-    N0 --> N2
-    N1 --> N2
-    N2 --> N3
-    N3 -->|ask for feedback| N4
-    N3 -->|feedback received| N7
-    N4 --> N5
-    N5 --> N6
-    N7 --> N10
-    N10 --> N11
-    N11 --> N12
-    N12 -->|true| N13
-    N12 -->|false| N14
-    N13 --> N14
-    N14 --> N15
-    N8 -.languageModel.-> N7
-    N9 -.outputParser.-> N7
-
-    class N0,N1 trigger
-    class N8,N9 aiSubnode
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

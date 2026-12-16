@@ -38,39 +38,7 @@ curl -X POST https://YOUR-N8N/webhook/referral \
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["New Referral<br/><small>webhook</small>"])
-    N1["Referral Settings<br/><small>set</small>"]
-    N2["Normalize Referral<br/><small>set</small>"]
-    N3{{"Valid Referral?<br/><small>if</small>"}}
-    N4(["Confirm Referral<br/><small>respondToWebhook</small>"])
-    N5["Find Referrer in HubSpot<br/><small>hubspot</small>"]
-    N6["Save Referred Lead<br/><small>hubspot</small>"]
-    N7{{"Referrer in CRM?<br/><small>if</small>"}}
-    N8["Thank the Referrer<br/><small>gmail</small>"]
-    N9["Log Referral<br/><small>googleSheets</small>"]
-    N10(["Reject Invalid Referral<br/><small>respondToWebhook</small>"])
-    N11["Announce Referral<br/><small>slack</small>"]
-    N0 --> N1
-    N1 --> N2
-    N2 --> N3
-    N3 -->|true| N4
-    N3 -->|false| N10
-    N4 --> N5
-    N5 --> N6
-    N6 --> N7
-    N7 -->|true| N8
-    N7 -->|false| N9
-    N8 --> N9
-    N9 --> N11
-
-    class N0,N4,N10 trigger
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

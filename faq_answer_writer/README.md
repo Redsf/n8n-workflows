@@ -47,39 +47,7 @@ From a test run with a cleaning company's knowledge doc:
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["Every Monday 9am<br/><small>scheduleTrigger</small>"])
-    N1["FAQ Settings<br/><small>set</small>"]
-    N2["Load Knowledge Doc<br/><small>googleDocs</small>"]
-    N3["Load FAQ Sheet<br/><small>googleSheets</small>"]
-    N4{{"Unanswered Only<br/><small>filter</small>"}}
-    N5["Write Answer with AI<br/><small>chainLlm</small>"]
-    N6["Claude Model<br/><small>lmChatAnthropic</small>"]
-    N7["Answer Schema<br/><small>outputParserStructured</small>"]
-    N8["Mark Review Status<br/><small>set</small>"]
-    N9["Save Answer to Sheet<br/><small>googleSheets</small>"]
-    N10["Collect Results<br/><small>aggregate</small>"]
-    N11["Tell Content Reviewer<br/><small>slack</small>"]
-    N0 --> N1
-    N1 --> N2
-    N2 --> N3
-    N3 --> N4
-    N4 --> N5
-    N5 --> N8
-    N8 --> N9
-    N9 --> N10
-    N10 --> N11
-    N6 -.languageModel.-> N5
-    N7 -.outputParser.-> N5
-
-    class N0 trigger
-    class N6,N7 aiSubnode
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

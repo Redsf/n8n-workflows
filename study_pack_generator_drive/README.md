@@ -56,45 +56,7 @@ Answers
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["New File in Study Folder<br/><small>googleDriveTrigger</small>"])
-    N1["Study Pack Settings<br/><small>set</small>"]
-    N2{{"Is it a PDF?<br/><small>if</small>"}}
-    N3["Download PDF<br/><small>googleDrive</small>"]
-    N4["Read PDF Text<br/><small>extractFromFile</small>"]
-    N5["Prepare Source Text<br/><small>set</small>"]
-    N6{{"Readable Text?<br/><small>if</small>"}}
-    N7["Write Study Pack with AI<br/><small>chainLlm</small>"]
-    N8["Claude Model<br/><small>lmChatAnthropic</small>"]
-    N9["Study Pack Schema<br/><small>outputParserStructured</small>"]
-    N10["Build Study Doc Text<br/><small>code</small>"]
-    N11["Create Study Doc<br/><small>googleDocs</small>"]
-    N12["Fill Study Doc<br/><small>googleDocs</small>"]
-    N13["Email Study Pack Link<br/><small>gmail</small>"]
-    N14["Email Scanned PDF Notice<br/><small>gmail</small>"]
-    N0 --> N1
-    N1 --> N2
-    N2 --> N3
-    N3 --> N4
-    N4 --> N5
-    N5 --> N6
-    N6 -->|true| N7
-    N6 -->|false| N14
-    N7 --> N10
-    N10 --> N11
-    N11 --> N12
-    N12 --> N13
-    N8 -.languageModel.-> N7
-    N9 -.outputParser.-> N7
-
-    class N0 trigger
-    class N8,N9 aiSubnode
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

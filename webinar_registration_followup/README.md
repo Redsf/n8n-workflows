@@ -37,42 +37,7 @@ Not applicable — people register through the hosted n8n form at `/form/webinar
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["Registration Form<br/><small>formTrigger</small>"])
-    N1["Event Settings<br/><small>set</small>"]
-    N2["Send Calendar Invite<br/><small>googleCalendar</small>"]
-    N3["Email Confirmation<br/><small>gmail</small>"]
-    N4["Log Registrant<br/><small>googleSheets</small>"]
-    N5["Wait Until Day Before<br/><small>wait</small>"]
-    N6["Email 24h Reminder<br/><small>gmail</small>"]
-    N7["Wait Until 1h Before<br/><small>wait</small>"]
-    N8["Email 1h Reminder<br/><small>gmail</small>"]
-    N9["Wait Until After Event<br/><small>wait</small>"]
-    N10["Check Attendance<br/><small>googleSheets</small>"]
-    N11{{"Attended?<br/><small>if</small>"}}
-    N12["Email Offer to Attendees<br/><small>gmail</small>"]
-    N13["Email Replay to No-Shows<br/><small>gmail</small>"]
-    N0 --> N1
-    N1 --> N2
-    N2 --> N3
-    N3 --> N4
-    N4 --> N5
-    N5 --> N6
-    N6 --> N7
-    N7 --> N8
-    N8 --> N9
-    N9 --> N10
-    N10 --> N11
-    N11 -->|true| N12
-    N11 -->|false| N13
-
-    class N0 trigger
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

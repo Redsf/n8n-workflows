@@ -47,33 +47,7 @@ It was escalated on Slack; the draft reply apologised and asked for details with
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["New Zendesk Ticket<br/><small>zendeskTrigger</small>"])
-    N1["Triage Settings<br/><small>set</small>"]
-    N2["Triage Ticket with AI<br/><small>chainLlm</small>"]
-    N3["Claude Model<br/><small>lmChatAnthropic</small>"]
-    N4["Triage Schema<br/><small>outputParserStructured</small>"]
-    N5["Tag and Prioritise Ticket<br/><small>zendesk</small>"]
-    N6{{"Urgent or Angry?<br/><small>if</small>"}}
-    N7["Escalate on Slack<br/><small>slack</small>"]
-    N8{{"Not Triaged Yet<br/><small>filter</small>"}}
-    N0 --> N8
-    N1 --> N2
-    N2 --> N5
-    N5 --> N6
-    N6 --> N7
-    N8 --> N1
-    N3 -.languageModel.-> N2
-    N4 -.outputParser.-> N2
-
-    class N0 trigger
-    class N3,N4 aiSubnode
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

@@ -35,41 +35,7 @@ Not applicable — this workflow runs on a weekday schedule and reads from HubSp
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["Weekdays 8 AM<br/><small>scheduleTrigger</small>"])
-    N1["Pipeline Settings<br/><small>set</small>"]
-    N2["Find Untouched Open Deals<br/><small>hubspot</small>"]
-    N3["Get Deal Owners<br/><small>httpRequest</small>"]
-    N4["Score Stale Deals<br/><small>code</small>"]
-    N5["Suggest Next Step<br/><small>chainLlm</small>"]
-    N6["Claude Model<br/><small>lmChatAnthropic</small>"]
-    N7["Build Owner Digests<br/><small>code</small>"]
-    N8["Post Owner Digest<br/><small>slack</small>"]
-    N9{{"Just Went Stale<br/><small>filter</small>"}}
-    N10["Create Follow-up Task<br/><small>hubspot</small>"]
-    N11{{"Idle 14+ Days<br/><small>filter</small>"}}
-    N12["Alert Sales Manager<br/><small>slack</small>"]
-    N0 --> N1
-    N1 --> N2
-    N2 --> N3
-    N3 --> N4
-    N4 --> N5
-    N4 --> N9
-    N4 --> N11
-    N5 --> N7
-    N7 --> N8
-    N9 --> N10
-    N11 --> N12
-    N6 -.languageModel.-> N5
-
-    class N0 trigger
-    class N6 aiSubnode
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

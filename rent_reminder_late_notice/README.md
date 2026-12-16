@@ -37,38 +37,7 @@ Not applicable — this workflow runs on a schedule and reads from a Google Shee
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["Daily 9 AM<br/><small>scheduleTrigger</small>"])
-    N1["Rent Settings<br/><small>set</small>"]
-    N2["Read Tenants<br/><small>googleSheets</small>"]
-    N3["Work Out Rent Status<br/><small>code</small>"]
-    N4{{"Route by Stage<br/><small>switch</small>"}}
-    N5["Email Rent Reminder<br/><small>gmail</small>"]
-    N6["Text Rent Reminder<br/><small>twilio</small>"]
-    N7["Email Late Notice<br/><small>gmail</small>"]
-    N8["Text Late Notice<br/><small>twilio</small>"]
-    N9["Alert Property Manager<br/><small>slack</small>"]
-    N10["Update Tenant Row<br/><small>googleSheets</small>"]
-    N0 --> N1
-    N1 --> N2
-    N2 --> N3
-    N3 --> N4
-    N4 -->|reminder| N5
-    N4 -->|late| N7
-    N4 -->|escalate| N9
-    N5 --> N6
-    N7 --> N8
-    N6 --> N10
-    N8 --> N10
-    N9 --> N10
-
-    class N0 trigger
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

@@ -44,41 +44,7 @@ curl -X POST https://YOUR-N8N/webhook/appointment-no-show \
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["Appointment No-Show<br/><small>webhook</small>"])
-    N1["Normalize No-Show<br/><small>code</small>"]
-    N2{{"Has Email?<br/><small>if</small>"}}
-    N3["Get Booked Events<br/><small>googleCalendar</small>"]
-    N4["Find 3 Open Slots<br/><small>code</small>"]
-    N5["Text Heads-up<br/><small>twilio</small>"]
-    N6["Offer New Times<br/><small>gmail</small>"]
-    N7["Read Choice<br/><small>code</small>"]
-    N8{{"Picked a Time?<br/><small>if</small>"}}
-    N9["Book Appointment<br/><small>googleCalendar</small>"]
-    N10["Confirm New Time<br/><small>gmail</small>"]
-    N11["Ask Front Desk to Call<br/><small>slack</small>"]
-    N12["Log No-Show<br/><small>googleSheets</small>"]
-    N0 --> N1
-    N1 --> N2
-    N2 --> N3
-    N3 --> N4
-    N4 --> N5
-    N5 --> N6
-    N6 --> N7
-    N7 --> N8
-    N8 -->|true| N9
-    N8 -->|false| N11
-    N9 --> N10
-    N10 --> N12
-    N11 --> N12
-
-    class N0 trigger
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

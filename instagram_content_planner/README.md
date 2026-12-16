@@ -48,41 +48,7 @@ From a test run with five sample coffee-niche headlines, one calendar row:
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["Every Monday 8am<br/><small>scheduleTrigger</small>"])
-    N1["Content Settings<br/><small>set</small>"]
-    N2["One Item per Feed<br/><small>splitOut</small>"]
-    N3["Read Trend Feed<br/><small>rssFeedRead</small>"]
-    N4["Rank This Week's Topics<br/><small>code</small>"]
-    N5["Plan Posts with AI<br/><small>chainLlm</small>"]
-    N6["Claude Model<br/><small>lmChatAnthropic</small>"]
-    N7["Post Plan Schema<br/><small>outputParserStructured</small>"]
-    N8["One Item per Post<br/><small>splitOut</small>"]
-    N9["Build Calendar Row<br/><small>set</small>"]
-    N10["Add to Content Calendar<br/><small>googleSheets</small>"]
-    N11["Collect Planned Posts<br/><small>aggregate</small>"]
-    N12["Share Plan with Team<br/><small>slack</small>"]
-    N0 --> N1
-    N1 --> N2
-    N2 --> N3
-    N3 --> N4
-    N4 --> N5
-    N5 --> N8
-    N8 --> N9
-    N9 --> N10
-    N10 --> N11
-    N11 --> N12
-    N6 -.languageModel.-> N5
-    N7 -.outputParser.-> N5
-
-    class N0 trigger
-    class N6,N7 aiSubnode
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

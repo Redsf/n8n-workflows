@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
-"""Generate the Mermaid architecture diagram in each workflow README from its JSON.
+"""Generate each workflow's architecture diagram (architecture.svg) from its JSON.
 
 Every diagram is derived from the workflow export, so the two cannot drift. Run
-with --check in CI to fail when a README is stale.
+with --check in CI to fail when a README or diagram is stale.
+
+The diagrams are drawn ahead of time and committed as SVG files, so they show
+even where GitHub's live Mermaid viewer fails to load. Drawing needs Node and
+Playwright (see scripts/render_diagrams.js); --check needs only Python.
 
     python3 scripts/generate_diagrams.py           # rewrite READMEs in place
     python3 scripts/generate_diagrams.py --check    # exit 1 if any README is stale
@@ -11,8 +15,10 @@ with --check in CI to fail when a README is stale.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
+import subprocess
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -21,6 +27,9 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 
 ARCH_START = "<!-- ARCHITECTURE:START -->"
 ARCH_END = "<!-- ARCHITECTURE:END -->"
+
+SVG_NAME = "architecture.svg"
+RENDERER = Path(__file__).with_name("render_diagrams.js")
 
 # Mermaid lays sibling subgraphs out perpendicular to the flow direction, and
 # GitHub scales a diagram down to the width of the README column. So a
@@ -268,8 +277,7 @@ def render(workflow: dict) -> str:
     return "\n".join(lines)
 
 
-def build_section(workflow: dict) -> str:
-    diagram = render(workflow)
+def build_section() -> str:
     note = (
         "\n> Shapes: rounded = trigger, hexagon = branch point. "
         "Dashed borders mark AI sub-nodes; dotted edges are the model, memory "
@@ -277,11 +285,22 @@ def build_section(workflow: dict) -> str:
         "this export.\n"
     )
     return (
-        f"{ARCH_START}\n## Architecture\n\n```mermaid\n{diagram}\n```\n{note}{ARCH_END}"
+        f"{ARCH_START}\n## Architecture\n\n![Architecture diagram]({SVG_NAME})\n{note}{ARCH_END}"
     )
 
 
 NON_WORKFLOW_DIRS = {"scripts", "assets", "site", "_site"}
+
+
+def source_stamp(diagram: str) -> str:
+    """Marker stored in the SVG, tying it to the diagram source it was drawn from."""
+    return f"<!-- source:{hashlib.sha256(diagram.encode()).hexdigest()} -->"
+
+
+def draw(jobs: list[dict]) -> None:
+    subprocess.run(
+        ["node", str(RENDERER)], input=json.dumps(jobs), text=True, check=True
+    )
 
 
 def workflow_dirs() -> list[Path]:
@@ -304,6 +323,7 @@ def main() -> int:
     stale: list[str] = []
     problems: list[str] = []
     written = 0
+    jobs: list[dict] = []
 
     for directory in workflow_dirs():
         readme = directory / "README.md"
@@ -326,14 +346,19 @@ def main() -> int:
             problems.append(f"{readme}: no ARCHITECTURE markers")
             continue
 
-        section = build_section(workflow)
-        updated = pattern.sub(lambda _: section, text)
-        if updated == text:
-            continue
+        diagram = render(workflow)
+        stamp = source_stamp(diagram)
+        svg = directory / SVG_NAME
+        drawn = svg.exists() and stamp in svg.read_text()
+        if not drawn:
+            jobs.append({"source": diagram, "stamp": stamp, "out": str(svg)})
 
+        section = build_section()
+        updated = pattern.sub(lambda _: section, text)
         if args.check:
-            stale.append(directory.name)
-        else:
+            if updated != text or not drawn:
+                stale.append(directory.name)
+        elif updated != text:
             readme.write_text(updated)
             written += 1
 
@@ -342,7 +367,7 @@ def main() -> int:
 
     if args.check:
         for name in stale:
-            print(f"STALE: {name}/README.md does not match its workflow JSON")
+            print(f"STALE: {name} diagram does not match its workflow JSON")
         if stale or problems:
             print(
                 f"\n{len(stale)} stale diagram(s). "
@@ -353,7 +378,9 @@ def main() -> int:
         print(f"All {len(workflow_dirs())} diagrams match their workflow JSON.")
         return 0
 
-    print(f"Updated {written} diagram(s).")
+    if jobs:
+        draw(jobs)
+    print(f"Updated {written} README(s), drew {len(jobs)} diagram(s).")
     return 1 if problems else 0
 
 

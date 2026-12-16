@@ -47,42 +47,7 @@ curl -X POST https://YOUR-N8N/webhook/client-offboarding \
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["Client Offboarded<br/><small>webhook</small>"])
-    N1["Offboarding Settings<br/><small>set</small>"]
-    N2["Normalize Client<br/><small>set</small>"]
-    N3{{"Valid Client?<br/><small>if</small>"}}
-    N4(["Confirm Offboarding<br/><small>respondToWebhook</small>"])
-    N5(["Reject Bad Data<br/><small>respondToWebhook</small>"])
-    N6["Find Client in Tracker<br/><small>googleSheets</small>"]
-    N7{{"Found Client?<br/><small>if</small>"}}
-    N8["Archive Client Folder<br/><small>googleDrive</small>"]
-    N9["Mark Former Client<br/><small>hubspot</small>"]
-    N10["Send Goodbye and Survey<br/><small>gmail</small>"]
-    N11["Post Access Checklist<br/><small>slack</small>"]
-    N12["Mark Offboarded<br/><small>googleSheets</small>"]
-    N13["Flag Unknown Client<br/><small>slack</small>"]
-    N0 --> N1
-    N1 --> N2
-    N2 --> N3
-    N3 -->|true| N4
-    N3 -->|false| N5
-    N4 --> N6
-    N6 --> N7
-    N7 -->|true| N8
-    N7 -->|false| N13
-    N8 --> N9
-    N9 --> N10
-    N10 --> N11
-    N11 --> N12
-
-    class N0,N4,N5 trigger
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

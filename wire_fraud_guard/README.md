@@ -44,48 +44,7 @@ Built for title, escrow and real estate teams, where one spoofed 'updated wiring
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["Closing Email Received<br/><small>gmailTrigger</small>"])
-    N1["Guard Settings<br/><small>set</small>"]
-    N2["Read Email<br/><small>set</small>"]
-    N3["Read Deal Parties<br/><small>googleSheets</small>"]
-    N4["Check Sender<br/><small>code</small>"]
-    N5["Score Wire Risk<br/><small>chainLlm</small>"]
-    N6["Claude Model<br/><small>lmChatAnthropic</small>"]
-    N7["Risk Schema<br/><small>outputParserStructured</small>"]
-    N8{{"Risk Level<br/><small>switch</small>"}}
-    N9["Put Email on Hold<br/><small>gmail</small>"]
-    N10["Alert Closing Team<br/><small>slack</small>"]
-    N11{{"Clients on File?<br/><small>if</small>"}}
-    N12["Warn Buyer and Seller<br/><small>gmail</small>"]
-    N13["Flag for Review<br/><small>slack</small>"]
-    N14["Log Check<br/><small>googleSheets</small>"]
-    N0 --> N1
-    N1 --> N2
-    N2 --> N3
-    N3 --> N4
-    N4 --> N5
-    N5 --> N8
-    N8 -->|high| N9
-    N8 -->|medium| N13
-    N8 -->|low| N14
-    N9 --> N10
-    N10 --> N11
-    N11 -->|true| N12
-    N11 -->|false| N14
-    N12 --> N14
-    N13 --> N14
-    N6 -.languageModel.-> N5
-    N7 -.outputParser.-> N5
-
-    class N0 trigger
-    class N6,N7 aiSubnode
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

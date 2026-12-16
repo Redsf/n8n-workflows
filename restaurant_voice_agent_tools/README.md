@@ -53,40 +53,7 @@ From a test run with 14 seats already booked out of 30:
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["Voice Agent Tool Call<br/><small>webhook</small>"])
-    N1["Restaurant Settings<br/><small>set</small>"]
-    N2{{"Route by Tool<br/><small>switch</small>"}}
-    N3["Read Menu<br/><small>googleSheets</small>"]
-    N4["Match Dishes<br/><small>code</small>"]
-    N5(["Answer Menu Question<br/><small>respondToWebhook</small>"])
-    N6["Work Out Time Window<br/><small>set</small>"]
-    N7["Get Overlapping Bookings<br/><small>googleCalendar</small>"]
-    N8["Check Capacity<br/><small>code</small>"]
-    N9(["Answer Availability<br/><small>respondToWebhook</small>"])
-    N10["Create Booking<br/><small>googleCalendar</small>"]
-    N11(["Confirm Booking<br/><small>respondToWebhook</small>"])
-    N12(["Unknown Tool<br/><small>respondToWebhook</small>"])
-    N0 --> N1
-    N1 --> N2
-    N2 -->|Menu question| N3
-    N2 -->|Check a time| N6
-    N2 -->|Book a table| N10
-    N2 -->|fallback| N12
-    N3 --> N4
-    N4 --> N5
-    N6 --> N7
-    N7 --> N8
-    N8 --> N9
-    N10 --> N11
-
-    class N0,N5,N9,N11,N12 trigger
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

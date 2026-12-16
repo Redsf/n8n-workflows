@@ -43,55 +43,7 @@ curl -X POST https://YOUR-N8N/webhook/lead-intake \
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["New Lead<br/><small>webhook</small>"])
-    N1["Intake Settings<br/><small>set</small>"]
-    N2["Normalize Lead<br/><small>set</small>"]
-    N3{{"Valid Lead?<br/><small>if</small>"}}
-    N4(["Confirm Lead<br/><small>respondToWebhook</small>"])
-    N5["Find Existing Contact<br/><small>hubspot</small>"]
-    N6{{"Returning Lead?<br/><small>if</small>"}}
-    N7["Notify Rep of Returning Lead<br/><small>slack</small>"]
-    N8["Score Lead<br/><small>chainLlm</small>"]
-    N9["Claude Model<br/><small>lmChatAnthropic</small>"]
-    N10["Lead Score Schema<br/><small>outputParserStructured</small>"]
-    N11["Save Lead to HubSpot<br/><small>hubspot</small>"]
-    N12{{"Route by Tier<br/><small>switch</small>"}}
-    N13["Create Deal<br/><small>hubspot</small>"]
-    N14["Alert Sales<br/><small>slack</small>"]
-    N15["Log Lead<br/><small>googleSheets</small>"]
-    N16["Send Booking Invite<br/><small>gmail</small>"]
-    N17["Send Thank-you<br/><small>gmail</small>"]
-    N18(["Reject Invalid Lead<br/><small>respondToWebhook</small>"])
-    N0 --> N1
-    N1 --> N2
-    N2 --> N3
-    N3 -->|true| N4
-    N3 -->|false| N18
-    N4 --> N5
-    N5 --> N6
-    N6 -->|true| N7
-    N6 -->|false| N8
-    N8 --> N11
-    N11 --> N12
-    N12 -->|hot| N13
-    N12 -->|warm| N16
-    N12 -->|fallback| N17
-    N13 --> N14
-    N14 --> N15
-    N16 --> N15
-    N17 --> N15
-    N9 -.languageModel.-> N8
-    N10 -.outputParser.-> N8
-
-    class N0,N4,N18 trigger
-    class N9,N10 aiSubnode
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

@@ -50,49 +50,7 @@ From a test run with two retrieved handbook pages (and one irrelevant page that 
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["New PDF in Library Folder<br/><small>googleDriveTrigger</small>"])
-    N1["Library Settings<br/><small>set</small>"]
-    N2(["Ask the Library<br/><small>chatTrigger</small>"])
-    N3{{"Route by Entry<br/><small>switch</small>"}}
-    N4["Download PDF<br/><small>googleDrive</small>"]
-    N5["Read PDF Pages<br/><small>extractFromFile</small>"]
-    N6["One Item per Page<br/><small>code</small>"]
-    N7["Index Pages in Pinecone<br/><small>vectorStorePinecone</small>"]
-    N8["Embeddings (Indexing)<br/><small>embeddingsOpenAi</small>"]
-    N9["Page Loader<br/><small>documentDefaultDataLoader</small>"]
-    N10["Split Long Pages<br/><small>textSplitterRecursiveCharacterTextSplitter</small>"]
-    N11["Search Relevant Pages<br/><small>vectorStorePinecone</small>"]
-    N12["Embeddings (Search)<br/><small>embeddingsOpenAi</small>"]
-    N13["Number the Sources<br/><small>code</small>"]
-    N14["Answer with Citations<br/><small>chainLlm</small>"]
-    N15["Claude Model<br/><small>lmChatAnthropic</small>"]
-    N16["Add Source List<br/><small>set</small>"]
-    N0 --> N1
-    N1 --> N3
-    N2 --> N1
-    N3 -->|Index new PDF| N4
-    N3 -->|Answer question| N11
-    N4 --> N5
-    N5 --> N6
-    N6 --> N7
-    N11 --> N13
-    N13 --> N14
-    N14 --> N16
-    N8 -.embedding.-> N7
-    N9 -.document.-> N7
-    N10 -.textSplitter.-> N9
-    N12 -.embedding.-> N11
-    N15 -.languageModel.-> N14
-
-    class N0,N2 trigger
-    class N8,N9,N10,N12,N15 aiSubnode
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

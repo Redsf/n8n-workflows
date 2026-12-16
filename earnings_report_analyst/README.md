@@ -54,35 +54,7 @@ RISKS MENTIONED
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["Earnings Report Form<br/><small>formTrigger</small>"])
-    N1["Analyst Settings<br/><small>set</small>"]
-    N2["Read Report Text<br/><small>extractFromFile</small>"]
-    N3["Analyse Results with AI<br/><small>chainLlm</small>"]
-    N4["Claude Model<br/><small>lmChatAnthropic</small>"]
-    N5["Briefing Schema<br/><small>outputParserStructured</small>"]
-    N6["Build Briefing Text<br/><small>code</small>"]
-    N7["Create Briefing Doc<br/><small>googleDocs</small>"]
-    N8["Fill Briefing Doc<br/><small>googleDocs</small>"]
-    N9["Email Briefing<br/><small>gmail</small>"]
-    N0 --> N1
-    N1 --> N2
-    N2 --> N3
-    N3 --> N6
-    N6 --> N7
-    N7 --> N8
-    N8 --> N9
-    N4 -.languageModel.-> N3
-    N5 -.outputParser.-> N3
-
-    class N0 trigger
-    class N4,N5 aiSubnode
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

@@ -47,39 +47,7 @@ Every figure came from the sample FAQ sheet.
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["New WhatsApp Message<br/><small>whatsAppTrigger</small>"])
-    N1["Business Settings<br/><small>set</small>"]
-    N2{{"Is it a Text Message?<br/><small>if</small>"}}
-    N3["Check Opening Hours<br/><small>set</small>"]
-    N4{{"Open Now?<br/><small>if</small>"}}
-    N5["Pass to Staff on Slack<br/><small>slack</small>"]
-    N6["After-Hours Assistant<br/><small>agent</small>"]
-    N7["Claude Model<br/><small>lmChatAnthropic</small>"]
-    N8["Chat Memory<br/><small>memoryBufferWindow</small>"]
-    N9["Look Up FAQ<br/><small>googleSheetsTool</small>"]
-    N10["Send WhatsApp Reply<br/><small>whatsApp</small>"]
-    N11["Leave Note for Morning<br/><small>slack</small>"]
-    N0 --> N1
-    N1 --> N2
-    N2 --> N3
-    N3 --> N4
-    N4 -->|true| N5
-    N4 -->|false| N6
-    N6 --> N10
-    N10 --> N11
-    N7 -.languageModel.-> N6
-    N8 -.memory.-> N6
-    N9 -.tool.-> N6
-
-    class N0 trigger
-    class N7,N8,N9 aiSubnode
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

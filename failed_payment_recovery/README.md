@@ -42,42 +42,7 @@ stripe trigger invoice.payment_failed
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["Stripe Payment Failed<br/><small>webhook</small>"])
-    N1["Read Stripe Event<br/><small>code</small>"]
-    N2["Email Card Update Link<br/><small>gmail</small>"]
-    N3["Text Card Update Link<br/><small>twilio</small>"]
-    N4["Wait 3 Days<br/><small>wait</small>"]
-    N5["Check Invoice<br/><small>httpRequest</small>"]
-    N6{{"Still Unpaid?<br/><small>if</small>"}}
-    N7["Email Second Reminder<br/><small>gmail</small>"]
-    N8["Wait 4 Days<br/><small>wait</small>"]
-    N9["Check Invoice Again<br/><small>httpRequest</small>"]
-    N10{{"Unpaid After 7 Days?<br/><small>if</small>"}}
-    N11["Alert Owner<br/><small>slack</small>"]
-    N12["Log Recovery Outcome<br/><small>googleSheets</small>"]
-    N0 --> N1
-    N1 --> N2
-    N2 --> N3
-    N3 --> N4
-    N4 --> N5
-    N5 --> N6
-    N6 -->|true| N7
-    N6 -->|false| N12
-    N7 --> N8
-    N8 --> N9
-    N9 --> N10
-    N10 -->|true| N11
-    N10 -->|false| N12
-    N11 --> N12
-
-    class N0 trigger
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

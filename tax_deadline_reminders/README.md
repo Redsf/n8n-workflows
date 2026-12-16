@@ -39,42 +39,7 @@ Built for CPA and tax firms juggling 1040, 1120-S, 1065 and state due dates acro
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["Weekdays 8 AM<br/><small>scheduleTrigger</small>"])
-    N1["Deadline Settings<br/><small>set</small>"]
-    N2["Read Filing Calendar<br/><small>googleSheets</small>"]
-    N3["Find Due Filings<br/><small>code</small>"]
-    N4{{"Remind Client Today?<br/><small>if</small>"}}
-    N5["Email Deadline Reminder<br/><small>gmail</small>"]
-    N6["Save Reminder Sent<br/><small>googleSheets</small>"]
-    N7{{"Needs Extension Decision?<br/><small>if</small>"}}
-    N8["Ask Preparer About Extension<br/><small>slack</small>"]
-    N9{{"Extension Approved?<br/><small>if</small>"}}
-    N10["Create Extension Task<br/><small>clickUp</small>"]
-    N11["Save Extension Decision<br/><small>googleSheets</small>"]
-    N12["One Question at a Time<br/><small>splitInBatches</small>"]
-    N0 --> N1
-    N1 --> N2
-    N2 --> N3
-    N3 --> N4
-    N3 --> N7
-    N4 -->|true| N5
-    N5 --> N6
-    N7 --> N12
-    N8 --> N9
-    N9 -->|true| N10
-    N9 -->|false| N11
-    N10 --> N11
-    N12 -->|loop| N8
-    N11 --> N12
-
-    class N0 trigger
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

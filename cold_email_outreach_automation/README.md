@@ -48,63 +48,7 @@ An **Error Trigger** → **Slack Error Alert** pair reports failures.
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart LR
-    subgraph G0 ["When clicking ‘Execute workflow’"]
-        N0["Get All Leads<br/><small>googleSheets</small>"]
-        N1["Process One Lead at a Time<br/><small>splitInBatches</small>"]
-        N2{{"Is Status Pending?<br/><small>if</small>"}}
-        N3["Send Cold Email<br/><small>gmail</small>"]
-        N4["Update Lead - Email 1 Sent<br/><small>googleSheets</small>"]
-        N5["Check for Reply<br/><small>gmail</small>"]
-        N6["Update Lead - Replied<br/><small>googleSheets</small>"]
-        N7["Parse Follow-up Content<br/><small>code</small>"]
-        N8["Send Follow-up Email<br/><small>gmail</small>"]
-        N9["Update Lead - Follow-up Sent<br/><small>googleSheets</small>"]
-        N12(["When clicking ‘Execute workflow’<br/><small>manualTrigger</small>"])
-        N13["OpenAI Chat Model<br/><small>lmChatOpenAi</small>"]
-        N14["Write First Email<br/><small>agent</small>"]
-        N15["Build First Email<br/><small>code</small>"]
-        N16["Wait 3 Days<br/><small>wait</small>"]
-        N17["Write Follow-up<br/><small>agent</small>"]
-        N18["OpenAI Chat Model1<br/><small>lmChatOpenAi</small>"]
-        N19{{"Replied?<br/><small>if</small>"}}
-        N20{{"Awaiting Reply<br/><small>filter</small>"}}
-    end
-    subgraph G1 ["Error handling"]
-        N10(["Error Trigger<br/><small>errorTrigger</small>"])
-        N11["Slack Error Alert<br/><small>slack</small>"]
-    end
-    N0 --> N1
-    N1 -->|done| N16
-    N1 -->|loop| N2
-    N2 -->|true| N14
-    N2 -->|false| N1
-    N3 --> N4
-    N4 --> N1
-    N5 --> N19
-    N7 --> N8
-    N8 --> N9
-    N10 --> N11
-    N12 --> N0
-    N14 --> N15
-    N15 --> N3
-    N16 --> N20
-    N17 --> N7
-    N19 -->|true| N6
-    N19 -->|false| N17
-    N20 --> N5
-    N13 -.languageModel.-> N14
-    N18 -.languageModel.-> N17
-
-    class N10 errorPath
-    class N12 trigger
-    class N13,N18 aiSubnode
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

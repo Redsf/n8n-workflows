@@ -55,52 +55,7 @@ Sample reply (from a test run with sample order data):
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["Order Help Request<br/><small>webhook</small>"])
-    N1["Support Settings<br/><small>set</small>"]
-    N2["Normalize Request<br/><small>set</small>"]
-    N3{{"Valid Request?<br/><small>if</small>"}}
-    N4["Fetch Order<br/><small>wooCommerce</small>"]
-    N5["Build Order Facts<br/><small>code</small>"]
-    N6{{"Email Matches Order?<br/><small>if</small>"}}
-    N7{{"Sort the Question<br/><small>textClassifier</small>"}}
-    N8["Claude Sorting Model<br/><small>lmChatAnthropic</small>"]
-    N9(["Cannot Verify Customer<br/><small>respondToWebhook</small>"])
-    N10(["Ask for Missing Details<br/><small>respondToWebhook</small>"])
-    N11(["Order Not Found<br/><small>respondToWebhook</small>"])
-    N12["Write Answer with AI<br/><small>chainLlm</small>"]
-    N13["Claude Answer Model<br/><small>lmChatAnthropic</small>"]
-    N14["Hand to Support Team<br/><small>slack</small>"]
-    N15(["Confirm Handover<br/><small>respondToWebhook</small>"])
-    N16(["Send Answer<br/><small>respondToWebhook</small>"])
-    N0 --> N1
-    N1 --> N2
-    N2 --> N3
-    N3 -->|true| N4
-    N3 -->|false| N10
-    N4 -->|success| N5
-    N4 -->|error| N11
-    N5 --> N6
-    N6 -->|true| N7
-    N6 -->|false| N9
-    N7 -->|order_status| N12
-    N7 -->|delivery_problem| N12
-    N7 -->|change_or_cancel| N14
-    N7 -->|refund_or_complaint| N14
-    N7 -->|other| N12
-    N12 --> N16
-    N14 --> N15
-    N8 -.languageModel.-> N7
-    N13 -.languageModel.-> N12
-
-    class N0,N9,N10,N11,N15,N16 trigger
-    class N8,N13 aiSubnode
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

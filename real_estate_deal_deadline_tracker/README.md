@@ -34,30 +34,7 @@ Not applicable — this workflow runs on a daily schedule and reads from a Googl
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["Every Morning 7 AM<br/><small>scheduleTrigger</small>"])
-    N1["Get Active Deals<br/><small>googleSheets</small>"]
-    N2["Find Upcoming Deadlines<br/><small>code</small>"]
-    N3{{"Overdue?<br/><small>if</small>"}}
-    N4["Alert Overdue Deadline<br/><small>slack</small>"]
-    N5["Remind Agent<br/><small>gmail</small>"]
-    N6["Build Daily Board<br/><small>code</small>"]
-    N7["Post Daily Board<br/><small>slack</small>"]
-    N0 --> N1
-    N1 --> N2
-    N2 --> N3
-    N2 --> N6
-    N3 -->|true| N4
-    N3 -->|false| N5
-    N6 --> N7
-
-    class N0 trigger
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

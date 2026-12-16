@@ -47,44 +47,7 @@ From a test run with one customer email and one newsletter (the newsletter was s
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["New Inbox Email<br/><small>gmailTrigger</small>"])
-    N1["Inbox Settings<br/><small>set</small>"]
-    N2["Skip Automated Mail<br/><small>code</small>"]
-    N3["Summarise and Draft with AI<br/><small>chainLlm</small>"]
-    N4["Claude Model<br/><small>lmChatAnthropic</small>"]
-    N5["Triage Schema<br/><small>outputParserStructured</small>"]
-    N6{{"Needs a Reply?<br/><small>if</small>"}}
-    N7["Approve Reply<br/><small>slack</small>"]
-    N8{{"Approved?<br/><small>if</small>"}}
-    N9["Send Reply<br/><small>gmail</small>"]
-    N10["Note Reply on Hold<br/><small>slack</small>"]
-    N11["Post FYI Summary<br/><small>slack</small>"]
-    N12["One Email at a Time<br/><small>splitInBatches</small>"]
-    N0 --> N1
-    N1 --> N2
-    N2 --> N12
-    N3 --> N6
-    N6 -->|true| N7
-    N6 -->|false| N11
-    N7 --> N8
-    N8 -->|true| N9
-    N8 -->|false| N10
-    N12 -->|loop| N3
-    N9 --> N12
-    N10 --> N12
-    N11 --> N12
-    N4 -.languageModel.-> N3
-    N5 -.outputParser.-> N3
-
-    class N0 trigger
-    class N4,N5 aiSubnode
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

@@ -45,47 +45,7 @@ From a test run, after indexing a sample returns policy. Message: "Can I return 
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["New Knowledge Doc<br/><small>googleDriveTrigger</small>"])
-    N1["Bot Settings<br/><small>set</small>"]
-    N2(["New WhatsApp Message<br/><small>whatsAppTrigger</small>"])
-    N3{{"Route by Entry<br/><small>switch</small>"}}
-    N4["Download Doc<br/><small>googleDrive</small>"]
-    N5["Add to Qdrant<br/><small>vectorStoreQdrant</small>"]
-    N6["Embeddings (Learning)<br/><small>embeddingsOpenAi</small>"]
-    N7["Doc Loader<br/><small>documentDefaultDataLoader</small>"]
-    N8["Split into Chunks<br/><small>textSplitterRecursiveCharacterTextSplitter</small>"]
-    N9{{"Text Messages Only<br/><small>filter</small>"}}
-    N10["Knowledge Bot<br/><small>agent</small>"]
-    N11["Claude Model<br/><small>lmChatAnthropic</small>"]
-    N12["Chat Memory<br/><small>memoryBufferWindow</small>"]
-    N13["Search Knowledge Base<br/><small>vectorStoreQdrant</small>"]
-    N14["Embeddings (Search)<br/><small>embeddingsOpenAi</small>"]
-    N15["Send WhatsApp Reply<br/><small>whatsApp</small>"]
-    N0 --> N1
-    N1 --> N3
-    N2 --> N1
-    N3 -->|Learn new doc| N4
-    N3 -->|Answer customer| N9
-    N4 --> N5
-    N9 --> N10
-    N10 --> N15
-    N6 -.embedding.-> N5
-    N7 -.document.-> N5
-    N8 -.textSplitter.-> N7
-    N11 -.languageModel.-> N10
-    N12 -.memory.-> N10
-    N13 -.tool.-> N10
-    N14 -.embedding.-> N13
-
-    class N0,N2 trigger
-    class N6,N7,N8,N11,N12,N13,N14 aiSubnode
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

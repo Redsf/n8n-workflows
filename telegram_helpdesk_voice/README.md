@@ -54,42 +54,7 @@ From a test run with a sample voice note. Transcript: "Hi, my laptop won't conne
 <!-- ARCHITECTURE:START -->
 ## Architecture
 
-```mermaid
-flowchart TD
-    N0(["New Telegram Message<br/><small>telegramTrigger</small>"])
-    N1["Helpdesk Settings<br/><small>set</small>"]
-    N2{{"Voice Note?<br/><small>if</small>"}}
-    N3["Download Voice Note<br/><small>telegram</small>"]
-    N4["Transcribe Voice Note<br/><small>openAi</small>"]
-    N5["Use Transcript<br/><small>set</small>"]
-    N6["Helpdesk Agent<br/><small>agent</small>"]
-    N7["Claude Model<br/><small>lmChatAnthropic</small>"]
-    N8["Chat Memory<br/><small>memoryBufferWindow</small>"]
-    N9["Read Helpdesk Handbook<br/><small>googleDocsTool</small>"]
-    N10["Log Support Ticket<br/><small>googleSheetsTool</small>"]
-    N11["Use Typed Text<br/><small>set</small>"]
-    N12["Reply on Telegram<br/><small>telegram</small>"]
-    N0 --> N1
-    N1 --> N2
-    N2 -->|true| N3
-    N2 -->|false| N11
-    N3 --> N4
-    N4 --> N5
-    N5 --> N6
-    N6 --> N12
-    N11 --> N6
-    N7 -.languageModel.-> N6
-    N8 -.memory.-> N6
-    N9 -.tool.-> N6
-    N10 -.tool.-> N6
-
-    class N0 trigger
-    class N7,N8,N9,N10 aiSubnode
-    classDef trigger stroke-width:3px
-    classDef aiSubnode stroke-dasharray:5 3
-    classDef errorPath stroke-width:3px,stroke-dasharray:2 2
-    classDef disabled stroke-dasharray:1 4,opacity:0.45
-```
+![Architecture diagram](architecture.svg)
 
 > Shapes: rounded = trigger, hexagon = branch point. Dashed borders mark AI sub-nodes; dotted edges are the model, memory and tool connections feeding an agent. Faded nodes are disabled in this export.
 <!-- ARCHITECTURE:END -->

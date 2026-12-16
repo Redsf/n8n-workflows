@@ -97,7 +97,7 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.3,
       "position": [
-        -48,
+        -64,
         624
       ],
       "id": "ebe8bf5c-acf1-4d9c-a8c5-7c82f41f87e1",
@@ -116,8 +116,8 @@
       "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
       "typeVersion": 1.2,
       "position": [
-        256,
-        784
+        368,
+        800
       ],
       "id": "4de49da9-5656-4f76-8117-305d16457b95",
       "name": "Embeddings OpenAI1",
@@ -144,7 +144,7 @@
       "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
       "typeVersion": 1.3,
       "position": [
-        208,
+        288,
         624
       ],
       "id": "c9a6d88f-764f-4cbd-af68-99ecaef25cd9",
@@ -164,7 +164,7 @@
       "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
       "typeVersion": 1.3,
       "position": [
-        80,
+        112,
         624
       ],
       "id": "ccfa9748-4603-4a6c-ae91-fee315345d57",
@@ -209,7 +209,7 @@
       "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
       "typeVersion": 1.2,
       "position": [
-        224,
+        176,
         224
       ],
       "id": "2fedd45e-c90e-40ec-9180-9de81387af4f",
@@ -240,7 +240,7 @@
       "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
       "typeVersion": 1.1,
       "position": [
-        352,
+        368,
         224
       ],
       "id": "752207ad-e68c-45bd-9e04-4a13ccafc96f",
@@ -280,7 +280,7 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        576,
+        720,
         400
       ],
       "id": "45d0ee78-b75a-4262-86a3-2595300d1fd9",

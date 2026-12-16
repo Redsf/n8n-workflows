@@ -1,0 +1,654 @@
+{
+  "id": "39zICpdfh7ABdJOj",
+  "name": "Client Offboarding",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "client-offboarding",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        208
+      ],
+      "id": "af5b0556-fc8d-5a86-98d0-bbe964ba13d9",
+      "name": "Client Offboarded",
+      "webhookId": "1ed18df5-53fc-56d8-8f20-551b3172167b"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f0",
+              "name": "businessName",
+              "value": "Your Firm",
+              "type": "string"
+            },
+            {
+              "id": "f1",
+              "name": "senderName",
+              "value": "Sam, Your Firm",
+              "type": "string"
+            },
+            {
+              "id": "f2",
+              "name": "sheetId",
+              "value": "REPLACE_WITH_SPREADSHEET_ID",
+              "type": "string"
+            },
+            {
+              "id": "f3",
+              "name": "archiveFolderId",
+              "value": "REPLACE_WITH_ARCHIVE_FOLDER_ID",
+              "type": "string"
+            },
+            {
+              "id": "f4",
+              "name": "surveyLink",
+              "value": "https://forms.example.com/exit-survey",
+              "type": "string"
+            },
+            {
+              "id": "f5",
+              "name": "teamChannel",
+              "value": "client-ops",
+              "type": "string"
+            },
+            {
+              "id": "f6",
+              "name": "appsToRevoke",
+              "value": "Client portal, shared Slack channel, QuickBooks accountant access, password vault folder",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        208
+      ],
+      "id": "46ca46a7-8907-56fb-93c1-6e619cf50b6f",
+      "name": "Offboarding Settings"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f0",
+              "name": "email",
+              "value": "={{ ($json.body.email || '').trim().toLowerCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "f1",
+              "name": "clientName",
+              "value": "={{ ($json.body.clientName || '').trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "f2",
+              "name": "reason",
+              "value": "={{ $json.body.reason || 'not given' }}",
+              "type": "string"
+            },
+            {
+              "id": "f3",
+              "name": "lastDay",
+              "value": "={{ $json.body.lastDay || $now.toFormat('yyyy-MM-dd') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        448,
+        208
+      ],
+      "id": "2a315341-5c0d-5c6f-848a-48d94ba0652d",
+      "name": "Normalize Client"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "c0",
+              "leftValue": "={{ /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test($json.email) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.clientName.length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        208
+      ],
+      "id": "13619c81-cb2e-54d1-8917-652d62fe6516",
+      "name": "Valid Client?"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"ok\": true, \"message\": \"Offboarding started\"}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        896,
+        208
+      ],
+      "id": "ef1d5caf-188f-5c3b-957b-ec18eda99f0b",
+      "name": "Confirm Offboarding"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"ok\": false, \"message\": \"clientName and a valid email are required\"}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        896,
+        400
+      ],
+      "id": "ca264f32-6330-5564-b681-51fa9860135d",
+      "name": "Reject Bad Data"
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Offboarding Settings').first().json.sheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Clients"
+        },
+        "options": {},
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "email",
+              "lookupValue": "={{ $('Normalize Client').item.json.email }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1120,
+        208
+      ],
+      "id": "af0753f5-afd0-5d9b-b06e-14fb52a01f89",
+      "name": "Find Client in Tracker",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "c0",
+              "leftValue": "={{ $json.folderId ? true : false }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1344,
+        208
+      ],
+      "id": "faea5a95-6ba5-585f-810a-8fe6d029b734",
+      "name": "Found Client?"
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "operation": "move",
+        "authentication": "oAuth2",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.folderId }}"
+        },
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Offboarding Settings').first().json.archiveFolderId }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1568,
+        208
+      ],
+      "id": "b2ddfebb-70ba-5b93-b0b4-bddca343ce1a",
+      "name": "Archive Client Folder",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "contact",
+        "operation": "upsert",
+        "authentication": "appToken",
+        "email": "={{ $('Normalize Client').item.json.email }}",
+        "additionalFields": {
+          "lifeCycleStage": "other"
+        }
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        1792,
+        208
+      ],
+      "id": "7c3ed7af-af23-516e-9136-3c23b2144842",
+      "name": "Mark Former Client",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "HubSpot account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $('Normalize Client').item.json.email }}",
+        "subject": "=Thank you from {{ $('Offboarding Settings').first().json.businessName }}",
+        "emailType": "text",
+        "message": "=Hi {{ $('Find Client in Tracker').item.json.contactName || 'there' }},\n\nThank you for working with us. Your files are archived and stay available on request for 7 years.\n\nWould you give us 2 minutes of honest feedback? It goes straight to the owner: {{ $('Offboarding Settings').first().json.surveyLink }}?client={{ encodeURIComponent($('Normalize Client').item.json.clientName) }}\n\nIf you ever need anything, just reply to this email.\n\n{{ $('Offboarding Settings').first().json.senderName }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2016,
+        208
+      ],
+      "id": "5f95e1ed-09f6-54a2-88e8-749b019557b8",
+      "name": "Send Goodbye and Survey",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      },
+      "webhookId": "fea0c7d5-e8b3-4c40-b7a0-c509bc99b577"
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Offboarding Settings').first().json.teamChannel }}"
+        },
+        "messageType": "text",
+        "text": "=:wave: *Offboarding {{ $('Normalize Client').item.json.clientName }}* (last day {{ $('Normalize Client').item.json.lastDay }}, reason: {{ $('Normalize Client').item.json.reason }})\nFolder archived, HubSpot updated, survey sent. Please remove access and tick off here:\n{{ $('Offboarding Settings').first().json.appsToRevoke.split(',').map(a => '• ' + a.trim()).join('\\n') }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        2240,
+        208
+      ],
+      "id": "84ee6762-b22b-5d90-8584-4e52bc15fc19",
+      "name": "Post Access Checklist",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      },
+      "webhookId": "1eebbcb6-cf2d-416e-a5fb-e878fc16a14c"
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "update",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Offboarding Settings').first().json.sheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Clients"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "row_number"
+          ],
+          "value": {
+            "row_number": "={{ $('Find Client in Tracker').item.json.row_number }}",
+            "status": "offboarded",
+            "offboardedOn": "={{ $('Normalize Client').item.json.lastDay }}"
+          },
+          "schema": [
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "offboardedOn",
+              "displayName": "offboardedOn",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2464,
+        208
+      ],
+      "id": "3c319f69-4116-5a5b-a5a7-a4cf38513bf7",
+      "name": "Mark Offboarded",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Offboarding Settings').first().json.teamChannel }}"
+        },
+        "messageType": "text",
+        "text": "=:warning: Offboarding request for *{{ $('Normalize Client').item.json.clientName }}* ({{ $('Normalize Client').item.json.email }}) but no row with a folder was found in the tracker. Please offboard by hand.",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1568,
+        400
+      ],
+      "id": "60860410-7786-5cf9-ab98-f3226a8683f3",
+      "name": "Flag Unknown Client",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      },
+      "webhookId": "2ee63d26-86e8-4835-928e-2388754070f1"
+    }
+  ],
+  "connections": {
+    "Client Offboarded": {
+      "main": [
+        [
+          {
+            "node": "Offboarding Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Offboarding Settings": {
+      "main": [
+        [
+          {
+            "node": "Normalize Client",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Client": {
+      "main": [
+        [
+          {
+            "node": "Valid Client?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid Client?": {
+      "main": [
+        [
+          {
+            "node": "Confirm Offboarding",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reject Bad Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirm Offboarding": {
+      "main": [
+        [
+          {
+            "node": "Find Client in Tracker",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Client in Tracker": {
+      "main": [
+        [
+          {
+            "node": "Found Client?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Found Client?": {
+      "main": [
+        [
+          {
+            "node": "Archive Client Folder",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Flag Unknown Client",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Archive Client Folder": {
+      "main": [
+        [
+          {
+            "node": "Mark Former Client",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Former Client": {
+      "main": [
+        [
+          {
+            "node": "Send Goodbye and Survey",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Goodbye and Survey": {
+      "main": [
+        [
+          {
+            "node": "Post Access Checklist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post Access Checklist": {
+      "main": [
+        [
+          {
+            "node": "Mark Offboarded",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "nodeGroups": [],
+  "tags": []
+}

@@ -1,0 +1,487 @@
+{
+  "id": "U8N2wFvbZdMcCgF8",
+  "name": "Service Renewal and Upsell Reminders",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * 1-5"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        208
+      ],
+      "id": "706782a9-7592-5a12-8961-75d6eb9f6c72",
+      "name": "Weekdays 9 AM"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f0",
+              "name": "businessName",
+              "value": "Your Company",
+              "type": "string"
+            },
+            {
+              "id": "f1",
+              "name": "senderName",
+              "value": "Sam, Your Company",
+              "type": "string"
+            },
+            {
+              "id": "f2",
+              "name": "sheetId",
+              "value": "REPLACE_WITH_SPREADSHEET_ID",
+              "type": "string"
+            },
+            {
+              "id": "f3",
+              "name": "bookingLink",
+              "value": "https://cal.com/your-company/service",
+              "type": "string"
+            },
+            {
+              "id": "f4",
+              "name": "smsFromNumber",
+              "value": "+15550000000",
+              "type": "string"
+            },
+            {
+              "id": "f5",
+              "name": "daysBefore",
+              "value": 14,
+              "type": "number"
+            },
+            {
+              "id": "f6",
+              "name": "today",
+              "value": "={{ $now.toFormat('yyyy-MM-dd') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        208
+      ],
+      "id": "adcbcf46-c6fc-56d0-b6d7-b217c79c5dd1",
+      "name": "Reminder Settings"
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Reminder Settings').first().json.sheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Services"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        448,
+        208
+      ],
+      "id": "9dd48ce3-10d3-5e30-8c0d-702818dd3ea7",
+      "name": "Read Service Records",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Each row: last service date + interval in months = next due date. Remind once, N days before it's due.\nconst s = $('Reminder Settings').first().json;\nconst today = new Date(s.today + 'T00:00:00Z');\nconst out = [];\nfor (const { json: r } of $input.all()) {\n  if (!r.email || !r.lastServiceDate || !r.intervalMonths) continue;\n  const due = new Date(String(r.lastServiceDate).slice(0, 10) + 'T00:00:00Z');\n  due.setUTCMonth(due.getUTCMonth() + Number(r.intervalMonths));\n  const days = Math.round((due - today) / 86400000);\n  const dueStr = due.toISOString().slice(0, 10);\n  if (days > Number(s.daysBefore) || days < -30 || r.remindedFor === dueStr || r.nextBooked) continue;\n  out.push({ json: { row_number: r.row_number, name: r.name, firstName: (r.name || 'there').split(' ')[0], email: r.email, phone: r.phone || '',\n    service: r.service, dueDate: dueStr, daysLeft: days, upsell: r.upsellOffer || '', notes: r.notes || '' } });\n}\nreturn out;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        208
+      ],
+      "id": "1ec8d949-36aa-5ed7-9bf6-17af9d16daf3",
+      "name": "Find Services Coming Due"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Customer: {{ $json.name }}\nService: {{ $json.service }}\nDue: {{ $json.dueDate }} ({{ $json.daysLeft }} days from today)\nOptional upsell: {{ $json.upsell || 'none' }}\nNotes: {{ $json.notes || 'none' }}\nBooking link: {{ $('Reminder Settings').first().json.bookingLink }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "=You write a short, friendly service reminder from {{ $('Reminder Settings').first().json.businessName }}. Mention the service and when it is due. If an upsell offer is given, add it in one sentence as an optional extra, never pushy. Include the booking link exactly as given. Email: 3-5 sentences. SMS: under 300 characters, ends with 'Reply STOP to opt out.'"
+            }
+          ]
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        896,
+        208
+      ],
+      "id": "4cce6e75-15d8-540a-919b-6443fb354d9e",
+      "name": "Write Reminder"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-haiku-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 700,
+          "temperature": 0.3
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        912,
+        432
+      ],
+      "id": "9b1c24ad-a8ea-5a77-8950-b72a8bd163ca",
+      "name": "Claude Model",
+      "credentials": {
+        "anthropicApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{\n \"subject\": \"Your furnace tune-up is due next month\",\n \"email\": \"Hi Maria, ...\",\n \"sms\": \"Hi Maria, ... Reply STOP to opt out.\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1040,
+        432
+      ],
+      "id": "a1fa6213-fe70-5537-a5f6-c7dce31bf164",
+      "name": "Reminder Schema"
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $('Find Services Coming Due').item.json.email }}",
+        "subject": "={{ $json.output.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.output.email }}\n\n{{ $('Reminder Settings').first().json.senderName }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1232,
+        208
+      ],
+      "id": "30c170f5-4750-5686-befd-7d91f6ff9c89",
+      "name": "Email Reminder",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      },
+      "webhookId": "c126f56b-4668-43ea-951f-76aae69189f1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "c0",
+              "leftValue": "={{ $('Find Services Coming Due').item.json.phone.length > 6 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1456,
+        208
+      ],
+      "id": "9a26f40d-086b-5a7a-9c62-ede35c04335b",
+      "name": "Has Phone?"
+    },
+    {
+      "parameters": {
+        "resource": "sms",
+        "operation": "send",
+        "from": "={{ $('Reminder Settings').first().json.smsFromNumber }}",
+        "to": "={{ $('Find Services Coming Due').item.json.phone }}",
+        "message": "={{ $('Write Reminder').item.json.output.sms }}",
+        "toWhatsapp": false,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        1680,
+        208
+      ],
+      "id": "3e046374-4fc4-5881-a5d8-717f4e9f6a21",
+      "name": "Text Reminder",
+      "credentials": {
+        "twilioApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Twilio account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "update",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Reminder Settings').first().json.sheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Services"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "row_number"
+          ],
+          "value": {
+            "row_number": "={{ $('Find Services Coming Due').item.json.row_number }}",
+            "remindedFor": "={{ $('Find Services Coming Due').item.json.dueDate }}",
+            "remindedOn": "={{ $('Reminder Settings').first().json.today }}"
+          },
+          "schema": [
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true
+            },
+            {
+              "id": "remindedFor",
+              "displayName": "remindedFor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "remindedOn",
+              "displayName": "remindedOn",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1904,
+        208
+      ],
+      "id": "0bf37fca-c8de-55ac-b47d-f3c3df9f4bba",
+      "name": "Mark Reminded",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Claude Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Write Reminder",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reminder Schema": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Write Reminder",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Weekdays 9 AM": {
+      "main": [
+        [
+          {
+            "node": "Reminder Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reminder Settings": {
+      "main": [
+        [
+          {
+            "node": "Read Service Records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Service Records": {
+      "main": [
+        [
+          {
+            "node": "Find Services Coming Due",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Services Coming Due": {
+      "main": [
+        [
+          {
+            "node": "Write Reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Reminder": {
+      "main": [
+        [
+          {
+            "node": "Email Reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Reminder": {
+      "main": [
+        [
+          {
+            "node": "Has Phone?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Phone?": {
+      "main": [
+        [
+          {
+            "node": "Text Reminder",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Reminded",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Text Reminder": {
+      "main": [
+        [
+          {
+            "node": "Mark Reminded",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "nodeGroups": [],
+  "tags": []
+}

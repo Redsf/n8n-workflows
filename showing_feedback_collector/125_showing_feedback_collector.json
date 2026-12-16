@@ -1,0 +1,821 @@
+{
+  "id": "EAPphTOtGrrdtVAq",
+  "name": "Showing Feedback Collector",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "15 9-20 * * *"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        208
+      ],
+      "id": "b86c4851-7e81-5f93-9701-df77f80d8581",
+      "name": "Hourly 9-8"
+    },
+    {
+      "parameters": {
+        "formTitle": "Showing feedback",
+        "formDescription": "Thanks for showing the home. Two minutes of feedback helps the seller a lot.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Property address",
+              "fieldName": "address",
+              "fieldType": "text",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Your name",
+              "fieldName": "agentName",
+              "fieldType": "text",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Your email",
+              "fieldName": "agentEmail",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "How interested are your buyers?",
+              "fieldName": "interest",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Very interested"
+                  },
+                  {
+                    "option": "Somewhat"
+                  },
+                  {
+                    "option": "Not interested"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "What do they think of the price?",
+              "fieldName": "price",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Too high"
+                  },
+                  {
+                    "option": "About right"
+                  },
+                  {
+                    "option": "Good value"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "What did they like and dislike?",
+              "fieldName": "comments",
+              "fieldType": "textarea",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "path": "showing-feedback",
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        448
+      ],
+      "id": "85990c28-82af-57bd-ac92-0bda093d5cc4",
+      "name": "Showing Feedback Form",
+      "webhookId": "a8f60d04-185b-5182-a1b0-3a853d834b40"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f0",
+              "name": "brokerage",
+              "value": "Your Realty",
+              "type": "string"
+            },
+            {
+              "id": "f1",
+              "name": "calendarId",
+              "value": "REPLACE_WITH_SHOWINGS_CALENDAR_ID",
+              "type": "string"
+            },
+            {
+              "id": "f2",
+              "name": "sheetId",
+              "value": "REPLACE_WITH_SPREADSHEET_ID",
+              "type": "string"
+            },
+            {
+              "id": "f3",
+              "name": "agentChannel",
+              "value": "listings",
+              "type": "string"
+            },
+            {
+              "id": "f4",
+              "name": "feedbackLink",
+              "value": "https://YOUR-N8N/form/showing-feedback",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        208
+      ],
+      "id": "eed3188d-21b9-5057-a536-a7f436d37d04",
+      "name": "Feedback Settings"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "renameOutput": true,
+              "outputKey": "ask for feedback",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "id": "r0",
+                    "leftValue": "={{ $json.interest === undefined }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "renameOutput": true,
+              "outputKey": "feedback received",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "id": "r1",
+                    "leftValue": "={{ $json.interest !== undefined }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        448,
+        208
+      ],
+      "id": "4deb77f7-7329-5231-be3e-6ed8cb715bc5",
+      "name": "Which Trigger?"
+    },
+    {
+      "parameters": {
+        "resource": "event",
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Feedback Settings').first().json.calendarId }}"
+        },
+        "returnAll": true,
+        "timeMin": "={{ $now.minus(2, 'hours').startOf('hour').toISO() }}",
+        "timeMax": "={{ $now.minus(1, 'hours').startOf('hour').toISO() }}",
+        "options": {
+          "recurringEventHandling": "expand"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.4,
+      "position": [
+        672,
+        208
+      ],
+      "id": "c33c8947-c66f-59b7-ba38-f971edf0bee4",
+      "name": "Get Recent Showings",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Showing events (from ShowingTime or your booking tool) carry the buyer agent as a guest and the address as location.\nconst out = [];\nfor (const { json: e } of $input.all()) {\n  const guest = (e.attendees || []).find((a) => !a.self && a.email);\n  if (!guest || !e.location) continue;\n  out.push({ json: { address: e.location, agentEmail: guest.email, agentName: guest.displayName || 'there', showingTime: e.start?.dateTime || e.start?.date } });\n}\nreturn out;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1008,
+        208
+      ],
+      "id": "821b2ce9-d55d-52c3-b96a-c33d266283a0",
+      "name": "Pick Buyer Agents"
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $json.agentEmail }}",
+        "subject": "=Quick feedback on {{ $json.address }}?",
+        "emailType": "text",
+        "message": "=Hi {{ $json.agentName }},\n\nThanks for showing {{ $json.address }} today. Could you share your buyers' feedback? It takes two minutes:\n{{ $('Feedback Settings').first().json.feedbackLink }}?address={{ encodeURIComponent($json.address) }}&agentEmail={{ encodeURIComponent($json.agentEmail) }}\n\nThank you,\n{{ $('Feedback Settings').first().json.brokerage }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1232,
+        208
+      ],
+      "id": "496be9c2-56b7-5699-8759-f137ba176d96",
+      "name": "Ask Agent for Feedback",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      },
+      "webhookId": "d209fa19-d74a-43f3-8469-0433bce016b9"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Address: {{ $json.address }}\nInterest: {{ $json.interest }}\nPrice view: {{ $json.price }}\nComments: {{ $json.comments }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "You summarise real estate showing feedback for a listing agent and seller. Use only what the buyer agent wrote. interestLevel is high, medium or low. Pull out concerns as short phrases. Write a one-sentence, neutral summary the seller can read."
+            }
+          ]
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        672,
+        400
+      ],
+      "id": "846aa71f-ca9a-5ecb-94bf-25eff79e9ff3",
+      "name": "Summarise Feedback"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-haiku-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 500,
+          "temperature": 0.3
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        688,
+        624
+      ],
+      "id": "16881976-31c0-5203-a425-077ce952e176",
+      "name": "Claude Model",
+      "credentials": {
+        "anthropicApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{\n \"interestLevel\": \"medium\",\n \"concerns\": [\n  \"small backyard\",\n  \"kitchen needs updating\"\n ],\n \"positives\": [\n  \"natural light\"\n ],\n \"summary\": \"Buyers liked the light but found the kitchen dated for the price.\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        816,
+        624
+      ],
+      "id": "444f80cb-28fd-5761-bae5-63f294733a38",
+      "name": "Feedback Schema"
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Feedback Settings').first().json.sheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Listings"
+        },
+        "options": {},
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "address",
+              "lookupValue": "={{ $('Showing Feedback Form').first().json.address }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1008,
+        400
+      ],
+      "id": "f77765b1-a448-5713-bfa6-37f2d3f86564",
+      "name": "Find Listing",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Feedback Settings').first().json.sheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Feedback"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "receivedAt": "={{ $now.toISO() }}",
+            "address": "={{ $('Showing Feedback Form').first().json.address }}",
+            "buyerAgent": "={{ $('Showing Feedback Form').first().json.agentName }}",
+            "interest": "={{ $('Summarise Feedback').item.json.output.interestLevel }}",
+            "price": "={{ $('Showing Feedback Form').first().json.price }}",
+            "concerns": "={{ $('Summarise Feedback').item.json.output.concerns.join(', ') }}",
+            "summary": "={{ $('Summarise Feedback').item.json.output.summary }}"
+          },
+          "schema": [
+            {
+              "id": "receivedAt",
+              "displayName": "receivedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "address",
+              "displayName": "address",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "buyerAgent",
+              "displayName": "buyerAgent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "interest",
+              "displayName": "interest",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "price",
+              "displayName": "price",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "concerns",
+              "displayName": "concerns",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "summary",
+              "displayName": "summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1232,
+        400
+      ],
+      "id": "9a19bc77-3af0-5990-b8ab-d7c27bdd08b2",
+      "name": "Log Feedback",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "c0",
+              "leftValue": "={{ $('Find Listing').item.json.sellerEmail ? true : false }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1456,
+        400
+      ],
+      "id": "4ab9167a-0615-557b-9d0d-3033f41bff85",
+      "name": "Seller on File?"
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $('Find Listing').item.json.sellerEmail }}",
+        "subject": "=Showing feedback for {{ $('Showing Feedback Form').first().json.address }}",
+        "emailType": "text",
+        "message": "=Hi {{ $('Find Listing').item.json.sellerName || 'there' }},\n\nFeedback from today's showing:\n{{ $('Summarise Feedback').item.json.output.summary }}\n\nInterest: {{ $('Summarise Feedback').item.json.output.interestLevel }} | Price: {{ $('Showing Feedback Form').first().json.price }}\n\n{{ $('Find Listing').item.json.listingAgent || $('Feedback Settings').first().json.brokerage }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1680,
+        400
+      ],
+      "id": "e855c43c-33ef-5594-b1d9-b5df5bb4568d",
+      "name": "Update Seller",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      },
+      "webhookId": "39ae7239-6426-46bd-8961-04902a470f6e"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "c0",
+              "leftValue": "={{ $('Summarise Feedback').item.json.output.interestLevel === 'high' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1904,
+        400
+      ],
+      "id": "153ff6b3-54be-5242-88ad-ee11bf8fe9bc",
+      "name": "Hot Buyer?"
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Feedback Settings').first().json.agentChannel }}"
+        },
+        "messageType": "text",
+        "text": "=:fire: *Hot buyer on {{ $('Showing Feedback Form').first().json.address }}!* {{ $('Showing Feedback Form').first().json.agentName }} ({{ $('Showing Feedback Form').first().json.agentEmail }}) says buyers are very interested. Price: {{ $('Showing Feedback Form').first().json.price }}. Call them today.",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        2128,
+        400
+      ],
+      "id": "fa904456-654a-59d4-8b9b-15afeb4df211",
+      "name": "Alert Listing Agent",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      },
+      "webhookId": "b28b68f4-b046-4a95-b7af-d2b9bf21087f"
+    }
+  ],
+  "connections": {
+    "Claude Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Summarise Feedback",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Feedback Schema": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Summarise Feedback",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hourly 9-8": {
+      "main": [
+        [
+          {
+            "node": "Feedback Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Showing Feedback Form": {
+      "main": [
+        [
+          {
+            "node": "Feedback Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Feedback Settings": {
+      "main": [
+        [
+          {
+            "node": "Which Trigger?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Which Trigger?": {
+      "main": [
+        [
+          {
+            "node": "Get Recent Showings",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Summarise Feedback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Recent Showings": {
+      "main": [
+        [
+          {
+            "node": "Pick Buyer Agents",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick Buyer Agents": {
+      "main": [
+        [
+          {
+            "node": "Ask Agent for Feedback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarise Feedback": {
+      "main": [
+        [
+          {
+            "node": "Find Listing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Listing": {
+      "main": [
+        [
+          {
+            "node": "Log Feedback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Feedback": {
+      "main": [
+        [
+          {
+            "node": "Seller on File?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Seller on File?": {
+      "main": [
+        [
+          {
+            "node": "Update Seller",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Hot Buyer?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Seller": {
+      "main": [
+        [
+          {
+            "node": "Hot Buyer?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hot Buyer?": {
+      "main": [
+        [
+          {
+            "node": "Alert Listing Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "nodeGroups": [],
+  "tags": []
+}

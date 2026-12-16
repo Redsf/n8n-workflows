@@ -1,0 +1,516 @@
+{
+  "id": "dfOJAUqHEUwL9XwU",
+  "name": "Insurance Quote Comparison Sheet",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Get an insurance quote",
+        "formDescription": "Tell us about your business. An agent compares carriers and calls you within one business day.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Business name",
+              "fieldName": "business",
+              "fieldType": "text",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Your name",
+              "fieldName": "name",
+              "fieldType": "text",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldName": "email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Phone",
+              "fieldName": "phone",
+              "fieldType": "text",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "State",
+              "fieldName": "state",
+              "fieldType": "text",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Type of business",
+              "fieldName": "industry",
+              "fieldType": "text",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Annual revenue (USD)",
+              "fieldName": "revenue",
+              "fieldType": "number",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Employees",
+              "fieldName": "employees",
+              "fieldType": "number",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Coverage needed",
+              "fieldName": "coverage",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "General liability"
+                  },
+                  {
+                    "option": "Business owners policy (BOP)"
+                  },
+                  {
+                    "option": "Workers comp"
+                  },
+                  {
+                    "option": "Commercial auto"
+                  },
+                  {
+                    "option": "Professional liability"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Current premium (if any)",
+              "fieldName": "currentPremium",
+              "fieldType": "number",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Anything else we should know?",
+              "fieldName": "notes",
+              "fieldType": "textarea",
+              "requiredField": false
+            }
+          ]
+        },
+        "options": {
+          "path": "insurance-quote",
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        208
+      ],
+      "id": "768c8e20-0567-5b0f-a131-7ba6e7ef4a9c",
+      "name": "Quote Request Form",
+      "webhookId": "a85ff4fd-6611-5c3b-ab8c-cf56cef01368"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f0",
+              "name": "agencyName",
+              "value": "Your Insurance Agency",
+              "type": "string"
+            },
+            {
+              "id": "f1",
+              "name": "sheetId",
+              "value": "REPLACE_WITH_SPREADSHEET_ID",
+              "type": "string"
+            },
+            {
+              "id": "f2",
+              "name": "agentChannel",
+              "value": "new-quotes",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        208
+      ],
+      "id": "947865de-99c4-539d-b205-36b39e3d6550",
+      "name": "Quote Settings"
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Quote Settings').first().json.sheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Carriers"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        448,
+        208
+      ],
+      "id": "ae5649b4-57f2-5978-9cd8-3694dec52951",
+      "name": "Read Carrier Appetite",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Client: {{ $('Quote Request Form').first().json.business }} ({{ $('Quote Request Form').first().json.industry }}) in {{ $('Quote Request Form').first().json.state }}\nCoverage: {{ $('Quote Request Form').first().json.coverage }}\nRevenue: ${{ $('Quote Request Form').first().json.revenue }}, employees: {{ $('Quote Request Form').first().json.employees }}\nCurrent premium: {{ $('Quote Request Form').first().json.currentPremium || 'none given' }}\nNotes: {{ $('Quote Request Form').first().json.notes || 'none' }}\n\nCarrier appetite rows:\n{{ $input.all().map(r => [r.json.carrier, r.json.lines, r.json.states, r.json.industries, r.json.excluded, r.json.minPremium, r.json.notes].join(' | ')).join('\\n') }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "You help an independent insurance agent shortlist carriers. Use ONLY the carrier appetite rows given. A carrier fits only if it writes the requested coverage in the client's state and the industry is not excluded. Rank the best 3-5 with fit (strong, possible, poor), one-line reasons from the rows, and the underwriting questions the agent must ask. Never quote a price; premiums come from the carrier."
+            }
+          ]
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        672,
+        208
+      ],
+      "id": "d5f714b9-6a92-503f-917e-6453e7ebf245",
+      "name": "Rank Carriers",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 1500,
+          "temperature": 0.3
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        688,
+        432
+      ],
+      "id": "04760a0d-c26b-5c08-b16e-3abb7f87bf3d",
+      "name": "Claude Model",
+      "credentials": {
+        "anthropicApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{\n \"carriers\": [\n  {\n   \"carrier\": \"Acme Mutual\",\n   \"fit\": \"strong\",\n   \"reasons\": \"Writes BOP in CA, contractors under $2M revenue\",\n   \"questions\": \"Any subcontracted work? Prior claims?\"\n  }\n ],\n \"summary\": \"Two strong fits for a small CA landscaping BOP.\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        816,
+        432
+      ],
+      "id": "1d817556-4cfa-55dc-8811-e974ff1d273e",
+      "name": "Carrier Schema"
+    },
+    {
+      "parameters": {
+        "resource": "spreadsheet",
+        "operation": "create",
+        "authentication": "oAuth2",
+        "title": "=Quote comparison - {{ $('Quote Request Form').first().json.business }} - {{ $now.toFormat('yyyy-MM-dd') }}",
+        "sheetsUi": {
+          "sheetValues": [
+            {
+              "title": "Comparison"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1008,
+        208
+      ],
+      "id": "ad3c8c7e-3def-5d93-86bd-d4bc30d07d55",
+      "name": "Create Comparison Sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// One row per carrier, ready for the agent to add premiums as quotes come back.\nconst r = $('Rank Carriers').first().json.output;\nreturn (r.carriers || []).map((c, i) => ({ json: { rank: i + 1, carrier: c.carrier, fit: c.fit, reasons: c.reasons, questions: c.questions, premium: '', deductible: '', status: 'to request' } }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1232,
+        208
+      ],
+      "id": "1360674d-de41-523a-9e04-642a92d4017c",
+      "name": "Comparison Rows"
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Create Comparison Sheet').first().json.spreadsheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Comparison"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "schema": []
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1456,
+        208
+      ],
+      "id": "e62c16eb-0483-59ce-aab7-4ee0ba25da1b",
+      "name": "Write Comparison Rows",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "contact",
+        "operation": "upsert",
+        "authentication": "appToken",
+        "email": "={{ $('Quote Request Form').first().json.email }}",
+        "additionalFields": {
+          "firstName": "={{ $('Quote Request Form').first().json.name.split(' ')[0] }}",
+          "companyName": "={{ $('Quote Request Form').first().json.business }}",
+          "phoneNumber": "={{ $('Quote Request Form').first().json.phone }}",
+          "lifeCycleStage": "lead"
+        }
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        1680,
+        208
+      ],
+      "id": "0703f1e8-1e95-531f-8844-47b981c06714",
+      "name": "Save Prospect to HubSpot",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "HubSpot account"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Quote Settings').first().json.agentChannel }}"
+        },
+        "messageType": "text",
+        "text": "=:clipboard: *New quote request:* {{ $('Quote Request Form').first().json.business }} ({{ $('Quote Request Form').first().json.industry }}, {{ $('Quote Request Form').first().json.state }}) wants *{{ $('Quote Request Form').first().json.coverage }}*.\n{{ $('Rank Carriers').first().json.output.summary }}\nComparison sheet: {{ $('Create Comparison Sheet').first().json.spreadsheetUrl }}\nCall: {{ $('Quote Request Form').first().json.phone }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1904,
+        208
+      ],
+      "id": "3a98267a-9f7d-5616-9eae-229946bc6b8b",
+      "name": "Notify Agent",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      },
+      "executeOnce": true,
+      "webhookId": "aad49a43-cf33-4dcc-87a9-08d7df806157"
+    }
+  ],
+  "connections": {
+    "Claude Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Rank Carriers",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Carrier Schema": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Rank Carriers",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Quote Request Form": {
+      "main": [
+        [
+          {
+            "node": "Quote Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Quote Settings": {
+      "main": [
+        [
+          {
+            "node": "Read Carrier Appetite",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Carrier Appetite": {
+      "main": [
+        [
+          {
+            "node": "Rank Carriers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rank Carriers": {
+      "main": [
+        [
+          {
+            "node": "Create Comparison Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Comparison Sheet": {
+      "main": [
+        [
+          {
+            "node": "Comparison Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Comparison Rows": {
+      "main": [
+        [
+          {
+            "node": "Write Comparison Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Comparison Rows": {
+      "main": [
+        [
+          {
+            "node": "Save Prospect to HubSpot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Prospect to HubSpot": {
+      "main": [
+        [
+          {
+            "node": "Notify Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "nodeGroups": [],
+  "tags": []
+}

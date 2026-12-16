@@ -1,0 +1,878 @@
+{
+  "id": "zyCJEYjHHwPDIiIO",
+  "name": "NPS Survey with Detractor Alerts",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 10 * * *"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        208
+      ],
+      "id": "bb30dada-4fc0-5dde-a71c-1b3e24b17784",
+      "name": "Daily 10 AM"
+    },
+    {
+      "parameters": {
+        "formTitle": "How did we do?",
+        "formDescription": "Two quick questions. Your answer goes straight to the owner.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Your email",
+              "fieldName": "email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "How likely are you to recommend us to a friend? (0-10)",
+              "fieldName": "score",
+              "fieldType": "number",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "What is the main reason for your score?",
+              "fieldName": "comment",
+              "fieldType": "textarea",
+              "requiredField": false
+            }
+          ]
+        },
+        "options": {
+          "path": "nps",
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        448
+      ],
+      "id": "9f1c9488-badb-5f15-bde0-1b28f4e5f611",
+      "name": "NPS Survey",
+      "webhookId": "4c67dc8c-3a25-5f1c-b3e1-2245560e997e"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f0",
+              "name": "businessName",
+              "value": "Your Company",
+              "type": "string"
+            },
+            {
+              "id": "f1",
+              "name": "ownerChannel",
+              "value": "customer-feedback",
+              "type": "string"
+            },
+            {
+              "id": "f2",
+              "name": "sheetId",
+              "value": "REPLACE_WITH_SPREADSHEET_ID",
+              "type": "string"
+            },
+            {
+              "id": "f3",
+              "name": "surveyLink",
+              "value": "https://YOUR-N8N/form/nps",
+              "type": "string"
+            },
+            {
+              "id": "f4",
+              "name": "reviewLink",
+              "value": "https://g.page/r/YOUR-REVIEW-LINK",
+              "type": "string"
+            },
+            {
+              "id": "f5",
+              "name": "daysAfterJob",
+              "value": 7,
+              "type": "number"
+            },
+            {
+              "id": "f6",
+              "name": "today",
+              "value": "={{ $now.toFormat('yyyy-MM-dd') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        208
+      ],
+      "id": "643feedc-fd69-52a3-8398-e32d517c5110",
+      "name": "Survey Settings"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "renameOutput": true,
+              "outputKey": "send surveys",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "id": "r0",
+                    "leftValue": "={{ $json.score === undefined }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "renameOutput": true,
+              "outputKey": "answer received",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "id": "r1",
+                    "leftValue": "={{ $json.score !== undefined }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        448,
+        208
+      ],
+      "id": "bd727ed5-7df1-5d7b-9072-fedf705927c8",
+      "name": "Which Trigger?"
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Survey Settings').first().json.sheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Customers"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        672,
+        208
+      ],
+      "id": "a0836894-0b6a-5cfb-8fc7-c28dbbc2cd10",
+      "name": "Read Completed Jobs",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Survey each customer once, N days after their job, and never more than once every 90 days.\nconst s = $('Survey Settings').first().json;\nconst today = new Date(s.today + 'T00:00:00Z');\nconst out = [];\nfor (const { json: c } of $input.all()) {\n  if (!c.email || !c.jobDate) continue;\n  const days = Math.round((today - new Date(String(c.jobDate).slice(0, 10) + 'T00:00:00Z')) / 86400000);\n  const lastSurvey = c.surveyedOn ? (today - new Date(String(c.surveyedOn).slice(0, 10))) / 86400000 : 999;\n  if (days === Number(s.daysAfterJob) && lastSurvey > 90) out.push({ json: { row_number: c.row_number, email: c.email, firstName: (c.name || 'there').split(' ')[0] } });\n}\nreturn out;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        208
+      ],
+      "id": "75cecd15-9cf7-5c6b-bd51-4c6808f01a1c",
+      "name": "Pick Customers to Survey"
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $json.email }}",
+        "subject": "=One question from {{ $('Survey Settings').first().json.businessName }}",
+        "emailType": "text",
+        "message": "=Hi {{ $json.firstName }},\n\nHow likely are you to recommend us to a friend? It takes 20 seconds:\n{{ $('Survey Settings').first().json.surveyLink }}?email={{ encodeURIComponent($json.email) }}\n\nThank you,\n{{ $('Survey Settings').first().json.businessName }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1232,
+        208
+      ],
+      "id": "4d814958-9a2e-59ab-8d4b-ef2f3477337e",
+      "name": "Email Survey Link",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      },
+      "webhookId": "f7004ad0-1b37-4824-ac72-4fa747f04199"
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "update",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Survey Settings').first().json.sheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Customers"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "row_number"
+          ],
+          "value": {
+            "row_number": "={{ $('Pick Customers to Survey').item.json.row_number }}",
+            "surveyedOn": "={{ $('Survey Settings').first().json.today }}"
+          },
+          "schema": [
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true
+            },
+            {
+              "id": "surveyedOn",
+              "displayName": "surveyedOn",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1456,
+        208
+      ],
+      "id": "a107454d-8b00-5014-960b-076d10352411",
+      "name": "Mark Surveyed",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f0",
+              "name": "email",
+              "value": "={{ String($json.email || '').trim().toLowerCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "f1",
+              "name": "score",
+              "value": "={{ Math.max(0, Math.min(10, Math.round(Number($json.score)))) }}",
+              "type": "string"
+            },
+            {
+              "id": "f2",
+              "name": "comment",
+              "value": "={{ String($json.comment || '').slice(0, 2000) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        672,
+        400
+      ],
+      "id": "cfa80938-f6c2-5f77-8602-4c72ef038ad0",
+      "name": "Normalize Answer"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Score: {{ $json.score }}/10\nComment: {{ $json.comment || '(empty)' }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "You read customer survey comments for a small business owner. Name the main theme in 1-3 words, say if it is about price, quality, speed, communication, staff or other, and write a one-sentence summary in plain words. If the comment is empty, use theme 'no comment'. Never add facts that are not in the comment."
+            }
+          ]
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        896,
+        400
+      ],
+      "id": "3352865d-1eb4-5e0d-af53-60c039e89667",
+      "name": "Read the Comment"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-haiku-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 300,
+          "temperature": 0.3
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        912,
+        624
+      ],
+      "id": "f19cc8aa-c2a7-517f-8e13-669df59e1ef8",
+      "name": "Claude Model",
+      "credentials": {
+        "anthropicApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{\n \"theme\": \"late arrival\",\n \"category\": \"speed\",\n \"summary\": \"Crew arrived two hours late without calling ahead.\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1040,
+        624
+      ],
+      "id": "fb2a9e6e-272b-5e69-9f9d-035e7fe8711a",
+      "name": "Comment Schema"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "renameOutput": true,
+              "outputKey": "detractor",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "id": "r0",
+                    "leftValue": "={{ $('Normalize Answer').item.json.score <= 6 }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "renameOutput": true,
+              "outputKey": "promoter",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "id": "r1",
+                    "leftValue": "={{ $('Normalize Answer').item.json.score >= 9 }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1232,
+        400
+      ],
+      "id": "5bab087d-0a97-56ae-b3ac-528252501553",
+      "name": "Score Band"
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Survey Settings').first().json.ownerChannel }}"
+        },
+        "messageType": "text",
+        "text": "=:rotating_light: *Unhappy customer ({{ $('Normalize Answer').item.json.score }}/10):* {{ $('Normalize Answer').item.json.email }}\nTheme: *{{ $json.output.theme }}* ({{ $json.output.category }})\n> {{ $('Normalize Answer').item.json.comment || 'No comment left' }}\nPlease call them within 24 hours.",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1456,
+        400
+      ],
+      "id": "b60eac60-7287-5540-8278-6dc81fb857c3",
+      "name": "Alert Owner",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      },
+      "webhookId": "948cac77-0db9-4a93-b2e2-3c5ea6dde723"
+    },
+    {
+      "parameters": {
+        "resource": "engagement",
+        "operation": "create",
+        "authentication": "appToken",
+        "type": "task",
+        "metadata": {
+          "subject": "=Call back unhappy customer: {{ $('Normalize Answer').item.json.email }}",
+          "body": "=NPS {{ $('Normalize Answer').item.json.score }}/10. {{ $('Read the Comment').item.json.output.summary }}",
+          "status": "NOT_STARTED"
+        },
+        "additionalFields": {},
+        "dueDate": "={{ $now.plus(1, 'day').toFormat('yyyy-MM-dd HH:mm:ss') }}"
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        1680,
+        400
+      ],
+      "id": "31208ac3-9865-50b4-aa0e-ddeda92c54dd",
+      "name": "Create Call-Back Task",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "HubSpot account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $('Normalize Answer').item.json.email }}",
+        "subject": "=Thank you! Would you share that?",
+        "emailType": "text",
+        "message": "=Thank you for the {{ $('Normalize Answer').item.json.score }}/10, it made our week.\n\nIf you have a minute, a short Google review helps other people find us:\n{{ $('Survey Settings').first().json.reviewLink }}\n\n{{ $('Survey Settings').first().json.businessName }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1456,
+        592
+      ],
+      "id": "38a2a630-9fea-5cf8-9457-005542a4927b",
+      "name": "Ask for Review",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      },
+      "webhookId": "65e5111d-0bde-40cc-adea-67d62bbefe43"
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Survey Settings').first().json.sheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Responses"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "receivedAt": "={{ $now.toISO() }}",
+            "email": "={{ $('Normalize Answer').item.json.email }}",
+            "score": "={{ $('Normalize Answer').item.json.score }}",
+            "theme": "={{ $('Read the Comment').item.json.output.theme }}",
+            "category": "={{ $('Read the Comment').item.json.output.category }}",
+            "comment": "={{ $('Normalize Answer').item.json.comment }}"
+          },
+          "schema": [
+            {
+              "id": "receivedAt",
+              "displayName": "receivedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "score",
+              "displayName": "score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "theme",
+              "displayName": "theme",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "comment",
+              "displayName": "comment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1904,
+        592
+      ],
+      "id": "a8c6a18f-5ec1-54da-ab3f-f2036c44ab54",
+      "name": "Log Response",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Claude Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Read the Comment",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Comment Schema": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Read the Comment",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily 10 AM": {
+      "main": [
+        [
+          {
+            "node": "Survey Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "NPS Survey": {
+      "main": [
+        [
+          {
+            "node": "Survey Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Survey Settings": {
+      "main": [
+        [
+          {
+            "node": "Which Trigger?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Which Trigger?": {
+      "main": [
+        [
+          {
+            "node": "Read Completed Jobs",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Normalize Answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Completed Jobs": {
+      "main": [
+        [
+          {
+            "node": "Pick Customers to Survey",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick Customers to Survey": {
+      "main": [
+        [
+          {
+            "node": "Email Survey Link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Survey Link": {
+      "main": [
+        [
+          {
+            "node": "Mark Surveyed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Answer": {
+      "main": [
+        [
+          {
+            "node": "Read the Comment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the Comment": {
+      "main": [
+        [
+          {
+            "node": "Score Band",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score Band": {
+      "main": [
+        [
+          {
+            "node": "Alert Owner",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ask for Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert Owner": {
+      "main": [
+        [
+          {
+            "node": "Create Call-Back Task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Call-Back Task": {
+      "main": [
+        [
+          {
+            "node": "Log Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for Review": {
+      "main": [
+        [
+          {
+            "node": "Log Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "nodeGroups": [],
+  "tags": []
+}

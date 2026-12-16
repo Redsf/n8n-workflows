@@ -1,0 +1,878 @@
+{
+  "id": "QdlbnJ9vcQYK1zUd",
+  "name": "Certificate of Insurance Requests",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyX",
+              "value": 5,
+              "unit": "minutes"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {
+          "q": "label:coi-requests",
+          "readStatus": "unread"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        208
+      ],
+      "id": "2d697c1f-33e2-58b4-84f9-63e9db6ef41f",
+      "name": "COI Request Email",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f0",
+              "name": "agencyName",
+              "value": "Your Insurance Agency",
+              "type": "string"
+            },
+            {
+              "id": "f1",
+              "name": "templateDocId",
+              "value": "REPLACE_WITH_COI_TEMPLATE_DOC_ID",
+              "type": "string"
+            },
+            {
+              "id": "f2",
+              "name": "outputFolderId",
+              "value": "REPLACE_WITH_FOLDER_ID",
+              "type": "string"
+            },
+            {
+              "id": "f3",
+              "name": "sheetId",
+              "value": "REPLACE_WITH_SPREADSHEET_ID",
+              "type": "string"
+            },
+            {
+              "id": "f4",
+              "name": "csrChannel",
+              "value": "coi-requests",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        208
+      ],
+      "id": "e5cb2c89-a104-59dd-8083-765773c5f23f",
+      "name": "COI Settings"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f0",
+              "name": "messageId",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "f1",
+              "name": "from",
+              "value": "={{ ($json.from?.value?.[0]?.address || '').toLowerCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "f2",
+              "name": "subject",
+              "value": "={{ $json.subject || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "f3",
+              "name": "body",
+              "value": "={{ String($json.text || $json.textAsHtml || '').slice(0, 6000) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        448,
+        208
+      ],
+      "id": "8d376a36-b761-513d-b702-0c109880cda5",
+      "name": "Read Request Email"
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('COI Settings').first().json.sheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Policies"
+        },
+        "options": {},
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "contactEmail",
+              "lookupValue": "={{ $json.from }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        672,
+        208
+      ],
+      "id": "50160230-bfb7-5554-afad-34db2acacf80",
+      "name": "Find Insured Policy",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=From: {{ $('Read Request Email').item.json.from }}\nSubject: {{ $('Read Request Email').item.json.subject }}\nEmail:\n{{ $('Read Request Email').item.json.body }}\n\nInsured on file for this sender: {{ $json.insuredName || 'not found' }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "You read certificate of insurance (COI) requests sent to an insurance agency. Extract only what the email says. Never invent a policy number, limit or address. List anything a certificate needs that is missing (holder name, holder address). additionalInsured and waiverOfSubrogation are true only if the email asks for them."
+            }
+          ]
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        896,
+        208
+      ],
+      "id": "fc01bd7e-e75b-579a-b373-b2b170e157d4",
+      "name": "Extract Request Details"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 800,
+          "temperature": 0.3
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        912,
+        432
+      ],
+      "id": "6a51535e-c99b-5136-9999-dc2d07b46ac0",
+      "name": "Claude Model",
+      "credentials": {
+        "anthropicApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{\n \"holderName\": \"Bayside Property Management LLC\",\n \"holderAddress\": \"200 Harbor Dr, San Diego, CA 92101\",\n \"project\": \"Unit 4B kitchen remodel\",\n \"additionalInsured\": true,\n \"waiverOfSubrogation\": false,\n \"neededBy\": \"2026-12-05\",\n \"missing\": []\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1040,
+        432
+      ],
+      "id": "102965db-958e-5249-a55c-fb6a6c8d49e4",
+      "name": "COI Schema"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "language": "javaScript",
+        "jsCode": "// Combine the request with the policy on file. Coverage lines come from the sheet, never from the email.\nconst p = $('Find Insured Policy').item.json || {};\nconst r = $json.output;\nconst issues = [...(r.missing || [])];\nif (!p.insuredName) issues.push('no policy on file for this sender');\nreturn { json: { ...r, insuredName: p.insuredName || '', policyLines: p.coverageSummary || '', policyNumbers: p.policyNumbers || '', expiry: p.expiry || '',\n  fileName: `COI - ${p.insuredName || 'unknown'} - ${r.holderName || 'holder'} - ${new Date().toISOString().slice(0, 10)}`, ready: issues.length === 0, issues } };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1232,
+        208
+      ],
+      "id": "1f453568-4113-5e0a-aade-11f657455df2",
+      "name": "Build Certificate Data"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "c0",
+              "leftValue": "={{ $json.ready }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1456,
+        208
+      ],
+      "id": "52015fe5-80f2-5fa0-8a3a-c4a64cebf6ab",
+      "name": "Ready to Draft?"
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "operation": "copy",
+        "authentication": "oAuth2",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('COI Settings').first().json.templateDocId }}"
+        },
+        "name": "={{ $json.fileName }}",
+        "sameFolder": false,
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('COI Settings').first().json.outputFolderId }}"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1680,
+        208
+      ],
+      "id": "b35d6257-b741-5587-b447-b9541c5ddf1f",
+      "name": "Copy COI Template",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "document",
+        "operation": "update",
+        "authentication": "oAuth2",
+        "documentURL": "={{ $json.id }}",
+        "simple": true,
+        "actionsUi": {
+          "actionFields": [
+            {
+              "object": "text",
+              "action": "replaceAll",
+              "text": "{{insured}}",
+              "replaceText": "={{ $('Build Certificate Data').item.json.insuredName }}",
+              "matchCase": true
+            },
+            {
+              "object": "text",
+              "action": "replaceAll",
+              "text": "{{holder_name}}",
+              "replaceText": "={{ $('Build Certificate Data').item.json.holderName }}",
+              "matchCase": true
+            },
+            {
+              "object": "text",
+              "action": "replaceAll",
+              "text": "{{holder_address}}",
+              "replaceText": "={{ $('Build Certificate Data').item.json.holderAddress }}",
+              "matchCase": true
+            },
+            {
+              "object": "text",
+              "action": "replaceAll",
+              "text": "{{coverage}}",
+              "replaceText": "={{ $('Build Certificate Data').item.json.policyLines }}",
+              "matchCase": true
+            },
+            {
+              "object": "text",
+              "action": "replaceAll",
+              "text": "{{policy_numbers}}",
+              "replaceText": "={{ $('Build Certificate Data').item.json.policyNumbers }}",
+              "matchCase": true
+            },
+            {
+              "object": "text",
+              "action": "replaceAll",
+              "text": "{{expiry}}",
+              "replaceText": "={{ $('Build Certificate Data').item.json.expiry }}",
+              "matchCase": true
+            },
+            {
+              "object": "text",
+              "action": "replaceAll",
+              "text": "{{description}}",
+              "replaceText": "={{ ($('Build Certificate Data').item.json.project || '') + ($('Build Certificate Data').item.json.additionalInsured ? ' Certificate holder is included as additional insured where required by written contract.' : '') + ($('Build Certificate Data').item.json.waiverOfSubrogation ? ' Waiver of subrogation applies where required by written contract.' : '') }}",
+              "matchCase": true
+            },
+            {
+              "object": "text",
+              "action": "replaceAll",
+              "text": "{{date}}",
+              "replaceText": "={{ $now.toFormat('MM/dd/yyyy') }}",
+              "matchCase": true
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        1904,
+        208
+      ],
+      "id": "3df37066-01d8-5061-b746-6d996b54fea9",
+      "name": "Fill Certificate",
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Docs account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendAndWait",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('COI Settings').first().json.csrChannel }}"
+        },
+        "message": "=*COI request* from {{ $('Read Request Email').item.json.from }}\nInsured: *{{ $('Build Certificate Data').item.json.insuredName }}* → Holder: *{{ $('Build Certificate Data').item.json.holderName }}*\nAI: {{ $('Build Certificate Data').item.json.additionalInsured ? 'yes' : 'no' }} | Waiver: {{ $('Build Certificate Data').item.json.waiverOfSubrogation ? 'yes' : 'no' }} | Needed by: {{ $('Build Certificate Data').item.json.neededBy || 'not stated' }}\nDraft: https://docs.google.com/document/d/{{ $('Copy COI Template').item.json.id }}/edit\nCheck the endorsements actually exist on the policy before approving.",
+        "responseType": "approval",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "approveLabel": "Send certificate",
+            "disapproveLabel": "Hold"
+          }
+        },
+        "options": {
+          "limitWaitTime": {
+            "values": {
+              "limitType": "afterTimeInterval",
+              "resumeAmount": 2,
+              "resumeUnit": "days"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        2128,
+        208
+      ],
+      "id": "e70db6fb-e4ae-52b3-87ed-d31d9f346000",
+      "name": "CSR Approves Certificate",
+      "webhookId": "d3f33901-dec5-5eb4-931d-8837195acad9",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "c0",
+              "leftValue": "={{ $json.data.approved === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2352,
+        208
+      ],
+      "id": "92cbdf44-f66d-51c1-a87a-5ca26e320f23",
+      "name": "Approved?"
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "operation": "download",
+        "authentication": "oAuth2",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Copy COI Template').item.json.id }}"
+        },
+        "options": {
+          "binaryPropertyName": "data",
+          "googleFileConversion": {
+            "conversion": {
+              "docsToFormat": "application/pdf"
+            }
+          },
+          "fileName": "={{ $('Build Certificate Data').item.json.fileName }}.pdf"
+        }
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        2576,
+        208
+      ],
+      "id": "28960232-2298-54aa-8558-2241cf10b570",
+      "name": "Export Certificate PDF",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "reply",
+        "messageId": "={{ $('Read Request Email').item.json.messageId }}",
+        "emailType": "text",
+        "message": "=Hi,\n\nAttached is the certificate of insurance for {{ $('Build Certificate Data').item.json.insuredName }} with {{ $('Build Certificate Data').item.json.holderName }} as certificate holder.\n\nThank you,\n{{ $('COI Settings').first().json.agencyName }}",
+        "options": {
+          "appendAttribution": false,
+          "attachmentsUi": {
+            "attachmentsBinary": [
+              {
+                "property": "data"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2800,
+        208
+      ],
+      "id": "3ae89876-6d73-521b-9661-245fb3b1ad9c",
+      "name": "Reply with Certificate",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      },
+      "webhookId": "0ac93e38-f36e-463a-97dc-a92ac9b0eece"
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('COI Settings').first().json.sheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "COI Log"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "issuedAt": "={{ $now.toISO() }}",
+            "insured": "={{ $('Build Certificate Data').item.json.insuredName }}",
+            "holder": "={{ $('Build Certificate Data').item.json.holderName }}",
+            "requestedBy": "={{ $('Read Request Email').item.json.from }}",
+            "additionalInsured": "={{ $('Build Certificate Data').item.json.additionalInsured }}",
+            "docId": "={{ $('Copy COI Template').item.json.id }}"
+          },
+          "schema": [
+            {
+              "id": "issuedAt",
+              "displayName": "issuedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "insured",
+              "displayName": "insured",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "holder",
+              "displayName": "holder",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "requestedBy",
+              "displayName": "requestedBy",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "additionalInsured",
+              "displayName": "additionalInsured",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "docId",
+              "displayName": "docId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        3024,
+        208
+      ],
+      "id": "0c837e1a-c7ae-5d59-81c1-2e389fc673b5",
+      "name": "Log Certificate",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('COI Settings').first().json.csrChannel }}"
+        },
+        "messageType": "text",
+        "text": "=:warning: COI request from {{ $('Read Request Email').item.json.from }} needs a person: {{ $json.issues ? $json.issues.join(', ') : 'held by CSR' }}. Subject: {{ $('Read Request Email').item.json.subject }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        2576,
+        400
+      ],
+      "id": "81a9bd43-aecc-50a5-9cc3-c93e76818f14",
+      "name": "Ask CSR to Handle",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      },
+      "webhookId": "d4fc1314-d390-4a12-8a47-f2df088ac0c1"
+    }
+  ],
+  "connections": {
+    "Claude Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Extract Request Details",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "COI Schema": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Extract Request Details",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "COI Request Email": {
+      "main": [
+        [
+          {
+            "node": "COI Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "COI Settings": {
+      "main": [
+        [
+          {
+            "node": "Read Request Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Request Email": {
+      "main": [
+        [
+          {
+            "node": "Find Insured Policy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Insured Policy": {
+      "main": [
+        [
+          {
+            "node": "Extract Request Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Request Details": {
+      "main": [
+        [
+          {
+            "node": "Build Certificate Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Certificate Data": {
+      "main": [
+        [
+          {
+            "node": "Ready to Draft?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ready to Draft?": {
+      "main": [
+        [
+          {
+            "node": "Copy COI Template",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ask CSR to Handle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Copy COI Template": {
+      "main": [
+        [
+          {
+            "node": "Fill Certificate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fill Certificate": {
+      "main": [
+        [
+          {
+            "node": "CSR Approves Certificate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CSR Approves Certificate": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Export Certificate PDF",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ask CSR to Handle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Export Certificate PDF": {
+      "main": [
+        [
+          {
+            "node": "Reply with Certificate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply with Certificate": {
+      "main": [
+        [
+          {
+            "node": "Log Certificate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "nodeGroups": [],
+  "tags": []
+}

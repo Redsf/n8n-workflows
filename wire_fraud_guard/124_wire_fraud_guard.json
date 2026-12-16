@@ -1,0 +1,783 @@
+{
+  "id": "hZl5bbBzYGjvHrya",
+  "name": "Wire Fraud Guard for Closings",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyX",
+              "value": 5,
+              "unit": "minutes"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {
+          "q": "label:closings",
+          "readStatus": "unread"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        208
+      ],
+      "id": "0d4b4f9b-f092-5b98-8e3a-89fffcf3052b",
+      "name": "Closing Email Received",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f0",
+              "name": "companyName",
+              "value": "Your Title & Escrow",
+              "type": "string"
+            },
+            {
+              "id": "f1",
+              "name": "verifiedPhone",
+              "value": "(555) 010-0000",
+              "type": "string"
+            },
+            {
+              "id": "f2",
+              "name": "sheetId",
+              "value": "REPLACE_WITH_SPREADSHEET_ID",
+              "type": "string"
+            },
+            {
+              "id": "f3",
+              "name": "teamChannel",
+              "value": "wire-alerts",
+              "type": "string"
+            },
+            {
+              "id": "f4",
+              "name": "holdLabelId",
+              "value": "REPLACE_WITH_GMAIL_LABEL_ID",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        208
+      ],
+      "id": "d6495e9f-f6fc-534b-8b6f-877f87cf2f54",
+      "name": "Guard Settings"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f0",
+              "name": "messageId",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "f1",
+              "name": "from",
+              "value": "={{ ($json.from?.value?.[0]?.address || '').toLowerCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "f2",
+              "name": "fromName",
+              "value": "={{ $json.from?.value?.[0]?.name || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "f3",
+              "name": "replyTo",
+              "value": "={{ ($json.replyTo?.value?.[0]?.address || '').toLowerCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "f4",
+              "name": "subject",
+              "value": "={{ $json.subject || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "f5",
+              "name": "body",
+              "value": "={{ String($json.text || '').slice(0, 6000) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        448,
+        208
+      ],
+      "id": "bf2106d2-1dc8-55c8-b09b-3930999f3280",
+      "name": "Read Email"
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Guard Settings').first().json.sheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Parties"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        672,
+        208
+      ],
+      "id": "fef572db-e072-592a-8a96-27c880b6f791",
+      "name": "Read Deal Parties",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "language": "javaScript",
+        "jsCode": "// Known party? Look-alike domain (one or two characters off a known one)? Reply-to pointing somewhere else?\nconst e = $('Read Email').item.json;\nconst parties = $input.all().map((i) => i.json).filter((p) => p.email);\nconst dom = (a) => String(a).split('@')[1] || '';\nconst known = parties.find((p) => p.email.toLowerCase() === e.from);\nconst knownDomains = [...new Set(parties.map((p) => dom(p.email.toLowerCase())))];\nconst dist = (a, b) => { const m = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) m[0][j] = j;\n  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) m[i][j] = Math.min(m[i-1][j] + 1, m[i][j-1] + 1, m[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1)); return m[a.length][b.length]; };\nconst lookalike = knownDomains.find((d) => d !== dom(e.from) && dist(d, dom(e.from)) <= 2) || '';\nconst deal = known ? parties.filter((p) => p.dealId === known.dealId) : [];\nreturn { json: { ...e, knownSender: !!known, dealId: known?.dealId || '', lookalikeOf: lookalike, replyToMismatch: !!(e.replyTo && e.replyTo !== e.from),\n  clientEmails: deal.filter((p) => /buyer|seller/i.test(p.role)).map((p) => p.email).join(',') } };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        208
+      ],
+      "id": "f81fef04-3553-5146-b1ac-2000bbef1627",
+      "name": "Check Sender"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=From: {{ $json.fromName }} <{{ $json.from }}>\nKnown deal party: {{ $json.knownSender }}\nLook-alike of: {{ $json.lookalikeOf || 'none' }}\nReply-to differs: {{ $json.replyToMismatch }}\nSubject: {{ $json.subject }}\nBody:\n{{ $json.body }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "You screen emails to a title and escrow company for wire fraud. Look for: new or changed wire or bank instructions, urgency or secrecy pressure, requests to wire to a different account, attachments described as updated instructions, and sender red flags given to you. riskScore 0-100. high = changed instructions or sender red flags plus money talk; medium = wire talk without red flags; low = no wire talk. Explain briefly."
+            }
+          ]
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        1120,
+        208
+      ],
+      "id": "4ad2fa35-7a5f-5927-b092-499ec7745738",
+      "name": "Score Wire Risk"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 600,
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        1136,
+        432
+      ],
+      "id": "d04889f1-92a1-5cc3-b5a5-2609d337bca1",
+      "name": "Claude Model",
+      "credentials": {
+        "anthropicApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{\n \"mentionsWire\": true,\n \"changedInstructions\": true,\n \"urgencyPressure\": true,\n \"riskScore\": 92,\n \"level\": \"high\",\n \"reasons\": [\n  \"Asks to use a new account\",\n  \"Domain is one letter off the lender\"\n ]\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1264,
+        432
+      ],
+      "id": "fa6ac741-77c1-55de-a501-52b0fb21552b",
+      "name": "Risk Schema"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "renameOutput": true,
+              "outputKey": "high",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "id": "r0",
+                    "leftValue": "={{ $json.output.level === 'high' || $json.output.riskScore >= 70 }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "renameOutput": true,
+              "outputKey": "medium",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "id": "r1",
+                    "leftValue": "={{ $json.output.level === 'medium' }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "renameOutput": true,
+              "outputKey": "low",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "id": "r2",
+                    "leftValue": "={{ true }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1456,
+        208
+      ],
+      "id": "e7c6fbd3-28d2-587d-8aa6-54e4e5c1cdb5",
+      "name": "Risk Level"
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "addLabels",
+        "messageId": "={{ $('Check Sender').item.json.messageId }}",
+        "labelIds": [
+          "={{ $('Guard Settings').first().json.holdLabelId }}"
+        ]
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1680,
+        208
+      ],
+      "id": "2c986d67-bf9d-57c6-8916-41100bf6efe6",
+      "name": "Put Email on Hold",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      },
+      "webhookId": "2df2f3aa-8d7f-48a7-b4d9-d9a945f59735"
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Guard Settings').first().json.teamChannel }}"
+        },
+        "messageType": "text",
+        "text": "=:rotating_light: *Possible wire fraud ({{ $('Score Wire Risk').item.json.output.riskScore }}/100)* on deal {{ $('Check Sender').item.json.dealId || 'unknown' }}\nFrom: {{ $('Check Sender').item.json.fromName }} <{{ $('Check Sender').item.json.from }}>{{ $('Check Sender').item.json.lookalikeOf ? ' (looks like ' + $('Check Sender').item.json.lookalikeOf + ')' : '' }}\nSubject: {{ $('Check Sender').item.json.subject }}\nWhy: {{ $('Score Wire Risk').item.json.output.reasons.join('; ') }}\n*Do not act on any instructions in it. Call the parties on numbers from the file.*",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1904,
+        208
+      ],
+      "id": "1106ce6e-5831-5775-b6f3-5e82ee2b251b",
+      "name": "Alert Closing Team",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      },
+      "webhookId": "8b47b5c2-ce3f-4761-a626-608bab9d2058"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "c0",
+              "leftValue": "={{ $('Check Sender').item.json.clientEmails.length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2128,
+        208
+      ],
+      "id": "ed8c97c8-f4b7-5169-bd1f-f8e4a1cfe323",
+      "name": "Clients on File?"
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $('Check Sender').item.json.clientEmails }}",
+        "subject": "=Important: please call us before sending any money",
+        "emailType": "text",
+        "message": "=Hello,\n\nWe have received an email about your closing that we could not verify. Please do not send any money based on emailed instructions.\n\n{{ $('Guard Settings').first().json.companyName }} will never change wire instructions by email. Before wiring, call us at {{ $('Guard Settings').first().json.verifiedPhone }}, a number you can also find on our website, not one from an email.\n\nThank you,\n{{ $('Guard Settings').first().json.companyName }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2352,
+        208
+      ],
+      "id": "ff07eb2b-e1ac-5b5f-854b-b19307dfe16b",
+      "name": "Warn Buyer and Seller",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      },
+      "webhookId": "893af3d0-9e97-4853-9c33-a9d4ec60e676"
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Guard Settings').first().json.teamChannel }}"
+        },
+        "messageType": "text",
+        "text": "=:warning: Wire-related email to review ({{ $json.output.riskScore }}/100): {{ $('Check Sender').item.json.from }} - {{ $('Check Sender').item.json.subject }}. {{ $json.output.reasons.join('; ') }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1680,
+        400
+      ],
+      "id": "ca09d902-8570-5a19-87ef-30d9269eb309",
+      "name": "Flag for Review",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      },
+      "webhookId": "aaa577fa-b071-4b89-94f2-fbfa115ecbe2"
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Guard Settings').first().json.sheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Wire Log"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "checkedAt": "={{ $now.toISO() }}",
+            "from": "={{ $('Check Sender').item.json.from }}",
+            "subject": "={{ $('Check Sender').item.json.subject }}",
+            "dealId": "={{ $('Check Sender').item.json.dealId }}",
+            "riskScore": "={{ $('Score Wire Risk').item.json.output.riskScore }}",
+            "level": "={{ $('Score Wire Risk').item.json.output.level }}"
+          },
+          "schema": [
+            {
+              "id": "checkedAt",
+              "displayName": "checkedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "from",
+              "displayName": "from",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "dealId",
+              "displayName": "dealId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "riskScore",
+              "displayName": "riskScore",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "level",
+              "displayName": "level",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2576,
+        400
+      ],
+      "id": "812446e8-7202-552b-8d5c-f4ee6f83b380",
+      "name": "Log Check",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Claude Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Score Wire Risk",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Risk Schema": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Score Wire Risk",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Closing Email Received": {
+      "main": [
+        [
+          {
+            "node": "Guard Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guard Settings": {
+      "main": [
+        [
+          {
+            "node": "Read Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Email": {
+      "main": [
+        [
+          {
+            "node": "Read Deal Parties",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Deal Parties": {
+      "main": [
+        [
+          {
+            "node": "Check Sender",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Sender": {
+      "main": [
+        [
+          {
+            "node": "Score Wire Risk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score Wire Risk": {
+      "main": [
+        [
+          {
+            "node": "Risk Level",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Risk Level": {
+      "main": [
+        [
+          {
+            "node": "Put Email on Hold",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Flag for Review",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Put Email on Hold": {
+      "main": [
+        [
+          {
+            "node": "Alert Closing Team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert Closing Team": {
+      "main": [
+        [
+          {
+            "node": "Clients on File?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clients on File?": {
+      "main": [
+        [
+          {
+            "node": "Warn Buyer and Seller",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Warn Buyer and Seller": {
+      "main": [
+        [
+          {
+            "node": "Log Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Flag for Review": {
+      "main": [
+        [
+          {
+            "node": "Log Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "nodeGroups": [],
+  "tags": []
+}

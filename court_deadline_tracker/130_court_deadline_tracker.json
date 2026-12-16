@@ -1,0 +1,572 @@
+{
+  "id": "TbS3GRDOw8XwMnM9",
+  "name": "Court and Filing Deadline Tracker",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 7 * * 1-5"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        208
+      ],
+      "id": "5a59613c-8ed0-5eab-8c93-e497b483dc0f",
+      "name": "Weekdays 7 AM"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f0",
+              "name": "firmName",
+              "value": "Your Law Firm",
+              "type": "string"
+            },
+            {
+              "id": "f1",
+              "name": "sheetId",
+              "value": "REPLACE_WITH_SPREADSHEET_ID",
+              "type": "string"
+            },
+            {
+              "id": "f2",
+              "name": "calendarId",
+              "value": "REPLACE_WITH_DOCKET_CALENDAR_ID",
+              "type": "string"
+            },
+            {
+              "id": "f3",
+              "name": "docketChannel",
+              "value": "docketing",
+              "type": "string"
+            },
+            {
+              "id": "f4",
+              "name": "reminderDays",
+              "value": "14,7,3,1,0",
+              "type": "string"
+            },
+            {
+              "id": "f5",
+              "name": "courtHolidays",
+              "value": "2026-01-01,2026-01-19,2026-02-16,2026-05-25,2026-06-19,2026-07-03,2026-09-07,2026-10-12,2026-11-11,2026-11-26,2026-12-25",
+              "type": "string"
+            },
+            {
+              "id": "f6",
+              "name": "today",
+              "value": "={{ $now.toFormat('yyyy-MM-dd') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        208
+      ],
+      "id": "505d7a62-5e81-5487-b8ea-7128ce350fca",
+      "name": "Docket Settings"
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Docket Settings').first().json.sheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Deadlines"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        448,
+        208
+      ],
+      "id": "3051e21e-4138-5cb5-9bca-3f6931520ad0",
+      "name": "Read Deadlines",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Rows either carry a dueDate, or a triggerDate + days (e.g. 21 days after service). Count calendar days and roll a\n// weekend or court holiday forward to the next court day. Then decide: add to calendar, remind, or escalate.\nconst s = $('Docket Settings').first().json;\nconst hol = new Set(String(s.courtHolidays).split(',').map((d) => d.trim()));\nconst days = String(s.reminderDays).split(',').map(Number);\nconst today = new Date(s.today + 'T00:00:00Z');\nconst iso = (d) => d.toISOString().slice(0, 10);\nconst roll = (d) => { while ([0, 6].includes(d.getUTCDay()) || hol.has(iso(d))) d = new Date(d.getTime() + 86400000); return d; };\nconst out = [];\nfor (const { json: r } of $input.all()) {\n  if (String(r.status).toLowerCase() === 'done') continue;\n  let due = r.dueDate ? new Date(String(r.dueDate).slice(0, 10) + 'T00:00:00Z') : null;\n  if (!due && r.triggerDate && r.days) due = roll(new Date(new Date(String(r.triggerDate).slice(0, 10) + 'T00:00:00Z').getTime() + Number(r.days) * 86400000));\n  if (!due) continue;\n  const left = Math.round((due - today) / 86400000);\n  const base = { row_number: r.row_number, matter: r.matter, deadline: r.deadline, dueDate: iso(due), daysLeft: left, attorney: r.attorney, attorneyEmail: r.attorneyEmail, rule: r.rule || '' };\n  if (String(r.calendared).toLowerCase() !== 'yes') out.push({ json: { ...base, action: 'calendar', computed: !r.dueDate } });\n  if (left < 0) out.push({ json: { ...base, action: 'overdue' } });\n  else if (days.includes(left) && String(r.lastReminder) !== `${left}`) out.push({ json: { ...base, action: 'remind' } });\n}\nreturn out;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        208
+      ],
+      "id": "9fb1fc11-1949-563c-9378-23b23ff3c601",
+      "name": "Plan Deadlines"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "renameOutput": true,
+              "outputKey": "calendar",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "id": "r0",
+                    "leftValue": "={{ $json.action === 'calendar' }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "renameOutput": true,
+              "outputKey": "remind",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "id": "r1",
+                    "leftValue": "={{ $json.action === 'remind' }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "renameOutput": true,
+              "outputKey": "overdue",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "id": "r2",
+                    "leftValue": "={{ $json.action === 'overdue' }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        896,
+        208
+      ],
+      "id": "40fbd16a-98da-5220-8b74-134d097e8b14",
+      "name": "Route by Action"
+    },
+    {
+      "parameters": {
+        "resource": "event",
+        "operation": "create",
+        "calendar": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Docket Settings').first().json.calendarId }}"
+        },
+        "start": "={{ $json.dueDate }}",
+        "end": "={{ DateTime.fromISO($json.dueDate).plus({ days: 1 }).toISODate() }}",
+        "useDefaultReminders": false,
+        "additionalFields": {
+          "allday": "yes",
+          "summary": "=DEADLINE: {{ $json.deadline }} ({{ $json.matter }})",
+          "attendees": [
+            "={{ $json.attorneyEmail }}"
+          ],
+          "description": "=Rule: {{ $json.rule || 'n/a' }}\nResponsible: {{ $json.attorney }}{{ $json.computed ? '\\nDate computed from trigger date; verify against the rule.' : '' }}"
+        },
+        "remindersUi": {
+          "remindersValues": [
+            {
+              "method": "email",
+              "minutes": 10080
+            },
+            {
+              "method": "popup",
+              "minutes": 1440
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.4,
+      "position": [
+        1120,
+        208
+      ],
+      "id": "6e54cc2e-16a5-55fa-b75f-b77ef34e9b96",
+      "name": "Add to Docket Calendar",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "update",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Docket Settings').first().json.sheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Deadlines"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "row_number"
+          ],
+          "value": {
+            "row_number": "={{ $('Route by Action').item.json.row_number }}",
+            "calendared": "yes",
+            "dueDate": "={{ $('Route by Action').item.json.dueDate }}"
+          },
+          "schema": [
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true
+            },
+            {
+              "id": "calendared",
+              "displayName": "calendared",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "dueDate",
+              "displayName": "dueDate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1344,
+        208
+      ],
+      "id": "3d65631e-d6a4-5bb7-a490-a7c84f005cef",
+      "name": "Mark Calendared",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $json.attorneyEmail }}",
+        "subject": "={{ $json.daysLeft === 0 ? 'DUE TODAY' : $json.daysLeft + ' days' }}: {{ $json.deadline }} - {{ $json.matter }}",
+        "emailType": "text",
+        "message": "=Reminder: {{ $json.deadline }} in {{ $json.matter }} is due {{ DateTime.fromISO($json.dueDate).toFormat('cccc, MMMM d, yyyy') }}{{ $json.daysLeft === 0 ? ' (TODAY)' : ' (' + $json.daysLeft + ' days)' }}.\nRule: {{ $json.rule || 'n/a' }}\n\nMark it done in the docket sheet once filed.\n\n{{ $('Docket Settings').first().json.firmName }} docketing",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        400
+      ],
+      "id": "267e5d64-4c1a-56f3-a9be-0724a56e98f2",
+      "name": "Remind Attorney",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      },
+      "webhookId": "6ed36091-1e45-4609-86b5-cd8ed4f55c23"
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "update",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Docket Settings').first().json.sheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Deadlines"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "row_number"
+          ],
+          "value": {
+            "row_number": "={{ $('Route by Action').item.json.row_number }}",
+            "lastReminder": "={{ $('Route by Action').item.json.daysLeft }}"
+          },
+          "schema": [
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true
+            },
+            {
+              "id": "lastReminder",
+              "displayName": "lastReminder",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1344,
+        400
+      ],
+      "id": "bd42c40b-9e29-5793-b9bd-272f8fbba3ab",
+      "name": "Save Reminder",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Docket Settings').first().json.docketChannel }}"
+        },
+        "messageType": "text",
+        "text": "=:rotating_light: *Overdue deadline:* {{ $json.deadline }} in *{{ $json.matter }}* was due {{ $json.dueDate }} ({{ -$json.daysLeft }} days ago). Responsible: {{ $json.attorney }}. If it was filed, mark it done in the sheet; if not, escalate to the supervising partner now.",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1120,
+        592
+      ],
+      "id": "838a38c9-3caa-54c2-8a1b-3e35fc97707e",
+      "name": "Escalate Overdue",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      },
+      "webhookId": "354dcebd-082c-4453-9256-717af3597806"
+    }
+  ],
+  "connections": {
+    "Weekdays 7 AM": {
+      "main": [
+        [
+          {
+            "node": "Docket Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Docket Settings": {
+      "main": [
+        [
+          {
+            "node": "Read Deadlines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Deadlines": {
+      "main": [
+        [
+          {
+            "node": "Plan Deadlines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan Deadlines": {
+      "main": [
+        [
+          {
+            "node": "Route by Action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Action": {
+      "main": [
+        [
+          {
+            "node": "Add to Docket Calendar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Remind Attorney",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Escalate Overdue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add to Docket Calendar": {
+      "main": [
+        [
+          {
+            "node": "Mark Calendared",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remind Attorney": {
+      "main": [
+        [
+          {
+            "node": "Save Reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "nodeGroups": [],
+  "tags": []
+}

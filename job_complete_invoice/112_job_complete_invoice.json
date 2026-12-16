@@ -1,0 +1,769 @@
+{
+  "id": "d7GJIhA4JyRPBzFR",
+  "name": "Invoice on Job Complete",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "job-completed",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        208
+      ],
+      "id": "08038ced-19bc-5825-abf9-bad6a6731491",
+      "name": "Job Completed",
+      "webhookId": "33bdb0f7-3057-5a77-bded-80e97452d031"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f0",
+              "name": "businessName",
+              "value": "Your Company",
+              "type": "string"
+            },
+            {
+              "id": "f1",
+              "name": "defaultItemId",
+              "value": "REPLACE_WITH_QUICKBOOKS_ITEM_ID",
+              "type": "string"
+            },
+            {
+              "id": "f2",
+              "name": "paymentTermsDays",
+              "value": 14,
+              "type": "number"
+            },
+            {
+              "id": "f3",
+              "name": "billingChannel",
+              "value": "billing",
+              "type": "string"
+            },
+            {
+              "id": "f4",
+              "name": "sheetId",
+              "value": "REPLACE_WITH_SPREADSHEET_ID",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        208
+      ],
+      "id": "e911de66-0701-5cc0-9903-db07f4ec186b",
+      "name": "Invoice Settings"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f0",
+              "name": "jobId",
+              "value": "={{ String($json.body.jobId || '') }}",
+              "type": "string"
+            },
+            {
+              "id": "f1",
+              "name": "customerName",
+              "value": "={{ ($json.body.customerName || '').trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "f2",
+              "name": "email",
+              "value": "={{ ($json.body.email || '').trim().toLowerCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "f3",
+              "name": "phone",
+              "value": "={{ $json.body.phone || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "f4",
+              "name": "lines",
+              "value": "={{ JSON.stringify($json.body.lines || []) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        448,
+        208
+      ],
+      "id": "be2de95b-e423-5779-bbbf-f83343ec406a",
+      "name": "Normalize Job"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "c0",
+              "leftValue": "={{ $json.jobId.length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "c1",
+              "leftValue": "={{ /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test($json.email) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "c2",
+              "leftValue": "={{ JSON.parse($json.lines).length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        208
+      ],
+      "id": "9477e303-cac7-5c1f-88a5-d7fe44a1b6c1",
+      "name": "Valid Job?"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"ok\": true, \"message\": \"Invoice is being created\"}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        896,
+        208
+      ],
+      "id": "bb5961c3-0862-5da6-9eb0-e8f3fee3422c",
+      "name": "Confirm Job"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"ok\": false, \"message\": \"jobId, a valid email and at least one line are required\"}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        896,
+        400
+      ],
+      "id": "9cd0a38c-2b64-5770-9e7d-435139cb2906",
+      "name": "Reject Invalid Job"
+    },
+    {
+      "parameters": {
+        "resource": "customer",
+        "operation": "getAll",
+        "returnAll": false,
+        "limit": 1,
+        "filters": {
+          "query": "=WHERE PrimaryEmailAddr = '{{ $('Normalize Job').item.json.email.replace(/'/g, \"\\\\'\") }}'"
+        }
+      },
+      "type": "n8n-nodes-base.quickbooks",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        208
+      ],
+      "id": "5b9119d4-e5c1-5d1b-b365-9f606d1df73c",
+      "name": "Find Customer in QuickBooks",
+      "credentials": {
+        "quickBooksOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "QuickBooks account"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "c0",
+              "leftValue": "={{ $json.Id ? true : false }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1344,
+        208
+      ],
+      "id": "5334ed73-981f-52d8-b31c-1c07f4517ef9",
+      "name": "Customer Exists?"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f0",
+              "name": "customerId",
+              "value": "={{ $json.Id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1568,
+        208
+      ],
+      "id": "a8614026-2e02-5222-93bd-c45f588ae344",
+      "name": "Use Existing Customer"
+    },
+    {
+      "parameters": {
+        "resource": "customer",
+        "operation": "create",
+        "displayName": "={{ $('Normalize Job').item.json.customerName || $('Normalize Job').item.json.email }}",
+        "additionalFields": {
+          "PrimaryEmailAddr": "={{ $('Normalize Job').item.json.email }}",
+          "PrimaryPhone": "={{ $('Normalize Job').item.json.phone }}",
+          "PreferredDeliveryMethod": "Email"
+        }
+      },
+      "type": "n8n-nodes-base.quickbooks",
+      "typeVersion": 1,
+      "position": [
+        1568,
+        400
+      ],
+      "id": "f21d8ee1-66e8-5c2b-9aae-7f600769f663",
+      "name": "Create Customer",
+      "credentials": {
+        "quickBooksOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "QuickBooks account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "language": "javaScript",
+        "jsCode": "// Lines from the job: [{ \"description\": \"...\", \"qty\": 2, \"rate\": 95 }]. Totals are worked out here, not trusted from the caller.\nconst job = $('Normalize Job').item.json;\nconst s = $('Invoice Settings').first().json;\nconst customerId = $json.customerId || $json.Id;\nconst lines = JSON.parse(job.lines).map((l, i) => {\n  const qty = Number(l.qty) || 1, rate = Math.round((Number(l.rate) || 0) * 100) / 100;\n  return { LineNum: i + 1, Description: String(l.description || 'Service').slice(0, 4000), Qty: qty, Amount: Math.round(qty * rate * 100) / 100, itemId: l.itemId || s.defaultItemId, DetailType: 'SalesItemLineDetail' };\n});\nconst total = lines.reduce((a, l) => a + l.Amount, 0);\nconst due = new Date(Date.now() + s.paymentTermsDays * 86400000).toISOString().slice(0, 10);\nreturn { json: { customerId, jobId: job.jobId, email: job.email, customerName: job.customerName, lines, total: Math.round(total * 100) / 100, dueDate: due } };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1792,
+        208
+      ],
+      "id": "1a60c0a8-28d6-5737-a363-b9027998f463",
+      "name": "Build Invoice Lines"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "c0",
+              "leftValue": "={{ $json.total > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2016,
+        208
+      ],
+      "id": "c786f7f0-03d4-5d74-af7a-bdb1c5cceb9c",
+      "name": "Has Amount?"
+    },
+    {
+      "parameters": {
+        "resource": "invoice",
+        "operation": "create",
+        "CustomerRef": "={{ $json.customerId }}",
+        "Line": "={{ $json.lines }}",
+        "additionalFields": {
+          "BillEmail": "={{ $json.email }}",
+          "DueDate": "={{ $json.dueDate }}",
+          "DocNumber": "=JOB-{{ $json.jobId }}",
+          "CustomerMemo": "=Thank you for choosing {{ $('Invoice Settings').first().json.businessName }}."
+        }
+      },
+      "type": "n8n-nodes-base.quickbooks",
+      "typeVersion": 1,
+      "position": [
+        2240,
+        208
+      ],
+      "id": "bdbee8d8-a2b5-5504-92dd-70a5d284ea98",
+      "name": "Create Invoice",
+      "credentials": {
+        "quickBooksOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "QuickBooks account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "invoice",
+        "operation": "send",
+        "invoiceId": "={{ $json.Id }}",
+        "email": "={{ $('Build Invoice Lines').item.json.email }}"
+      },
+      "type": "n8n-nodes-base.quickbooks",
+      "typeVersion": 1,
+      "position": [
+        2464,
+        208
+      ],
+      "id": "3a22554e-1706-54a9-8d4c-16b9e9ddfdad",
+      "name": "Email Invoice",
+      "credentials": {
+        "quickBooksOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "QuickBooks account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "authentication": "oAuth2",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Invoice Settings').first().json.sheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Invoices"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "jobId": "={{ $('Build Invoice Lines').item.json.jobId }}",
+            "customer": "={{ $('Build Invoice Lines').item.json.customerName }}",
+            "invoiceNumber": "={{ $json.DocNumber }}",
+            "total": "={{ $('Build Invoice Lines').item.json.total }}",
+            "dueDate": "={{ $('Build Invoice Lines').item.json.dueDate }}",
+            "createdAt": "={{ $now.toISO() }}"
+          },
+          "schema": [
+            {
+              "id": "jobId",
+              "displayName": "jobId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "customer",
+              "displayName": "customer",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "invoiceNumber",
+              "displayName": "invoiceNumber",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "total",
+              "displayName": "total",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "dueDate",
+              "displayName": "dueDate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "createdAt",
+              "displayName": "createdAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2688,
+        208
+      ],
+      "id": "09b4995c-6450-5c48-a1c4-aa8ce4482c32",
+      "name": "Log Invoice",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Invoice Settings').first().json.billingChannel }}"
+        },
+        "messageType": "text",
+        "text": "=:receipt: Invoice *{{ $('Create Invoice').item.json.DocNumber }}* sent to {{ $('Build Invoice Lines').item.json.customerName }} for *${{ $('Build Invoice Lines').item.json.total }}*, due {{ $('Build Invoice Lines').item.json.dueDate }}.",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        2912,
+        208
+      ],
+      "id": "ecbed524-75ee-5dc7-8e8e-88cc752d7da2",
+      "name": "Post to Billing",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      },
+      "webhookId": "868440a2-688a-4125-981b-837d16184602"
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Invoice Settings').first().json.billingChannel }}"
+        },
+        "messageType": "text",
+        "text": "=:warning: Job {{ $json.jobId }} for {{ $json.customerName }} came in with a $0 total. No invoice was created; please check the job lines.",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        2240,
+        400
+      ],
+      "id": "110634cc-d575-50b2-95dd-eeadf3910ec5",
+      "name": "Flag Zero Invoice",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      },
+      "webhookId": "32159838-2c76-40ae-a2b3-bbd0017531ad"
+    }
+  ],
+  "connections": {
+    "Job Completed": {
+      "main": [
+        [
+          {
+            "node": "Invoice Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Invoice Settings": {
+      "main": [
+        [
+          {
+            "node": "Normalize Job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Job": {
+      "main": [
+        [
+          {
+            "node": "Valid Job?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid Job?": {
+      "main": [
+        [
+          {
+            "node": "Confirm Job",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reject Invalid Job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirm Job": {
+      "main": [
+        [
+          {
+            "node": "Find Customer in QuickBooks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Customer in QuickBooks": {
+      "main": [
+        [
+          {
+            "node": "Customer Exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Customer Exists?": {
+      "main": [
+        [
+          {
+            "node": "Use Existing Customer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Use Existing Customer": {
+      "main": [
+        [
+          {
+            "node": "Build Invoice Lines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Customer": {
+      "main": [
+        [
+          {
+            "node": "Build Invoice Lines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Invoice Lines": {
+      "main": [
+        [
+          {
+            "node": "Has Amount?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Amount?": {
+      "main": [
+        [
+          {
+            "node": "Create Invoice",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Flag Zero Invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Invoice": {
+      "main": [
+        [
+          {
+            "node": "Email Invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Invoice": {
+      "main": [
+        [
+          {
+            "node": "Log Invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Invoice": {
+      "main": [
+        [
+          {
+            "node": "Post to Billing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "nodeGroups": [],
+  "tags": []
+}

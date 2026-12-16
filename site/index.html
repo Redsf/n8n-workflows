@@ -58,8 +58,16 @@
           <input id="q" type="search" placeholder="Search: WhatsApp, invoice, Claude, HubSpot…" autocomplete="off">
           <kbd class="hint" aria-hidden="true">/</kbd>
         </label>
-        <div class="chips" role="group" aria-label="Filter by category">
-          <button type="button" class="chip" data-cat="" aria-pressed="true">All<span>{{COUNT}}</span></button>{{CHIPS}}
+        <div class="chip-rail">
+          <button type="button" class="rail-btn prev" aria-label="Scroll categories left" hidden>
+            <span class="material-symbols-rounded" aria-hidden="true">chevron_left</span>
+          </button>
+          <div class="chips" role="group" aria-label="Filter by category">
+            <button type="button" class="chip" data-cat="" aria-pressed="true">All<span>{{COUNT}}</span></button>{{CHIPS}}
+          </div>
+          <button type="button" class="rail-btn next" aria-label="Scroll categories right" hidden>
+            <span class="material-symbols-rounded" aria-hidden="true">chevron_right</span>
+          </button>
         </div>
         <p class="result" aria-live="polite"><span id="shown">{{COUNT}}</span> <span id="unit">workflows</span></p>
       </div>

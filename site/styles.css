@@ -113,7 +113,22 @@ kbd {
 .search input::placeholder { color: var(--text-faint); }
 .search .hint { color: var(--text-faint); }
 
-.chips { display: flex; gap: .45rem; margin-top: .75rem; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.chip-rail { position: relative; margin-top: .75rem; }
+.chips { display: flex; gap: .45rem; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; scroll-behavior: smooth; }
+.chip-rail.fade-right .chips { mask-image: linear-gradient(to right, #000 calc(100% - 5rem), transparent); }
+.chip-rail.fade-left .chips { mask-image: linear-gradient(to left, #000 calc(100% - 5rem), transparent); }
+.chip-rail.fade-left.fade-right .chips { mask-image: linear-gradient(to right, transparent, #000 5rem, #000 calc(100% - 5rem), transparent); }
+.rail-btn {
+  position: absolute; top: 50%; z-index: 2; display: grid; place-items: center; width: 2.25rem; height: 2.25rem;
+  transform: translateY(-50%); border-radius: 50%; border: 1px solid var(--line-strong); cursor: pointer;
+  background: var(--bg-raised); color: var(--text); box-shadow: 0 6px 18px -6px #000;
+  transition: border-color var(--fast), background var(--fast), transform var(--fast);
+}
+.rail-btn[hidden] { display: none; }
+.rail-btn.prev { left: 0; }
+.rail-btn.next { right: 0; }
+.rail-btn:hover { border-color: var(--accent); background: var(--bg-card); }
+.rail-btn:active { transform: translateY(-50%) scale(.94); }
 .chips::-webkit-scrollbar { display: none; }
 .chip {
   flex: none; display: inline-flex; align-items: center; gap: .45rem; cursor: pointer;

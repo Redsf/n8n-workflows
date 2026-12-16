@@ -63,6 +63,27 @@
     }
   });
 
+  // Arrow buttons for the category row when it is wider than the screen.
+  const rail = document.querySelector('.chip-rail');
+  const track = rail.querySelector('.chips');
+  const prev = rail.querySelector('.prev');
+  const next = rail.querySelector('.next');
+  const EDGE_PX = 4;
+  const updateRail = () => {
+    const canLeft = track.scrollLeft > EDGE_PX;
+    const canRight = track.scrollLeft + track.clientWidth < track.scrollWidth - EDGE_PX;
+    prev.hidden = !canLeft;
+    next.hidden = !canRight;
+    rail.classList.toggle('fade-left', canLeft);
+    rail.classList.toggle('fade-right', canRight);
+  };
+  const step = () => Math.max(track.clientWidth * 0.7, 200);
+  prev.addEventListener('click', () => track.scrollBy({ left: -step() }));
+  next.addEventListener('click', () => track.scrollBy({ left: step() }));
+  track.addEventListener('scroll', updateRail, { passive: true });
+  new ResizeObserver(updateRail).observe(track);
+  updateRail();
+
   let toastTimer;
   const say = (msg) => {
     toast.textContent = msg;

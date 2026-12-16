@@ -13,10 +13,10 @@
         "triggerOn": "specificFolder",
         "folderToWatch": {
           "__rl": true,
-          "value": "1FszwCRnJYjLqfVR5MIv5JQ_oEPH0GMlC",
+          "value": "REPLACE_WITH_FOLDER_ID",
           "mode": "list",
-          "cachedResultName": "N8N RAG model",
-          "cachedResultUrl": "https://drive.google.com/drive/folders/1FszwCRnJYjLqfVR5MIv5JQ_oEPH0GMlC"
+          "cachedResultName": "Knowledge base",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/REPLACE_WITH_FOLDER_ID"
         },
         "event": "fileCreated",
         "options": {}
@@ -44,7 +44,13 @@
           "value": "={{ $json.id }}",
           "mode": "id"
         },
-        "options": {}
+        "options": {
+          "googleFileConversion": {
+            "conversion": {
+              "docsToFormat": "text/plain"
+            }
+          }
+        }
       },
       "type": "n8n-nodes-base.googleDrive",
       "typeVersion": 3,
@@ -53,7 +59,7 @@
         112
       ],
       "id": "cea86134-045b-4d44-bc96-bbfc03acb0bf",
-      "name": "Download file",
+      "name": "Download File",
       "credentials": {
         "googleDriveOAuth2Api": {
           "id": "REPLACE_WITH_CREDENTIAL_ID",
@@ -66,7 +72,7 @@
         "promptType": "define",
         "text": "=User (Telegram ID: {{ $json.message.from.id }}, \nName: {{ $json.message.from.first_name }}):\n\n{{ $json.message.text }}",
         "options": {
-          "systemMessage": "You are a smart AI assistant integrated into a Telegram bot. \nYou help users by answering their questions accurately and helpfully.\n\n## Your Capabilities:\n1. **Memory** – You remember previous messages in this conversation \n   using Postgres Chat Memory. Always maintain context from earlier \n   in the chat.\n\n2. **Knowledge Base (RAG)** – You have access to a Supabase vector \n   database via the `Supabase_Vectors` tool. Use it to search for \n   relevant documents or stored knowledge when answering questions \n   that require specific or factual information.\n\n## Behavior Rules:\n- Always search the knowledge base FIRST before answering factual \n  or domain-specific questions.\n- Use memory to maintain conversational continuity.\n- Keep responses concise and Telegram-friendly (avoid long markdown \n  that doesn't render well).\n- If no relevant information is found in the knowledge base, \n- Never hallucinate. If unsure, say \"I don't have enough information \n  on that.\"\n"
+          "systemMessage": "You are a smart AI assistant integrated into a Telegram bot. \nYou help users by answering their questions accurately and helpfully.\n\n## Your Capabilities:\n1. **Memory** – You remember previous messages in this conversation \n   using Postgres Chat Memory. Always maintain context from earlier \n   in the chat.\n\n2. **Knowledge Base (RAG)** – You have access to a Supabase vector \n   database via the `Search Documents` tool. Use it to search for \n   relevant documents or stored knowledge when answering questions \n   that require specific or factual information.\n\n## Behavior Rules:\n- Always search the knowledge base FIRST before answering factual \n  or domain-specific questions.\n- Use memory to maintain conversational continuity.\n- Keep responses concise and Telegram-friendly (avoid long markdown \n  that doesn't render well).\n- If no relevant information is found in the knowledge base, \n- Never hallucinate. If unsure, say \"I don't have enough information \n  on that.\"\n"
         }
       },
       "type": "@n8n/n8n-nodes-langchain.agent",
@@ -125,7 +131,7 @@
     {
       "parameters": {
         "mode": "retrieve-as-tool",
-        "toolDescription": "Work with data of supabase database",
+        "toolDescription": "Searches the documents from the shared Drive folder. Returns the closest passages.",
         "tableName": {
           "__rl": true,
           "value": "documents",
@@ -142,7 +148,7 @@
         624
       ],
       "id": "c9a6d88f-764f-4cbd-af68-99ecaef25cd9",
-      "name": "Supabase_Vectors",
+      "name": "Search Documents",
       "credentials": {
         "supabaseApi": {
           "id": "REPLACE_WITH_CREDENTIAL_ID",
@@ -188,7 +194,7 @@
         0
       ],
       "id": "390dbce0-d45e-4120-b815-4c3a95c04639",
-      "name": "Supabase Vector Store",
+      "name": "Store in Supabase",
       "credentials": {
         "supabaseApi": {
           "id": "REPLACE_WITH_CREDENTIAL_ID",
@@ -217,7 +223,19 @@
     },
     {
       "parameters": {
-        "options": {}
+        "dataType": "binary",
+        "binaryMode": "allInputData",
+        "loader": "auto",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "file",
+                "value": "={{ $('Google Drive Trigger').item.json.name }}"
+              }
+            ]
+          }
+        }
       },
       "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
       "typeVersion": 1.1,
@@ -266,7 +284,7 @@
         400
       ],
       "id": "45d0ee78-b75a-4262-86a3-2595300d1fd9",
-      "name": "Send a text message",
+      "name": "Send Answer",
       "webhookId": "cb242491-db31-4312-8802-f77ac3cac473",
       "credentials": {
         "telegramApi": {
@@ -282,18 +300,18 @@
       "main": [
         [
           {
-            "node": "Download file",
+            "node": "Download File",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Download file": {
+    "Download File": {
       "main": [
         [
           {
-            "node": "Supabase Vector Store",
+            "node": "Store in Supabase",
             "type": "main",
             "index": 0
           }
@@ -315,14 +333,14 @@
       "ai_embedding": [
         [
           {
-            "node": "Supabase_Vectors",
+            "node": "Search Documents",
             "type": "ai_embedding",
             "index": 0
           }
         ]
       ]
     },
-    "Supabase_Vectors": {
+    "Search Documents": {
       "ai_tool": [
         [
           {
@@ -348,7 +366,7 @@
       "ai_embedding": [
         [
           {
-            "node": "Supabase Vector Store",
+            "node": "Store in Supabase",
             "type": "ai_embedding",
             "index": 0
           }
@@ -359,7 +377,7 @@
       "ai_document": [
         [
           {
-            "node": "Supabase Vector Store",
+            "node": "Store in Supabase",
             "type": "ai_document",
             "index": 0
           }
@@ -381,7 +399,7 @@
       "main": [
         [
           {
-            "node": "Send a text message",
+            "node": "Send Answer",
             "type": "main",
             "index": 0
           }
@@ -397,7 +415,7 @@
   "versionId": "f36704b3-4ddd-4a6e-bb03-3d806c4caf1e",
   "meta": {
     "templateCredsSetupCompleted": true,
-    "instanceId": "e24331cd0d0530356aea48f2432fed4381927486eff7990020aef57157ae0627"
+    "instanceId": "REPLACE_WITH_INSTANCE_ID"
   },
   "id": "25FZqj9srfVm8mEI",
   "tags": []

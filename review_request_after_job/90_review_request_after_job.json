@@ -271,8 +271,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1792,
-        96
+        2240,
+        0
       ],
       "parameters": {
         "conditions": {
@@ -283,7 +283,7 @@
           },
           "conditions": [
             {
-              "leftValue": "={{ $json.rating }}",
+              "leftValue": "={{ $('Read Rating').item.json.rating }}",
               "operator": {
                 "type": "number",
                 "operation": "gte"
@@ -301,16 +301,16 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        2240,
+        2016,
         0
       ],
       "parameters": {
         "resource": "message",
         "operation": "send",
         "sendTo": "={{ $('Normalize Job').item.json.email }}",
-        "subject": "=Thank you! One small favor",
+        "subject": "=Thank you for your feedback",
         "emailType": "text",
-        "message": "=Hi {{ $('Normalize Job').item.json.firstName }},\n\nThank you, that made our day. Would you share it on Google? It takes a minute and really helps a local business like ours:\n\n{{ $('Normalize Job').item.json.googleReviewUrl }}\n\n{{ $('Normalize Job').item.json.senderName }}",
+        "message": "=Hi {{ $('Normalize Job').item.json.firstName }},\n\nThank you for telling us how it went. If you would like to share your experience on Google as well, good or bad, it takes a minute and helps other people choose:\n\n{{ $('Normalize Job').item.json.googleReviewUrl }}\n\n{{ $('Normalize Job').item.json.senderName }}",
         "options": {
           "appendAttribution": false
         }
@@ -329,8 +329,8 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        2464,
-        96
+        2912,
+        0
       ],
       "parameters": {
         "resource": "sheet",
@@ -353,7 +353,7 @@
             "jobId": "={{ $('Normalize Job').item.json.jobId }}",
             "email": "={{ $('Normalize Job').item.json.email }}",
             "jobType": "={{ $('Normalize Job').item.json.jobType }}",
-            "rating": "={{ $('Read Rating').item.json.rating }}",
+            "rating": "={{ $('Read Rating').item.json.rating || 'no answer' }}",
             "comment": "={{ $('Read Rating').item.json.comment }}"
           },
           "schema": []
@@ -373,8 +373,8 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        2016,
-        192
+        2464,
+        128
       ],
       "parameters": {
         "resource": "message",
@@ -387,7 +387,7 @@
           "value": "customer-feedback"
         },
         "messageType": "text",
-        "text": "=:warning: *{{ $json.rating || 'No' }}-star feedback* from {{ $('Normalize Job').item.json.firstName }} ({{ $('Normalize Job').item.json.email }}) after {{ $('Normalize Job').item.json.jobType }}\n> {{ $json.comment || 'No comment left' }}\nPlease call them today.",
+        "text": "=:warning: *{{ $('Read Rating').item.json.rating }}-star feedback* from {{ $('Normalize Job').item.json.firstName }} ({{ $('Normalize Job').item.json.email }}) after {{ $('Normalize Job').item.json.jobType }}\n> {{ $('Read Rating').item.json.comment || 'No comment left' }}\nPlease call them today.",
         "otherOptions": {
           "includeLinkToWorkflow": false
         }
@@ -406,8 +406,8 @@
       "type": "n8n-nodes-base.hubspot",
       "typeVersion": 2.2,
       "position": [
-        2240,
-        192
+        2688,
+        128
       ],
       "parameters": {
         "resource": "engagement",
@@ -443,6 +443,36 @@
         "responseBody": "{ \"ok\": false, \"error\": \"A valid customer email is required\" }",
         "options": {
           "responseCode": 400
+        }
+      }
+    },
+    {
+      "id": "0709cb68-8af7-5fc0-bb63-d6992ce71d5f",
+      "name": "Did They Answer?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1792,
+        96
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.rating }}",
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              },
+              "rightValue": 0
+            }
+          ],
+          "combinator": "and"
         }
       }
     }
@@ -545,7 +575,7 @@
       "main": [
         [
           {
-            "node": "Happy Customer?",
+            "node": "Did They Answer?",
             "type": "main",
             "index": 0
           }
@@ -556,7 +586,7 @@
       "main": [
         [
           {
-            "node": "Send Google Review Link",
+            "node": "Log Feedback",
             "type": "main",
             "index": 0
           }
@@ -574,7 +604,7 @@
       "main": [
         [
           {
-            "node": "Log Feedback",
+            "node": "Happy Customer?",
             "type": "main",
             "index": 0
           }
@@ -594,6 +624,24 @@
     },
     "Create Recovery Task": {
       "main": [
+        [
+          {
+            "node": "Log Feedback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Did They Answer?": {
+      "main": [
+        [
+          {
+            "node": "Send Google Review Link",
+            "type": "main",
+            "index": 0
+          }
+        ],
         [
           {
             "node": "Log Feedback",

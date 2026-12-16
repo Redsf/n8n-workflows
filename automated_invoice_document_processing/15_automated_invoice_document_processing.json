@@ -13,8 +13,8 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Turn emailed PDF invoices into Xero draft bills with OpenAI, Postgres and Slack\n\n### How it works\n1. Gmail is checked every minute for unread emails with the `invoices` label and a PDF attached.\n2. The PDF text is extracted and an AI agent (OpenAI) pulls out vendor, amount, currency, due date, invoice number and line items.\n3. The vendor is checked against a `vendors` table in Postgres.\n4. Known vendors become a draft bill in Xero. Unknown vendors are flagged in Slack for a person to check.\n5. Every invoice is logged to a Postgres `invoice_log` table, and an Error Trigger posts any failure to Slack.",
-        "height": 390,
+        "content": "## Turn emailed PDF invoices into Xero draft bills with OpenAI, Postgres and Slack\n\n### How it works\n1. Gmail is checked every minute for unread emails with the `invoices` label and a PDF attached.\n2. Every PDF on the email is handled on its own. A scan without readable text is sent to Slack for manual entry.\n3. The PDF text is extracted and an AI agent (OpenAI) pulls out vendor, amount, currency, due date, invoice number and line items.\n4. The vendor is checked against a `vendors` table in Postgres, and the invoice number against `invoice_log`.\n5. Known vendors become a draft bill in Xero. Unknown vendors and possible duplicates are flagged in Slack.\n6. Every invoice is logged to a Postgres `invoice_log` table, and an Error Trigger posts any failure to Slack.",
+        "height": 450,
         "width": 560,
         "color": 7
       },
@@ -24,12 +24,12 @@
       "typeVersion": 1,
       "position": [
         -800,
-        -200
+        -260
       ]
     },
     {
       "parameters": {
-        "content": "### Set up steps (about 20 minutes)\n1. Connect Gmail on **New Invoice Email** and create an `invoices` label (or change the search filter).\n2. Connect OpenAI on **OpenAI Chat Model**.\n3. Connect Postgres and create the `vendors` and `invoice_log` tables used by **Check Vendor List** and **Log Invoice Record**.\n4. Add a header-auth credential with your Xero access token on **Create Xero Draft Bill**.\n5. Connect Slack and pick your finance-review and errors channels.",
+        "content": "### Set up steps (about 20 minutes)\n1. Connect Gmail on **New Invoice Email** and create an `invoices` label (or change the search filter).\n2. Connect OpenAI on **OpenAI Chat Model**.\n3. Connect Postgres and create the `vendors` and `invoice_log` tables used by **Check Vendor List** and **Log Invoice Record**.\n4. Connect your Xero account on **Create Xero Draft Bill** and put your Xero tenant ID in the `xero-tenant-id` header.\n5. Connect Slack and pick your finance-review and errors channels.",
         "height": 302,
         "width": 560,
         "color": 5
@@ -81,7 +81,7 @@
       "name": "Has PDF Attachment?",
       "type": "n8n-nodes-base.if",
       "position": [
-        80,
+        320,
         0
       ],
       "parameters": {
@@ -96,12 +96,14 @@
           "combinator": "and",
           "conditions": [
             {
-              "id": "cond-has-pdf",
+              "id": "has-pdf",
+              "leftValue": "={{ $json.hasPdf }}",
+              "rightValue": true,
               "operator": {
-                "type": "string",
-                "operation": "exists"
-              },
-              "leftValue": "={{ $binary.attachment_0 }}"
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
             }
           ]
         }
@@ -113,7 +115,7 @@
       "name": "No Attachment",
       "type": "n8n-nodes-base.noOp",
       "position": [
-        320,
+        560,
         120
       ],
       "parameters": {},
@@ -124,12 +126,12 @@
       "name": "Extract PDF Text",
       "type": "n8n-nodes-base.extractFromFile",
       "position": [
-        320,
+        560,
         -80
       ],
       "parameters": {
         "operation": "pdf",
-        "binaryPropertyName": "attachment_0",
+        "binaryPropertyName": "data",
         "options": {
           "joinPages": true
         }
@@ -141,15 +143,15 @@
       "name": "Extract Invoice Fields (AI Agent)",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "position": [
-        560,
+        1040,
         -80
       ],
       "parameters": {
         "promptType": "define",
-        "text": "=Extract the invoice fields from this document text:\\n\\n{{ $json.text }}",
+        "text": "=Extract the invoice fields from this document text:\n\n{{ $json.text }}",
         "hasOutputParser": true,
         "options": {
-          "systemMessage": "You extract structured invoice data. Return vendor, amount (number, no currency symbol), currency, dueDate (YYYY-MM-DD), invoiceNumber, and lineItems (array of {description, quantity, unitPrice})."
+          "systemMessage": "You extract structured invoice data. Return vendor, amount (number, no currency symbol), currency, dueDate (YYYY-MM-DD), invoiceNumber, and lineItems (array of {description, quantity, unitPrice}). Copy values exactly as written. Use an empty string when something is not stated. Never guess."
         }
       },
       "typeVersion": 1.7
@@ -159,7 +161,7 @@
       "name": "OpenAI Chat Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "position": [
-        540,
+        1020,
         100
       ],
       "parameters": {
@@ -168,9 +170,7 @@
           "mode": "list",
           "value": "gpt-5-mini"
         },
-        "options": {
-          "temperature": 0
-        }
+        "options": {}
       },
       "credentials": {
         "openAiApi": {
@@ -185,7 +185,7 @@
       "name": "Structured Output Parser",
       "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
       "position": [
-        700,
+        1180,
         100
       ],
       "parameters": {
@@ -199,14 +199,14 @@
       "name": "Check Vendor List",
       "type": "n8n-nodes-base.postgres",
       "position": [
-        800,
+        1280,
         -80
       ],
       "parameters": {
         "operation": "executeQuery",
-        "query": "SELECT * FROM vendors WHERE lower(name) = lower($1)",
+        "query": "SELECT v.name, EXISTS (SELECT 1 FROM invoice_log l WHERE lower(l.vendor) = lower(v.name) AND l.invoice_number = $2) AS already_logged\nFROM vendors v WHERE lower(v.name) = lower($1) LIMIT 1",
         "options": {
-          "queryReplacement": "={{ $json.output.vendor }}"
+          "queryReplacement": "={{ [$json.output.vendor, $json.output.invoiceNumber || ''] }}"
         }
       },
       "credentials": {
@@ -217,14 +217,15 @@
       },
       "retryOnFail": true,
       "maxTries": 2,
-      "typeVersion": 2.6
+      "typeVersion": 2.6,
+      "alwaysOutputData": true
     },
     {
       "id": "i0000000-0000-0000-0000-00000000000a",
       "name": "Vendor Match Found?",
       "type": "n8n-nodes-base.if",
       "position": [
-        1040,
+        1520,
         -80
       ],
       "parameters": {
@@ -239,13 +240,14 @@
           "combinator": "and",
           "conditions": [
             {
-              "id": "cond-vendor-match",
+              "id": "known-and-new",
+              "leftValue": "={{ !!$json.name && !$json.already_logged }}",
+              "rightValue": true,
               "operator": {
-                "type": "number",
-                "operation": "gt"
-              },
-              "leftValue": "={{ $input.all().length }}",
-              "rightValue": 0
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
             }
           ]
         }
@@ -257,7 +259,7 @@
       "name": "Create Xero Draft Bill",
       "type": "n8n-nodes-base.httpRequest",
       "position": [
-        1280,
+        1760,
         -160
       ],
       "parameters": {
@@ -265,15 +267,30 @@
         "url": "https://api.xero.com/api.xro/2.0/Invoices",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ { Type: \"ACCPAY\", Contact: { Name: $('Extract Invoice Fields (AI Agent)').item.json.output.vendor }, DueDate: $('Extract Invoice Fields (AI Agent)').item.json.output.dueDate, Status: \"DRAFT\", LineItems: $('Extract Invoice Fields (AI Agent)').item.json.output.lineItems } }}",
+        "jsonBody": "={{ { Type: \"ACCPAY\", Status: \"DRAFT\", Contact: { Name: $('Check Vendor List').item.json.name }, InvoiceNumber: $('Extract Invoice Fields (AI Agent)').item.json.output.invoiceNumber, CurrencyCode: $('Extract Invoice Fields (AI Agent)').item.json.output.currency || undefined, DueDate: $('Extract Invoice Fields (AI Agent)').item.json.output.dueDate, LineItems: ($('Extract Invoice Fields (AI Agent)').item.json.output.lineItems?.length ? $('Extract Invoice Fields (AI Agent)').item.json.output.lineItems.map(l => ({ Description: l.description, Quantity: l.quantity, UnitAmount: l.unitPrice })) : [{ Description: \"Invoice \" + $('Extract Invoice Fields (AI Agent)').item.json.output.invoiceNumber, Quantity: 1, UnitAmount: $('Extract Invoice Fields (AI Agent)').item.json.output.amount }]) } }}",
         "options": {
           "timeout": 10000
-        }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "xero-tenant-id",
+              "value": "REPLACE_WITH_XERO_TENANT_ID"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "xeroOAuth2Api"
       },
       "credentials": {
-        "httpHeaderAuth": {
+        "xeroOAuth2Api": {
           "id": "REPLACE_WITH_CREDENTIAL_ID",
-          "name": "Xero API"
+          "name": "Xero account"
         }
       },
       "retryOnFail": true,
@@ -285,7 +302,7 @@
       "name": "Notify Finance (Mismatch)",
       "type": "n8n-nodes-base.slack",
       "position": [
-        1280,
+        1760,
         40
       ],
       "parameters": {
@@ -298,7 +315,7 @@
           "value": "REPLACE_WITH_CHANNEL_ID",
           "cachedResultName": "finance-review"
         },
-        "text": "=⚠️ Invoice from unrecognised vendor \"{{ $('Extract Invoice Fields (AI Agent)').item.json.output.vendor }}\" needs manual review. Amount: {{ $('Extract Invoice Fields (AI Agent)').item.json.output.amount }} {{ $('Extract Invoice Fields (AI Agent)').item.json.output.currency }}, due {{ $('Extract Invoice Fields (AI Agent)').item.json.output.dueDate }}.",
+        "text": "=⚠️ {{ $('Check Vendor List').item.json.already_logged ? \"Possible duplicate: this invoice number is already in the log.\" : \"Invoice from a vendor that is not on your list.\" }}\nVendor: {{ $('Extract Invoice Fields (AI Agent)').item.json.output.vendor }}\nInvoice: {{ $('Extract Invoice Fields (AI Agent)').item.json.output.invoiceNumber }}\nAmount: {{ $('Extract Invoice Fields (AI Agent)').item.json.output.amount }} {{ $('Extract Invoice Fields (AI Agent)').item.json.output.currency }}, due {{ $('Extract Invoice Fields (AI Agent)').item.json.output.dueDate }}",
         "otherOptions": {}
       },
       "credentials": {
@@ -314,14 +331,14 @@
       "name": "Log Invoice Record",
       "type": "n8n-nodes-base.postgres",
       "position": [
-        1520,
+        2000,
         -80
       ],
       "parameters": {
         "operation": "executeQuery",
         "query": "INSERT INTO invoice_log (vendor, amount, currency, due_date, invoice_number, matched) VALUES ($1, $2, $3, $4, $5, $6)",
         "options": {
-          "queryReplacement": "={{ $('Extract Invoice Fields (AI Agent)').item.json.output.vendor }},={{ $('Extract Invoice Fields (AI Agent)').item.json.output.amount }},={{ $('Extract Invoice Fields (AI Agent)').item.json.output.currency }},={{ $('Extract Invoice Fields (AI Agent)').item.json.output.dueDate }},={{ $('Extract Invoice Fields (AI Agent)').item.json.output.invoiceNumber }},={{ $('Vendor Match Found?').item.json !== undefined }}"
+          "queryReplacement": "={{ [$('Extract Invoice Fields (AI Agent)').item.json.output.vendor, $('Extract Invoice Fields (AI Agent)').item.json.output.amount, $('Extract Invoice Fields (AI Agent)').item.json.output.currency, $('Extract Invoice Fields (AI Agent)').item.json.output.dueDate || null, $('Extract Invoice Fields (AI Agent)').item.json.output.invoiceNumber, !!$('Check Vendor List').item.json.name] }}"
         }
       },
       "credentials": {
@@ -371,6 +388,85 @@
         }
       },
       "typeVersion": 2.3
+    },
+    {
+      "id": "ed0bb3f5-6eb5-5ef7-b7e8-f77c57df4723",
+      "name": "One Item per PDF",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        80,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Every PDF on the email becomes its own invoice. Logos and signatures are ignored.\nconst out = [];\n$input.all().forEach((item, i) => {\n  const files = Object.values(item.binary || {}).filter((f) => f.mimeType === 'application/pdf' || /\\.pdf$/i.test(f.fileName || ''));\n  const json = { subject: item.json.subject, hasPdf: files.length > 0 };\n  if (!files.length) out.push({ json, pairedItem: i });\n  for (const f of files) out.push({ json: { ...json, fileName: f.fileName }, binary: { data: f }, pairedItem: i });\n});\nreturn out;"
+      }
+    },
+    {
+      "id": "311130bf-4aef-5144-9d8b-6d1a0733d6c0",
+      "name": "Readable Text?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        800,
+        -80
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "3d986bed-97a6-5a6c-abe4-3d71f7abb0ef",
+              "leftValue": "={{ String($json.text || '').trim().length >= 80 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "1bd3f67a-500c-50c9-a56a-de2958a6e498",
+      "name": "Ask for Manual Entry",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        800,
+        180
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "finance"
+        },
+        "messageType": "text",
+        "text": "=An invoice has no readable text (probably a scan): {{ $('One Item per PDF').item.json.fileName }}, from the email \"{{ $('One Item per PDF').item.json.subject }}\". Please enter it by hand.",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      }
     }
   ],
   "active": false,
@@ -386,7 +482,7 @@
       "main": [
         [
           {
-            "node": "Has PDF Attachment?",
+            "node": "One Item per PDF",
             "type": "main",
             "index": 0
           }
@@ -415,7 +511,7 @@
       "main": [
         [
           {
-            "node": "Extract Invoice Fields (AI Agent)",
+            "node": "Readable Text?",
             "type": "main",
             "index": 0
           }
@@ -511,6 +607,35 @@
         [
           {
             "node": "Notify Ops",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One Item per PDF": {
+      "main": [
+        [
+          {
+            "node": "Has PDF Attachment?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Readable Text?": {
+      "main": [
+        [
+          {
+            "node": "Extract Invoice Fields (AI Agent)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ask for Manual Entry",
             "type": "main",
             "index": 0
           }

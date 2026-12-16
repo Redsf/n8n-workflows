@@ -51,7 +51,7 @@
     },
     {
       "id": "wf1-model",
-      "name": "GPT 4o mini",
+      "name": "OpenAI Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.2,
       "position": [
@@ -62,11 +62,9 @@
         "model": {
           "__rl": true,
           "mode": "list",
-          "value": "gpt-4o-mini"
+          "value": "gpt-5-mini"
         },
-        "options": {
-          "temperature": 0.3
-        }
+        "options": {}
       },
       "credentials": {
         "openAiApi": {
@@ -219,7 +217,10 @@
             }
           ]
         },
-        "options": {}
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "other"
+        }
       }
     },
     {
@@ -237,7 +238,7 @@
       "waitBetweenTries": 2000,
       "parameters": {
         "method": "POST",
-        "url": "https://graph.facebook.com/v20.0/REPLACE_WHATSAPP_PHONE_ID/messages",
+        "url": "https://graph.facebook.com/v26.0/REPLACE_WHATSAPP_PHONE_ID/messages",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
@@ -338,7 +339,7 @@
       ],
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ ({ status: 'sent', language: $node['Guest Assistant Agent'].json.output.language, escalated: $node['Guest Assistant Agent'].json.output.escalate }) }}",
+        "responseBody": "={{ ({ status: ['whatsapp','viber'].includes($node['Normalize Payload'].json.channel) ? 'sent' : 'reply_only', reply: $node['Guest Assistant Agent'].json.output.reply, language: $node['Guest Assistant Agent'].json.output.language, escalated: $node['Guest Assistant Agent'].json.output.escalate }) }}",
         "options": {}
       }
     },
@@ -405,7 +406,7 @@
         ]
       ]
     },
-    "GPT 4o mini": {
+    "OpenAI Model": {
       "ai_languageModel": [
         [
           {
@@ -490,6 +491,13 @@
         [
           {
             "node": "Send Viber Reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Conversation",
             "type": "main",
             "index": 0
           }

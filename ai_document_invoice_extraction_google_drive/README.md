@@ -4,43 +4,30 @@
 ![Workflow canvas](canvas.png)
 <!-- CANVAS:END -->
 
-Watches a Google Drive folder for newly uploaded invoices, converts each file to a format GPT-4o can read, classifies the document type, extracts structured line-item data with a schema tailored to invoices, receipts, or purchase orders, and writes the result into Google Sheets — routing low-confidence extractions to a separate review tab instead of mixing them in with clean data.
+Watches a Google Drive folder, works out whether each new file is an invoice, a receipt or a purchase order, reads the matching fields with AI and writes one row to Google Sheets. Incomplete results go to a separate review tab.
 
-Built for finance and back-office teams who receive vendor documents by upload and want structured, sheet-ready data without manual re-keying, while still catching extractions that need a human to double-check.
+Built for finance and back-office teams who receive documents by upload and want sheet-ready data without retyping it.
 
 ## What it does
 
-1. **Google Drive Trigger** polls a specific Drive folder every minute for newly created files.
-2. **Google Drive: Download File** downloads the new file as binary, auto-converting Google Docs to PDF if needed.
-3. **Detect Doc Type From Folder** (Code node) hardcodes the document type as `invoice` for this copy of the workflow (the code comments explain that duplicating this workflow for receipts or purchase orders means changing this one constant).
-4. **Validate & Prepare Input** checks that binary data exists, that the MIME type is one of PDF/PNG/JPEG/TIFF/WEBP, and that the file is under 20MB, throwing a clear error otherwise. It also generates a unique `submission_id` and carries the document-type override forward.
-5. **Convert to Base64** reshapes the binary into a base64 string, since the OpenAI API needs image/document data embedded in the JSON request body rather than as a raw file.
-6. **Build Classification Prompt** checks whether the document type is already known from the folder (skipping classification) or builds a GPT-4o classification prompt asking it to identify the document as an invoice, receipt, or purchase order.
-7. **If** branches on whether classification was skipped:
-   - Skipped: goes straight to **Merge**.
-   - Not skipped: **GPT-4o: Classify Document** calls OpenAI, and **Parse Classification** parses the JSON response (falling back to `invoice`/low-confidence if parsing fails), then flows into **Merge**.
-8. **Merge** combines the classification result back with the original item.
-9. **Build Extraction Prompt** selects one of three detailed JSON extraction schemas (invoice, receipt, or purchase order) based on the detected document type, each schema covering vendor/buyer details, line items, totals, and dates.
-10. **GPT-4o: Extract Document Data** calls OpenAI to extract structured data from the document image/PDF.
-11. **Parse & Validate Extraction** parses the JSON response, runs type-specific completeness checks (e.g. missing invoice number, missing total, missing vendor name), and flattens everything into a single `sheets_record` with an `extraction_quality` of COMPLETE, PARTIAL, or POOR.
-12. **Quality Check Router** (IF node) branches on whether quality is POOR:
-    - POOR: **Google Sheets: Flag for Review** appends the record to a "Needs Review" tab.
-    - COMPLETE/PARTIAL: **Google Sheets: Save Extraction** appends the record to the main "Extractions" tab.
-13. **Merge Sheet Outputs** combines both possible paths back into one stream.
-14. **Execution Log** (Code node) logs a structured JSON summary of the run (vendor, document number, date, total, line item count) to the execution output.
+1. **Google Drive Trigger** checks a folder every minute, and **One File at a Time** handles each new file on its own.
+2. **Download File** fetches it, and **Check the File** accepts PDF, PNG, JPEG and WEBP up to 20 MB and prepares it for the AI.
+3. **File OK?** sends anything else to **Say What Is Wrong**, a Slack note with the reason.
+4. **Classify Document with AI** (HTTP Request to OpenAI, `gpt-5-mini`) looks at the document itself, and **Parse Classification** reads the answer.
+5. **Build Extraction Prompt** picks the field list for an invoice, a receipt or a purchase order, and **Extract Data with AI** reads the document with it.
+6. **Parse & Validate Extraction** checks for missing essentials and rates the result COMPLETE, PARTIAL or POOR. An unclear document type is never rated COMPLETE.
+7. **Complete?** writes complete rows with **Save Extraction** to "Extractions" and everything else with **Flag for Review** to "Needs Review". Then the next file starts.
 
-A separate, disconnected **Error Handler** node exists in the workflow but has no incoming connection — see the note below.
+## Setup (about 15 minutes)
 
-## Setup (about 20 minutes)
-
-1. **Google Drive** — connect your OAuth2 account in **Google Drive Trigger** and **Google Drive: Download File**, and point the trigger at your own invoices folder (replace the folder ID currently set to a specific "Invoices" folder).
-2. **OpenAI (GPT-4o)** — the two OpenAI nodes, **GPT-4o: Classify Document** and **GPT-4o: Extract Document Data**, are unconfigured placeholders. Set the model to `gpt-4o`, add a messages array with the relevant prompt plus the base64 image as image input, set the temperature/max-token/JSON-format options noted on each node, and attach your OpenAI credentials.
-3. **Google Sheets** — connect your account and replace `YOUR_GOOGLE_SHEETS_DOCUMENT_ID` in both **Google Sheets: Save Extraction** and **Google Sheets: Flag for Review** with your real spreadsheet ID. Create "Extractions" and "Needs Review" tabs matching the fields written in **Parse & Validate Extraction**.
-4. **Duplicate per document type** — this workflow copy is hardcoded to `invoice` in **Detect Doc Type From Folder**. To handle receipts or purchase orders from a different folder, duplicate the workflow, change that one constant, and point the Drive trigger at the corresponding folder.
+1. **Google Drive** — connect an account on **Google Drive Trigger** and **Download File**, and pick your folder.
+2. **OpenAI** — select your OpenAI credential on **Classify Document with AI** and **Extract Data with AI**.
+3. **Google Sheets** — connect an account and set your spreadsheet on **Save Extraction** and **Flag for Review**. Create the tabs "Extractions" and "Needs Review"; the columns are added from the field names.
+4. **Slack** — connect an account on **Say What Is Wrong** and **Tell the Team** and pick a channel.
 
 ## Error handling
 
-**Validate & Prepare Input** throws explicit errors for missing binary data, unsupported file types, and oversized files rather than failing silently, and low-confidence extractions are automatically routed to a "Needs Review" sheet instead of the main data tab. However, the workflow's **Error Handler** node (which builds a structured error log) is not wired into any node's error output or connected to any trigger — it currently has no incoming connections in `connections`, so it does not run automatically on failure. Wire it to the relevant nodes' error output, or add a workflow-level Error Trigger, before relying on it in production.
+The two AI calls retry three times. An unreadable AI answer becomes a row in "Needs Review" instead of a failed run. **Error Trigger** → **Tell the Team** posts other failures to Slack.
 
 ---
 
@@ -50,49 +37,45 @@ A separate, disconnected **Error Handler** node exists in the workflow but has n
 ```mermaid
 flowchart LR
     subgraph G0 ["Google Drive Trigger"]
-        N0{{"If<br/><small>if</small>"}}
-        N1["Merge<br/><small>merge</small>"]
-        N2{{"Quality Check Router<br/><small>if</small>"}}
-        N3(["Google Drive Trigger<br/><small>googleDriveTrigger</small>"])
-        N4["Google Drive: Download File<br/><small>googleDrive</small>"]
-        N5["Detect Doc Type From Folder<br/><small>code</small>"]
-        N6["Validate &amp; Prepare Input<br/><small>code</small>"]
-        N7["Convert to Base64<br/><small>code</small>"]
-        N8["Build Classification Prompt<br/><small>code</small>"]
-        N9["GPT-4o: Classify Document<br/><small>openAi</small>"]
-        N10["Parse Classification<br/><small>code</small>"]
-        N11["Build Extraction Prompt<br/><small>code</small>"]
-        N12["GPT-4o: Extract Document Data<br/><small>openAi</small>"]
-        N13["Parse &amp; Validate Extraction<br/><small>code</small>"]
-        N14["Google Sheets: Save Extraction<br/><small>googleSheets</small>"]
-        N15["Google Sheets: Flag for Review<br/><small>googleSheets</small>"]
-        N16["Merge Sheet Outputs<br/><small>merge</small>"]
-        N17["Execution Log<br/><small>code</small>"]
+        N0{{"Complete?<br/><small>if</small>"}}
+        N1(["Google Drive Trigger<br/><small>googleDriveTrigger</small>"])
+        N2["Download File<br/><small>googleDrive</small>"]
+        N3["Check the File<br/><small>code</small>"]
+        N4["Classify Document with AI<br/><small>httpRequest</small>"]
+        N5["Parse Classification<br/><small>code</small>"]
+        N6["Build Extraction Prompt<br/><small>code</small>"]
+        N7["Extract Data with AI<br/><small>httpRequest</small>"]
+        N8["Parse &amp; Validate Extraction<br/><small>code</small>"]
+        N9["Save Extraction<br/><small>googleSheets</small>"]
+        N10["Flag for Review<br/><small>googleSheets</small>"]
+        N11["One File at a Time<br/><small>splitInBatches</small>"]
+        N12{{"File OK?<br/><small>if</small>"}}
+        N13["Say What Is Wrong<br/><small>slack</small>"]
     end
-    subgraph G1 ["Unwired node"]
-        N18["Error Handler<br/><small>code</small>"]
+    subgraph G1 ["Error handling"]
+        N14(["Error Trigger<br/><small>errorTrigger</small>"])
+        N15["Tell the Team<br/><small>slack</small>"]
     end
-    N0 -->|true| N1
-    N0 -->|false| N9
+    N0 -->|true| N9
+    N0 -->|false| N10
     N1 --> N11
-    N2 -->|true| N14
-    N2 -->|false| N15
-    N3 --> N4
+    N2 --> N3
+    N3 --> N12
     N4 --> N5
     N5 --> N6
     N6 --> N7
     N7 --> N8
     N8 --> N0
-    N9 --> N10
-    N10 --> N1
-    N11 --> N12
-    N12 --> N13
-    N13 --> N2
-    N14 --> N16
-    N15 --> N16
-    N16 --> N17
+    N9 --> N11
+    N10 --> N11
+    N11 -->|loop| N2
+    N12 -->|true| N4
+    N12 -->|false| N13
+    N13 --> N11
+    N14 --> N15
 
-    class N3 trigger
+    class N1 trigger
+    class N14 errorPath
     classDef trigger stroke-width:3px
     classDef aiSubnode stroke-dasharray:5 3
     classDef errorPath stroke-width:3px,stroke-dasharray:2 2

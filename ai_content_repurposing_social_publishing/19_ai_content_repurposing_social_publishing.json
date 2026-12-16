@@ -19,10 +19,10 @@
     {
       "parameters": {
         "promptType": "define",
-        "text": "=Source content:\\n\\n{{ $json.body.content }}",
+        "text": "=Source content:\n\n{{ $json.body.content }}",
         "hasOutputParser": true,
         "options": {
-          "systemMessage": "You repurpose long-form content into platform-native social posts. Produce a LinkedIn post (professional tone, 100-150 words), an X/Twitter thread (5-7 tweets, numbered array), and an Instagram caption (casual tone, with 5 relevant hashtags)."
+          "systemMessage": "You repurpose long-form content into platform-native social posts. Produce a LinkedIn post (professional tone, 100-150 words), an X/Twitter thread (5-7 tweets, numbered array, each under 270 characters), and an Instagram caption (casual tone, with 5 relevant hashtags)."
         }
       },
       "id": "8b0ed246-9c6a-4c39-aa5f-a3323448446a",
@@ -42,9 +42,7 @@
           "value": "gpt-5-mini"
         },
         "builtInTools": {},
-        "options": {
-          "temperature": 0.7
-        }
+        "options": {}
       },
       "id": "2bc065b0-e70f-43f6-abb8-4cba28a674c7",
       "name": "OpenAI Chat Model",
@@ -57,7 +55,7 @@
       "credentials": {
         "openAiApi": {
           "id": "REPLACE_WITH_CREDENTIAL_ID",
-          "name": "n8n free OpenAI API credits"
+          "name": "OpenAI account"
         }
       }
     },
@@ -77,7 +75,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const o = $json.output;\nconst now = DateTime.now();\nreturn [\n  { json: { platform: 'linkedin', profileId: 'REPLACE_WITH_BUFFER_LINKEDIN_PROFILE_ID', content: o.linkedin, scheduledAt: now.plus({ hours: 1 }).toISO() } },\n  { json: { platform: 'twitter', profileId: 'REPLACE_WITH_BUFFER_TWITTER_PROFILE_ID', content: o.xThread.join('\\n\\n'), scheduledAt: now.plus({ hours: 4 }).toISO() } },\n  { json: { platform: 'instagram', profileId: 'REPLACE_WITH_BUFFER_INSTAGRAM_PROFILE_ID', content: o.instagram, scheduledAt: now.plus({ hours: 8 }).toISO() } }\n];"
+        "jsCode": "const o = $json.output;\nconst image = $('Content Submitted').first().json.body.imageUrl || '';\nconst now = $now;\nconst post = (platform, channelId, text, hours, extra = {}) => ({ json: {\n  platform, content: text, scheduledAt: now.plus({ hours }).toUTC().toISO(),\n  input: { channelId, text, schedulingType: 'automatic', mode: 'customScheduled', dueAt: now.plus({ hours }).toUTC().toISO(), aiAssisted: true, ...extra },\n} });\nconst assets = image ? [{ image: { url: image } }] : [];\nconst queue = [\n  post('linkedin', 'REPLACE_WITH_BUFFER_LINKEDIN_CHANNEL_ID', o.linkedin, 1, { assets }),\n  post('twitter', 'REPLACE_WITH_BUFFER_X_CHANNEL_ID', o.xThread[0], 4, { metadata: { twitter: { thread: o.xThread.map((text) => ({ text })) } } }),\n];\n// Instagram does not accept a post without a picture\nif (image) queue.push(post('instagram', 'REPLACE_WITH_BUFFER_INSTAGRAM_CHANNEL_ID', o.instagram, 8, { assets, metadata: { instagram: { type: 'post', shouldShareToFeed: true } } }));\nreturn queue;"
       },
       "id": "8a10b341-a3b0-4f5a-8747-e22be407788c",
       "name": "Build Scheduling Queue",
@@ -115,27 +113,15 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://api.bufferapp.com/1/updates/create.json",
+        "url": "https://api.buffer.com",
         "sendBody": true,
-        "bodyParameters": {
-          "parameters": [
-            {
-              "name": "profile_ids[]",
-              "value": "={{ $json.profileId }}"
-            },
-            {
-              "name": "text",
-              "value": "={{ $json.content }}"
-            },
-            {
-              "name": "scheduled_at",
-              "value": "={{ $json.scheduledAt }}"
-            }
-          ]
-        },
+        "specifyBody": "json",
+        "jsonBody": "={{ { query: 'mutation ($input: CreatePostInput!) { createPost(input: $input) { ... on PostActionSuccess { post { id status } } ... on MutationError { message } } }', variables: { input: $json.input } } }}",
         "options": {
           "timeout": 10000
-        }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth"
       },
       "id": "411aec0c-1f47-4d28-a2c3-e235a416f4fd",
       "name": "Schedule to Buffer",
@@ -147,7 +133,13 @@
       "retryOnFail": true,
       "maxTries": 3,
       "typeVersion": 4.2,
-      "continueOnFail": true
+      "continueOnFail": true,
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Buffer API key"
+        }
+      }
     },
     {
       "parameters": {
@@ -156,7 +148,7 @@
           "__rl": true,
           "value": "REPLACE_WITH_DOCUMENT_ID",
           "mode": "list",
-          "cachedResultName": "Gre tests",
+          "cachedResultName": "SELECT YOUR SOCIAL POSTS SHEET",
           "cachedResultUrl": "https://docs.google.com/spreadsheets/d/REPLACE_WITH_DOCUMENT_ID/edit?usp=drivesdk"
         },
         "sheetName": {
@@ -174,7 +166,7 @@
             "platform": "={{ $('Schedule Each Post').item.json.platform }}",
             "content": "={{ $('Schedule Each Post').item.json.content }}",
             "scheduledAt": "={{ $('Schedule Each Post').item.json.scheduledAt }}",
-            "status": "scheduled"
+            "status": "={{ $json.data?.createPost?.post?.id ? 'scheduled' : 'failed: ' + ($json.data?.createPost?.message || $json.errors?.[0]?.message || 'no answer from Buffer') }}"
           },
           "schema": [
             {
@@ -249,10 +241,16 @@
     },
     {
       "parameters": {
-        "url": "https://api.bufferapp.com/1/profiles/analytics.json",
+        "method": "POST",
+        "url": "https://api.buffer.com",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { query: 'query ($input: AggregatedPostMetricsInput!) { aggregatedPostMetrics(input: $input) { metrics { type value } } }', variables: { input: { organizationId: 'REPLACE_WITH_BUFFER_ORGANIZATION_ID', startDateTime: $now.minus({ days: 7 }).startOf('day').toUTC().toISO(), endDateTime: $now.minus({ days: 1 }).endOf('day').toUTC().toISO() } } } }}",
         "options": {
           "timeout": 10000
-        }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth"
       },
       "id": "233fdd52-9fbb-4ce6-be24-4b5b9e60ec3b",
       "name": "Fetch Buffer Analytics",
@@ -263,69 +261,86 @@
       ],
       "retryOnFail": true,
       "maxTries": 3,
-      "typeVersion": 4.2
+      "typeVersion": 4.2,
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Buffer API key"
+        }
+      }
     },
     {
       "parameters": {
-        "operation": "appendOrUpdate",
+        "operation": "append",
         "documentId": {
           "__rl": true,
           "value": "REPLACE_WITH_DOCUMENT_ID",
           "mode": "list",
-          "cachedResultName": "Gre tests",
+          "cachedResultName": "SELECT YOUR SOCIAL POSTS SHEET",
           "cachedResultUrl": "https://docs.google.com/spreadsheets/d/REPLACE_WITH_DOCUMENT_ID/edit?usp=drivesdk"
         },
         "sheetName": {
           "__rl": true,
-          "value": "gid=0",
-          "mode": "list",
-          "cachedResultName": "Sheet1",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/REPLACE_WITH_DOCUMENT_ID/edit#gid=0"
+          "mode": "name",
+          "value": "Weekly Performance"
         },
         "columns": {
           "mappingMode": "defineBelow",
-          "value": {},
+          "value": {
+            "week": "={{ $now.minus({ days: 7 }).toFormat('yyyy-LL-dd') }}",
+            "posts": "={{ ($json.data?.aggregatedPostMetrics?.metrics || []).find((m) => m.type === 'postCount')?.value ?? '' }}",
+            "reactions": "={{ ($json.data?.aggregatedPostMetrics?.metrics || []).find((m) => m.type === 'reactions')?.value ?? '' }}",
+            "comments": "={{ ($json.data?.aggregatedPostMetrics?.metrics || []).find((m) => m.type === 'comments')?.value ?? '' }}",
+            "impressions": "={{ ($json.data?.aggregatedPostMetrics?.metrics || []).find((m) => m.type === 'impressions')?.value ?? '' }}"
+          },
           "matchingColumns": [],
           "schema": [
             {
-              "id": "Student name",
-              "displayName": "Student name",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
+              "id": "week",
+              "displayName": "week",
               "type": "string",
-              "canBeUsedToMatch": true
+              "display": true,
+              "canBeUsedToMatch": true,
+              "required": false,
+              "defaultMatch": false
             },
             {
-              "id": "E-mail",
-              "displayName": "E-mail",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
+              "id": "posts",
+              "displayName": "posts",
               "type": "string",
-              "canBeUsedToMatch": true
+              "display": true,
+              "canBeUsedToMatch": true,
+              "required": false,
+              "defaultMatch": false
             },
             {
-              "id": "Course Name",
-              "displayName": "Course Name",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
+              "id": "reactions",
+              "displayName": "reactions",
               "type": "string",
-              "canBeUsedToMatch": true
+              "display": true,
+              "canBeUsedToMatch": true,
+              "required": false,
+              "defaultMatch": false
             },
             {
-              "id": "Registration date",
-              "displayName": "Registration date",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
+              "id": "comments",
+              "displayName": "comments",
               "type": "string",
-              "canBeUsedToMatch": true
+              "display": true,
+              "canBeUsedToMatch": true,
+              "required": false,
+              "defaultMatch": false
+            },
+            {
+              "id": "impressions",
+              "displayName": "impressions",
+              "type": "string",
+              "display": true,
+              "canBeUsedToMatch": true,
+              "required": false,
+              "defaultMatch": false
             }
-          ],
-          "attemptToConvertTypes": false,
-          "convertFieldsToString": false
+          ]
         },
         "options": {}
       },
@@ -520,6 +535,7 @@
     "aiBuilderAssisted": true,
     "builderVariant": "mcp",
     "templateCredsSetupCompleted": true,
-    "instanceId": "6ab8f18301c57fe5508c3c98c40f1759365371ba574c699a1652064e9d2bc1b3"
-  }
+    "instanceId": "REPLACE_WITH_INSTANCE_ID"
+  },
+  "name": "AI Content Repurposing & Social Publishing"
 }

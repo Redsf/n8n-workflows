@@ -58,8 +58,9 @@ flowchart TD
     N9["Post to LinkedIn<br/><small>linkedIn</small>"]
     N10["Post to X<br/><small>twitter</small>"]
     N11["Note Posts Skipped<br/><small>slack</small>"]
+    N12["One Article at a Time<br/><small>splitInBatches</small>"]
     N0 --> N1
-    N1 --> N2
+    N1 --> N12
     N2 --> N3
     N3 --> N4
     N4 --> N7
@@ -67,6 +68,9 @@ flowchart TD
     N8 -->|true| N9
     N8 -->|false| N11
     N9 --> N10
+    N12 -->|loop| N2
+    N10 --> N12
+    N11 --> N12
     N5 -.languageModel.-> N4
     N6 -.outputParser.-> N4
 

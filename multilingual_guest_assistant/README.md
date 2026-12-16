@@ -13,7 +13,7 @@ Built for hospitality teams running hotels and vacation rentals that want 24/7 g
 1. **Inbound Message Webhook** receives messages from the WhatsApp or Viber gateway.
 2. **Normalize Payload** flattens the raw body into a clean shape (guest id, channel, sender, message).
 3. **Guest Assistant Agent** detects the language, answers from the hotel knowledge base, and decides when to escalate.
-4. **GPT 4o mini** powers the agent, with **Guest Conversation Memory** keeping per guest context and a **Reply Structure Parser** forcing clean JSON output.
+4. **OpenAI Model** powers the agent, with **Guest Conversation Memory** keeping per guest context and a **Reply Structure Parser** forcing clean JSON output.
 5. **Needs Human?** routes escalations. **Notify Front Desk** posts them to Slack.
 6. **Route By Channel** sends the reply back through WhatsApp or Viber, each with retries.
 7. **Log Conversation** appends every exchange to Google Sheets.
@@ -36,7 +36,7 @@ The assistant detects Greek and replies in Greek, then logs the exchange.
 
 ## Setup (about 15 minutes)
 
-1. **OpenAI** add your key in the GPT 4o mini node.
+1. **OpenAI** add your key in the OpenAI Model node.
 2. **WhatsApp Cloud API** add header auth in Send WhatsApp Reply and set your phone id in the URL.
 3. **Viber** add your bot token in Send Viber Reply.
 4. **Slack** connect your account in Notify Front Desk and Alert Engineering.
@@ -59,7 +59,7 @@ flowchart LR
         N0(["Inbound Message Webhook<br/><small>webhook</small>"])
         N1["Normalize Payload<br/><small>code</small>"]
         N2["Guest Assistant Agent<br/><small>agent</small>"]
-        N3["GPT 4o mini<br/><small>lmChatOpenAi</small>"]
+        N3["OpenAI Model<br/><small>lmChatOpenAi</small>"]
         N4["Guest Conversation Memory<br/><small>memoryBufferWindow</small>"]
         N5["Reply Structure Parser<br/><small>outputParserStructured</small>"]
         N6{{"Needs Human?<br/><small>if</small>"}}
@@ -82,6 +82,7 @@ flowchart LR
     N7 --> N8
     N8 -->|whatsapp| N9
     N8 -->|viber| N10
+    N8 -->|fallback| N11
     N9 --> N11
     N10 --> N11
     N11 --> N12

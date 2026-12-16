@@ -165,8 +165,7 @@
           "value": "claude-sonnet-5-5"
         },
         "options": {
-          "maxTokensToSample": 800,
-          "temperature": 0
+          "maxTokensToSample": 8000
         }
       },
       "credentials": {
@@ -311,7 +310,7 @@
           "value": "my-tasks"
         },
         "messageType": "text",
-        "text": "=:white_check_mark: {{ $json.name.length }} task(s) added to monday from *{{ $('Clean Email').first().json.subject }}* ({{ $('Clean Email').first().json.fromName }}):\n{{ $json.name.map(n => '• ' + n).join('\\n') }}",
+        "text": "=:white_check_mark: {{ $json.name.length }} task(s) added to monday from your email:\n{{ $json.name.map(n => '• ' + n).join('\\n') }}",
         "otherOptions": {
           "includeLinkToWorkflow": false
         }

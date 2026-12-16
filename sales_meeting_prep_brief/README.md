@@ -4,7 +4,7 @@
 ![Workflow canvas](canvas.png)
 <!-- CANVAS:END -->
 
-Every weekday at 7:30am, each external meeting on your calendar gets a short prep brief: who you're meeting, what their company does, what HubSpot already knows and one good opening question. Briefs arrive on WhatsApp.
+Every weekday at 7:30am, each external meeting on your calendar gets a short prep brief: who you're meeting, what their company does, what HubSpot already knows and one good opening question. Briefs arrive on WhatsApp and by email.
 
 Built for salespeople who go from meeting to meeting and want the context on their phone before each call.
 
@@ -17,7 +17,7 @@ Built for salespeople who go from meeting to meeting and want the context on the
 3. **Look Up Contact in HubSpot** (HubSpot, search by email) adds lifecycle stage, lead status and notes count.
 4. **Fetch Company Website** (HTTP Request) → **Extract Website Text** (HTML) pulls the homepage text from the guest's email domain.
 5. **Write Prep Brief with AI** (Basic LLM Chain with **Claude Model**) writes a 4-line brief and marks anything it doesn't know as *unknown*.
-6. **Collect Briefs** (Aggregate) → **Send Brief on WhatsApp**: one message for the whole day.
+6. **Collect Briefs** (Aggregate) → **Send Brief on WhatsApp** and **Email the Same Brief**: one message for the whole day. WhatsApp only delivers it if you wrote to the number in the last 24 hours, so the email is the safe copy.
 
 ## Sample result
 
@@ -38,7 +38,8 @@ From a test run with one sample meeting and sample HubSpot and website data:
 3. **HubSpot** — connect an app token on **Look Up Contact in HubSpot**.
 4. **Anthropic** — connect an account on **Claude Model**.
 5. **WhatsApp Business Cloud** — connect an API credential on **Send Brief on WhatsApp**.
-6. **Error handling** — import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
+6. **Gmail** — connect an account on **Email the Same Brief**.
+7. **Error handling** — import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
 
 ## Design choices
 
@@ -64,6 +65,7 @@ flowchart TD
     N8["Claude Model<br/><small>lmChatAnthropic</small>"]
     N9["Collect Briefs<br/><small>aggregate</small>"]
     N10["Send Brief on WhatsApp<br/><small>whatsApp</small>"]
+    N11["Email the Same Brief<br/><small>gmail</small>"]
     N0 --> N1
     N1 --> N2
     N2 --> N3
@@ -73,6 +75,7 @@ flowchart TD
     N6 --> N7
     N7 --> N9
     N9 --> N10
+    N9 --> N11
     N8 -.languageModel.-> N7
 
     class N0 trigger

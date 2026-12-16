@@ -74,12 +74,14 @@
         "url": "https://mybusiness.googleapis.com/v4/YOUR_ACCOUNT/locations/YOUR_LOCATION/reviews",
         "options": {
           "timeout": 10000
-        }
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleBusinessProfileOAuth2Api"
       },
       "credentials": {
-        "httpHeaderAuth": {
+        "googleBusinessProfileOAuth2Api": {
           "id": "REPLACE_WITH_CREDENTIAL_ID",
-          "name": "Google Business Profile API"
+          "name": "Google Business Profile"
         }
       },
       "retryOnFail": true,
@@ -98,12 +100,14 @@
         "url": "https://api.trustpilot.com/v1/business-units/YOUR_UNIT_ID/reviews",
         "options": {
           "timeout": 10000
-        }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
       },
       "credentials": {
         "httpHeaderAuth": {
           "id": "REPLACE_WITH_CREDENTIAL_ID",
-          "name": "Trustpilot API"
+          "name": "Trustpilot API key"
         }
       },
       "retryOnFail": true,
@@ -119,8 +123,7 @@
         0
       ],
       "parameters": {
-        "mode": "combine",
-        "combineBy": "combineAll",
+        "mode": "append",
         "options": {}
       },
       "typeVersion": 3.2
@@ -134,7 +137,7 @@
         0
       ],
       "parameters": {
-        "jsCode": "const staticData = $getWorkflowStaticData('global');\nif (!staticData.seenIds) staticData.seenIds = [];\nconst items = $input.all();\nconst fresh = items.filter(i => {\n  const id = i.json.reviewId || i.json.id;\n  return id && !staticData.seenIds.includes(id);\n});\nfresh.forEach(i => staticData.seenIds.push(i.json.reviewId || i.json.id));\nif (staticData.seenIds.length > 5000) staticData.seenIds = staticData.seenIds.slice(-2000);\nreturn fresh;"
+        "jsCode": "// Google and Trustpilot describe a review differently. Give both the same fields,\n// then keep the ones that are new and have no reply yet.\nconst store = $getWorkflowStaticData('global');\nstore.seenIds = store.seenIds || [];\nconst STARS = { ONE: 1, TWO: 2, THREE: 3, FOUR: 4, FIVE: 5 };\nconst out = [];\nfor (const item of $input.all()) {\n  for (const r of item.json.reviews || []) {\n    const google = Boolean(r.starRating);\n    const review = google\n      ? { source: 'Google', reviewId: r.reviewId, reviewName: r.name, rating: STARS[r.starRating] || 0, author: r.reviewer?.displayName || 'A customer', text: r.comment || '', answered: Boolean(r.reviewReply) }\n      : { source: 'Trustpilot', reviewId: r.id, reviewName: r.id, rating: Number(r.stars || 0), author: r.consumer?.displayName || 'A customer', text: [r.title, r.text].filter(Boolean).join('. '), answered: Boolean(r.companyReply) };\n    if (!review.reviewId || review.answered || store.seenIds.includes(review.reviewId)) continue;\n    store.seenIds.push(review.reviewId);\n    out.push({ json: review });\n  }\n}\nstore.seenIds = store.seenIds.slice(-5000);\nreturn out.length ? out : [{ json: { none: true } }];"
       },
       "typeVersion": 2
     },
@@ -147,27 +150,28 @@
         0
       ],
       "parameters": {
-        "options": {},
         "conditions": {
           "options": {
-            "version": 1,
-            "leftValue": "",
             "caseSensitive": true,
-            "typeValidation": "loose"
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
           },
           "combinator": "and",
           "conditions": [
             {
-              "id": "cond-new-reviews",
+              "id": "856c2ed2-0a8d-503f-bb48-077b8ac2b286",
+              "leftValue": "={{ Boolean($json.reviewId) }}",
+              "rightValue": "",
               "operator": {
-                "type": "number",
-                "operation": "gt"
-              },
-              "leftValue": "={{ $input.all().length }}",
-              "rightValue": 0
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
             }
           ]
-        }
+        },
+        "options": {}
       },
       "typeVersion": 2.2
     },
@@ -217,7 +221,7 @@
       ],
       "parameters": {
         "promptType": "define",
-        "text": "=Review ({{ $json.rating }} stars) from {{ $json.author }}: \"{{ $json.text }}\"",
+        "text": "={{ $json.source }} review ({{ $json.rating }} stars) from {{ $json.author }}: \"{{ $json.text || 'No text, only a star rating.' }}\"",
         "hasOutputParser": true,
         "options": {
           "systemMessage": "You are the reputation manager for a local business. For every review, output JSON with: sentiment ('positive' or 'negative'), draftReply (a warm, on-brand, concise reply, max 60 words), and suggestedResolution (empty string if positive, otherwise a concrete next step for the owner)."
@@ -239,9 +243,7 @@
           "mode": "list",
           "value": "gpt-5-mini"
         },
-        "options": {
-          "temperature": 0.4
-        }
+        "options": {}
       },
       "credentials": {
         "openAiApi": {
@@ -274,27 +276,28 @@
         80
       ],
       "parameters": {
-        "options": {},
         "conditions": {
           "options": {
-            "version": 1,
-            "leftValue": "",
             "caseSensitive": true,
-            "typeValidation": "loose"
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
           },
           "combinator": "and",
           "conditions": [
             {
-              "id": "cond-negative",
+              "id": "a12b315d-5274-56ac-8096-0260b96c7d88",
+              "leftValue": "={{ $json.output.sentiment === 'negative' || $('Process Each Review').item.json.rating <= 3 }}",
+              "rightValue": "",
               "operator": {
-                "type": "string",
-                "operation": "equals"
-              },
-              "leftValue": "={{ $json.output.sentiment }}",
-              "rightValue": "negative"
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
             }
           ]
-        }
+        },
+        "options": {}
       },
       "typeVersion": 2.2
     },
@@ -316,7 +319,7 @@
           "value": "REPLACE_WITH_CHANNEL_ID",
           "cachedResultName": "owner-alerts"
         },
-        "text": "=🔴 Negative review ({{ $('Process Each Review').item.json.rating }}★) from {{ $('Process Each Review').item.json.author }}: \"{{ $('Process Each Review').item.json.text }}\"\\nSuggested resolution: {{ $json.output.suggestedResolution }}",
+        "text": "=🔴 {{ $('Process Each Review').item.json.source }} review needs you ({{ $('Process Each Review').item.json.rating }}★) from {{ $('Process Each Review').item.json.author }}: \"{{ $('Process Each Review').item.json.text }}\"\nSuggested resolution: {{ $json.output.suggestedResolution }}",
         "otherOptions": {}
       },
       "credentials": {
@@ -345,7 +348,7 @@
           "value": "REPLACE_WITH_CHANNEL_ID",
           "cachedResultName": "review-replies"
         },
-        "message": "=Draft reply for {{ $('Process Each Review').item.json.author }}'s {{ $('Process Each Review').item.json.rating }}★ review:\\n\\n\"{{ $json.output.draftReply }}\"",
+        "message": "=Draft reply for {{ $('Process Each Review').item.json.author }}'s {{ $('Process Each Review').item.json.rating }}★ review:\n\n\"{{ $json.output.draftReply }}\"",
         "responseType": "approval",
         "approvalOptions": {
           "values": {
@@ -396,7 +399,7 @@
                 "type": "boolean",
                 "operation": "true"
               },
-              "leftValue": "={{ $json.data.approved }}"
+              "leftValue": "={{ $json.data?.approved }}"
             }
           ]
         }
@@ -405,15 +408,15 @@
     },
     {
       "id": "r0000000-0000-0000-0000-000000000012",
-      "name": "Publish Reply",
+      "name": "Publish on Trustpilot",
       "type": "n8n-nodes-base.httpRequest",
       "position": [
-        2200,
-        140
+        2440,
+        240
       ],
       "parameters": {
         "method": "POST",
-        "url": "=https://api.trustpilot.com/v1/reviews/{{ $('Process Each Review').item.json.reviewId }}/reply",
+        "url": "=https://api.trustpilot.com/v1/private/reviews/{{ $('Process Each Review').item.json.reviewId }}/reply",
         "sendBody": true,
         "bodyParameters": {
           "parameters": [
@@ -425,12 +428,14 @@
         },
         "options": {
           "timeout": 10000
-        }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api"
       },
       "credentials": {
-        "httpHeaderAuth": {
+        "oAuth2Api": {
           "id": "REPLACE_WITH_CREDENTIAL_ID",
-          "name": "Trustpilot API"
+          "name": "Trustpilot business account"
         }
       },
       "retryOnFail": true,
@@ -476,6 +481,76 @@
         }
       },
       "typeVersion": 2.3
+    },
+    {
+      "id": "3350b583-e632-529b-b3dc-7a7638aafe5c",
+      "name": "Google Review?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2200,
+        140
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "5bccb551-1c8b-585d-bb40-e4fa94c3f3e9",
+              "leftValue": "={{ $('Process Each Review').item.json.source === 'Google' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "d9e1aa78-9c11-557f-a437-ef09b065592d",
+      "name": "Publish on Google",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2440,
+        40
+      ],
+      "parameters": {
+        "method": "PUT",
+        "url": "=https://mybusiness.googleapis.com/v4/{{ $('Process Each Review').item.json.reviewName }}/reply",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "comment",
+              "value": "={{ $('Draft Reply (AI Agent)').item.json.output.draftReply }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 10000
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleBusinessProfileOAuth2Api"
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "credentials": {
+        "googleBusinessProfileOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Business Profile"
+        }
+      }
     }
   ],
   "active": false,
@@ -551,14 +626,14 @@
       "main": [
         [
           {
-            "node": "No New Reviews",
+            "node": "Process Each Review",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Process Each Review",
+            "node": "No New Reviews",
             "type": "main",
             "index": 0
           }
@@ -649,7 +724,7 @@
       "main": [
         [
           {
-            "node": "Publish Reply",
+            "node": "Google Review?",
             "type": "main",
             "index": 0
           }
@@ -663,7 +738,7 @@
         ]
       ]
     },
-    "Publish Reply": {
+    "Publish on Trustpilot": {
       "main": [
         [
           {
@@ -690,6 +765,35 @@
         [
           {
             "node": "Notify Ops",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Review?": {
+      "main": [
+        [
+          {
+            "node": "Publish on Google",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Publish on Trustpilot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Publish on Google": {
+      "main": [
+        [
+          {
+            "node": "Process Each Review",
             "type": "main",
             "index": 0
           }

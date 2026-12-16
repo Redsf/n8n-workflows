@@ -7,61 +7,13 @@
             "caseSensitive": true,
             "leftValue": "",
             "typeValidation": "strict",
-            "version": 3
-          },
-          "conditions": [
-            {
-              "id": "f5006fe6-3594-4b9a-8594-138eec01a9b7",
-              "leftValue": "={{ $json.classification_skipped }}",
-              "rightValue": true,
-              "operator": {
-                "type": "boolean",
-                "operation": "equals"
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.3,
-      "position": [
-        5152,
-        1232
-      ],
-      "id": "3e9bccb9-cc86-47d4-a5f7-d6744a4b512f",
-      "name": "If"
-    },
-    {
-      "parameters": {
-        "mode": "combine",
-        "combineBy": "combineAll",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.merge",
-      "typeVersion": 3.2,
-      "position": [
-        4608,
-        1536
-      ],
-      "id": "1bdc9dc0-8f8b-4b3b-8d3b-283b64bb3a70",
-      "name": "Merge"
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict",
             "version": 1
           },
           "conditions": [
             {
               "id": "cond_quality_poor",
               "leftValue": "={{ $json.extraction_quality }}",
-              "rightValue": "POOR",
+              "rightValue": "COMPLETE",
               "operator": {
                 "type": "string",
                 "operation": "equals"
@@ -73,14 +25,13 @@
         "options": {}
       },
       "id": "c57fed7e-08c5-4250-80b7-4f313c4fd229",
-      "name": "Quality Check Router",
+      "name": "Complete?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
       "position": [
-        5360,
-        1360
-      ],
-      "notes": "POOR quality → Needs Review sheet. COMPLETE/PARTIAL → main Extractions sheet."
+        6272,
+        992
+      ]
     },
     {
       "parameters": {
@@ -94,10 +45,10 @@
         "triggerOn": "specificFolder",
         "folderToWatch": {
           "__rl": true,
-          "value": "1us3JTjEEQwPI2iHzf_f0kUXFeYqACdyY",
+          "value": "REPLACE_WITH_FOLDER_ID",
           "mode": "list",
           "cachedResultName": "Invoices",
-          "cachedResultUrl": "https://drive.google.com/drive/folders/1us3JTjEEQwPI2iHzf_f0kUXFeYqACdyY"
+          "cachedResultUrl": "https://drive.google.com/drive/folders/REPLACE_WITH_FOLDER_ID"
         },
         "event": "fileCreated",
         "options": {}
@@ -115,8 +66,7 @@
           "id": "REPLACE_WITH_CREDENTIAL_ID",
           "name": "Google Drive OAuth2 API"
         }
-      },
-      "notes": "Watches the Invoices folder for newly created files. Fires once per new file."
+      }
     },
     {
       "parameters": {
@@ -135,110 +85,76 @@
         }
       },
       "id": "69cdb9aa-3122-49ab-8c47-76e0033f8890",
-      "name": "Google Drive: Download File",
+      "name": "Download File",
       "type": "n8n-nodes-base.googleDrive",
       "typeVersion": 3,
       "position": [
-        4032,
-        1232
+        4480,
+        1012
       ],
       "credentials": {
         "googleDriveOAuth2Api": {
           "id": "REPLACE_WITH_CREDENTIAL_ID",
           "name": "Google Drive OAuth2 API"
         }
-      },
-      "notes": "Downloads the file as binary. Google Docs are auto-converted to PDF."
+      }
     },
     {
       "parameters": {
-        "jsCode": "const item = $input.first();\n\n// The trigger is already watching a specific folder.\n// We hardcode the type based on which workflow this is.\n// If you duplicate this workflow for Receipts, change this to 'receipt'.\n// If you duplicate for Purchase Orders, change this to 'purchase_order'.\n\nconst HARDCODED_DOC_TYPE = 'invoice'; // ← change this per workflow copy\n\nreturn [{\n  json: {\n    ...item.json,\n    document_type: HARDCODED_DOC_TYPE,\n    document_type_override: HARDCODED_DOC_TYPE,\n    folder_name: 'Invoices'\n  },\n  binary: item.binary\n}];"
-      },
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        4256,
-        1232
-      ],
-      "id": "daef7450-5593-4753-be7f-c1bf8555bbcb",
-      "name": "Detect Doc Type From Folder",
-      "notes": "FIXED: Uses folder ID (not folder name) to detect document type. Google Drive Trigger returns folder IDs, never folder names. Folder ID map is hardcoded here. Filename prefix is a secondary fallback."
-    },
-    {
-      "parameters": {
-        "jsCode": "const item = $input.first();\nconst binaryData = item.binary;\n\nif (!binaryData || Object.keys(binaryData).length === 0) {\n  throw new Error('No binary data found after download.');\n}\n\nconst fileKey = Object.keys(binaryData)[0];\nconst file = binaryData[fileKey];\n\nconst allowedMimeTypes = [\n  'application/pdf',\n  'image/png',\n  'image/jpeg',\n  'image/tiff',\n  'image/webp'\n];\n\nif (!allowedMimeTypes.includes(file.mimeType)) {\n  throw new Error(`Unsupported file type: ${file.mimeType}`);\n}\n\nconst maxSizeBytes = 20 * 1024 * 1024;\nif (file.fileSize && file.fileSize > maxSizeBytes) {\n  throw new Error(`File too large: ${(file.fileSize / 1024 / 1024).toFixed(1)}MB`);\n}\n\nconst submissionId = `DOC-${Date.now()}-${Math.random().toString(36).substr(2, 6).toUpperCase()}`;\n\n// ✅ KEY FIX: Read document_type_override directly from item.json\n// because the previous node (Detect Doc Type From Folder) already set it\nconst docTypeOverride = item.json.document_type_override || null;\n\nreturn [{\n  json: {\n    submission_id: submissionId,\n    file_key: fileKey,\n    mime_type: file.mimeType,\n    file_name: item.json.originalFilename || item.json.name || 'unknown_file',\n    file_size_bytes: file.fileSize || null,\n    drive_file_id: item.json.id || null,\n    drive_web_view_link: item.json.webViewLink || null,\n    document_type_override: docTypeOverride,  // ✅ carried forward correctly\n    folder_name: item.json.folder_name || null,\n    source_label: 'google_drive',\n    received_at: new Date().toISOString()\n  },\n  binary: binaryData\n}];"
+        "jsCode": "// Checks the file and turns it into something the AI can read.\nconst item = $input.first();\nconst key = Object.keys(item.binary || {})[0];\nconst file = item.binary?.[key];\nconst isPdf = file?.mimeType === 'application/pdf';\nconst isImage = ['image/png', 'image/jpeg', 'image/webp'].includes(file?.mimeType);\nconst buffer = file ? await this.helpers.getBinaryDataBuffer(0, key) : Buffer.alloc(0);\nconst problem = !file ? 'no file' : !isPdf && !isImage ? 'type not supported: ' + file.mimeType : buffer.length > 20 * 1024 * 1024 ? 'larger than 20 MB' : '';\nconst name = item.json.name || file?.fileName || 'document';\nconst data = problem ? '' : 'data:' + file.mimeType + ';base64,' + buffer.toString('base64');\nreturn [{ json: {\n  submission_id: 'DOC-' + (item.json.id || Date.now()),\n  file_name: name, drive_file_id: item.json.id || null, drive_web_view_link: item.json.webViewLink || null, source_label: 'google_drive',\n  problem,\n  document: isPdf ? { type: 'file', file: { filename: name, file_data: data } } : { type: 'image_url', image_url: { url: data } },\n} }];"
       },
       "id": "ccdf8410-e323-4581-9be4-5b1ab4b47d11",
-      "name": "Validate & Prepare Input",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        4480,
-        1232
-      ],
-      "notes": "Validates file type and size. Carries forward document_type_override from the folder detection node."
-    },
-    {
-      "parameters": {
-        "jsCode": "const item = $input.first();\nconst meta = item.json;\nconst binaryData = item.binary;\n\n// ✅ FIX: Don't rely on file_key. Just grab whatever binary key exists.\nconst fileKey = meta.file_key || Object.keys(binaryData)[0];\nconst file = binaryData[fileKey];\n\nif (!file) {\n  throw new Error(`Binary file not found. Available keys: ${Object.keys(binaryData).join(', ')}`);\n}\n\nconst base64Content = file.data;\nconst mimeType = file.mimeType || meta.mime_type;\n\nconst mimeToType = {\n  'application/pdf': 'application/pdf',\n  'image/png': 'image/png',\n  'image/jpeg': 'image/jpeg',\n  'image/tiff': 'image/tiff',\n  'image/webp': 'image/webp'\n};\n\nconst openaiMediaType = mimeToType[mimeType] || 'image/jpeg';\nconst isPdf = mimeType === 'application/pdf';\n\nreturn [{\n  json: {\n    ...meta,\n    base64_content: base64Content,\n    openai_media_type: openaiMediaType,\n    is_pdf: isPdf\n  }\n}];"
-      },
-      "id": "71647ee2-86a6-408d-b043-beac25610878",
-      "name": "Convert to Base64",
+      "name": "Check the File",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
         4704,
-        1232
-      ],
-      "notes": "Converts the downloaded binary file to a base64 string required by the OpenAI Vision API."
+        1012
+      ]
     },
     {
       "parameters": {
-        "jsCode": "const item = $input.first().json;\n\n// ✅ FIX: Explicit null/undefined check with fallback\nconst override = item.document_type_override;\nconst validTypes = ['invoice', 'receipt', 'purchase_order'];\n\nif (override && validTypes.includes(override)) {\n  // Document type is already known — skip GPT classification entirely\n  return [{\n    json: {\n      ...item,\n      detected_document_type: override,\n      classification_skipped: true,\n      classification_confidence: 'folder_detected'\n    }\n  }];\n}\n\n// Document type is unknown — build classification prompt for GPT-4o\nconst classificationPrompt = `You are a document classification expert. Analyze this document image and determine its type.\n\nRespond ONLY with a valid JSON object in this exact format:\n{\n  \"document_type\": \"invoice\" | \"receipt\" | \"purchase_order\",\n  \"confidence\": \"high\" | \"medium\" | \"low\",\n  \"reasoning\": \"Brief explanation of key indicators used\"\n}\n\nClassification Rules:\n- \"invoice\": Formal billing document from vendor/supplier to buyer. Has invoice number, payment terms, due date, billing/shipping address, line items with unit prices, subtotal, tax, total amount due.\n- \"receipt\": Proof of completed payment/transaction. From retail/restaurant/service. Has transaction date/time, items purchased, payment method used, total paid.\n- \"purchase_order\": Buyer-issued document authorizing a purchase from supplier. Has PO number, ship-to address, requested delivery date, approved line items, buyer authorization.\n\nIf uncertain, return the closest match with confidence: \"low\".`;\n\nreturn [{\n  json: {\n    ...item,\n    classification_prompt: classificationPrompt,\n    classification_skipped: false\n  }\n}];"
-      },
-      "id": "b0e88ce2-a839-434e-92fc-b25dc80a0bf4",
-      "name": "Build Classification Prompt",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        4928,
-        1232
-      ],
-      "notes": "Builds GPT-4o classification prompt. Skips if document type was detected from folder ID."
-    },
-    {
-      "parameters": {
-        "resource": "chat"
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({ model: 'gpt-5-mini', max_completion_tokens: 12000, response_format: { type: 'json_object' }, messages: [{ role: 'user', content: [{ type: 'text', text: 'Which kind of business document is this? Answer only with JSON: {\"document_type\": \"invoice\" | \"receipt\" | \"purchase_order\", \"confidence\": \"high\" | \"medium\" | \"low\"}. An invoice asks for payment and has an invoice number and a due date. A receipt proves a payment. A purchase order is written by the buyer and has a PO number.' }, $('Check the File').item.json.document] }] }) }}",
+        "options": {
+          "timeout": 180000
+        }
       },
       "id": "317057e2-ede0-40c3-aa25-3429d143e10c",
-      "name": "GPT-4o: Classify Document",
-      "type": "@n8n/n8n-nodes-langchain.openAi",
-      "typeVersion": 1.4,
+      "name": "Classify Document with AI",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
       "position": [
-        4208,
-        1552
+        5152,
+        992
       ],
       "credentials": {
         "openAiApi": {
           "id": "REPLACE_WITH_CREDENTIAL_ID",
-          "name": "n8n free OpenAI API credits"
+          "name": "OpenAI account"
         }
       },
-      "notes": "TODO: configure this node — set model to gpt-4o, add a messages array with the classification prompt and the base64 image as image_url input, set temperature 0.1 / max_tokens 300 / JSON response format, and attach your OpenAI credentials."
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "parameters": {
-        "jsCode": "// ─────────────────────────────────────────────\n// STEP: Parse Classification Response\n// ─────────────────────────────────────────────\nconst item = $input.first().json;\nlet classificationResult;\n\ntry {\n  const rawResponse = item.message?.content || item.choices?.[0]?.message?.content || '{}';\n  classificationResult = typeof rawResponse === 'string' ? JSON.parse(rawResponse) : rawResponse;\n} catch (e) {\n  classificationResult = {\n    document_type: 'invoice',\n    confidence: 'low',\n    reasoning: 'Fallback: could not parse classification response'\n  };\n}\n\nconst validTypes = ['invoice', 'receipt', 'purchase_order'];\nif (!validTypes.includes(classificationResult.document_type)) {\n  classificationResult.document_type = 'invoice';\n  classificationResult.confidence = 'low';\n}\n\nreturn [{\n  json: {\n    ...item,\n    detected_document_type: classificationResult.document_type,\n    classification_confidence: classificationResult.confidence,\n    classification_reasoning: classificationResult.reasoning\n  }\n}];"
+        "jsCode": "// Reads the AI's answer. Anything unclear is treated as an invoice with low confidence, so a person checks it.\nconst { document, problem, ...file } = $('Check the File').first().json;\nlet answer = {};\ntry { answer = JSON.parse($input.first().json.choices[0].message.content); } catch (e) { answer = {}; }\nconst known = ['invoice', 'receipt', 'purchase_order'].includes(answer.document_type);\nreturn [{ json: { ...file, detected_document_type: known ? answer.document_type : 'invoice', classification_confidence: known ? answer.confidence || 'medium' : 'low' } }];"
       },
       "id": "20a2db9c-75fe-407e-b703-fbbdd89d010f",
       "name": "Parse Classification",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4416,
-        1552
-      ],
-      "notes": "Parses GPT-4o classification JSON. Falls back to 'invoice' with low confidence on parse errors."
+        5376,
+        992
+      ]
     },
     {
       "parameters": {
@@ -249,55 +165,53 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4784,
-        1536
-      ],
-      "notes": "Selects and builds the correct JSON schema extraction prompt based on detected document type."
+        5600,
+        992
+      ]
     },
     {
       "parameters": {
-        "modelId": {
-          "__rl": true,
-          "value": "gpt-4.1-nano",
-          "mode": "list",
-          "cachedResultName": "GPT-4.1-NANO"
-        },
-        "messages": {
-          "values": [
-            {}
-          ]
-        },
-        "options": {}
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({ model: 'gpt-5-mini', max_completion_tokens: 12000, response_format: { type: 'json_object' }, messages: [{ role: 'user', content: [{ type: 'text', text: $json.extraction_prompt }, $('Check the File').item.json.document] }] }) }}",
+        "options": {
+          "timeout": 180000
+        }
       },
       "id": "c7ea3016-dd5b-450c-98c2-21b145656903",
-      "name": "GPT-4o: Extract Document Data",
-      "type": "@n8n/n8n-nodes-langchain.openAi",
-      "typeVersion": 1.4,
+      "name": "Extract Data with AI",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
       "position": [
-        4960,
-        1536
+        5824,
+        992
       ],
       "credentials": {
         "openAiApi": {
           "id": "REPLACE_WITH_CREDENTIAL_ID",
-          "name": "n8n free OpenAI API credits"
+          "name": "OpenAI account"
         }
       },
-      "notes": "TODO: configure this node — set model to gpt-4o, add a messages array with the extraction prompt and the base64 image as image_url input, set temperature 0 / max_tokens 4096 / JSON response format, and attach your OpenAI credentials."
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "parameters": {
-        "jsCode": "// ─────────────────────────────────────────────\n// STEP: Parse & Validate Extracted Data\n// ─────────────────────────────────────────────\nconst item = $input.first().json;\nlet extractedData;\n\ntry {\n  const rawContent = item.message?.content || item.choices?.[0]?.message?.content || '{}';\n  extractedData = typeof rawContent === 'string' ? JSON.parse(rawContent) : rawContent;\n} catch (e) {\n  throw new Error(`Failed to parse GPT-4o extraction response: ${e.message}`);\n}\n\nconst qualityFlags = [];\nconst docType = item.detected_document_type;\n\nif (docType === 'invoice') {\n  if (!extractedData.invoice_number) qualityFlags.push('missing_invoice_number');\n  if (!extractedData.total_amount_due) qualityFlags.push('missing_total_amount');\n  if (!extractedData.vendor?.name) qualityFlags.push('missing_vendor_name');\n  if (!extractedData.invoice_date) qualityFlags.push('missing_invoice_date');\n} else if (docType === 'receipt') {\n  if (!extractedData.total_paid) qualityFlags.push('missing_total_paid');\n  if (!extractedData.merchant?.name) qualityFlags.push('missing_merchant_name');\n  if (!extractedData.transaction_date) qualityFlags.push('missing_transaction_date');\n} else if (docType === 'purchase_order') {\n  if (!extractedData.po_number) qualityFlags.push('missing_po_number');\n  if (!extractedData.total_amount) qualityFlags.push('missing_total_amount');\n  if (!extractedData.supplier?.name) qualityFlags.push('missing_supplier_name');\n}\n\nconst lineItemCount = extractedData.line_items ? extractedData.line_items.length : 0;\nconst lineItemsSummary = extractedData.line_items\n  ? extractedData.line_items.map(li => li.description || '').join('; ')\n  : '';\n\nconst sheetsRecord = {\n  submission_id: item.submission_id,\n  processed_at: new Date().toISOString(),\n  source_label: item.source_label,\n  file_name: item.file_name,\n  drive_file_id: item.drive_file_id,\n  drive_web_view_link: item.drive_web_view_link,\n  document_type: docType,\n  classification_confidence: item.classification_confidence,\n  quality_flags: qualityFlags.join(', ') || 'none',\n  extraction_quality: qualityFlags.length === 0 ? 'COMPLETE' : qualityFlags.length <= 2 ? 'PARTIAL' : 'POOR',\n  line_item_count: lineItemCount,\n  invoice_number: extractedData.invoice_number || null,\n  invoice_date: extractedData.invoice_date || null,\n  due_date: extractedData.due_date || null,\n  payment_terms: extractedData.payment_terms || null,\n  currency: extractedData.currency || null,\n  vendor_name: extractedData.vendor?.name || extractedData.merchant?.name || extractedData.supplier?.name || null,\n  vendor_address: extractedData.vendor?.address || extractedData.merchant?.address || extractedData.supplier?.address || null,\n  vendor_email: extractedData.vendor?.email || extractedData.merchant?.email || extractedData.supplier?.email || null,\n  vendor_phone: extractedData.vendor?.phone || extractedData.merchant?.phone || extractedData.supplier?.phone || null,\n  vendor_tax_id: extractedData.vendor?.tax_id || extractedData.merchant?.tax_id || null,\n  bill_to_name: extractedData.bill_to?.name || extractedData.buyer?.company || null,\n  bill_to_address: extractedData.bill_to?.address || extractedData.buyer?.address || null,\n  po_number: extractedData.po_number || extractedData.po_reference || null,\n  po_date: extractedData.po_date || null,\n  delivery_date_requested: extractedData.delivery_date_requested || null,\n  buyer_company: extractedData.buyer?.company || null,\n  approved_by: extractedData.approved_by || null,\n  approval_date: extractedData.approval_date || null,\n  shipping_method: extractedData.shipping_method || null,\n  receipt_number: extractedData.receipt_number || null,\n  transaction_date: extractedData.transaction_date || extractedData.invoice_date || extractedData.po_date || null,\n  transaction_time: extractedData.transaction_time || null,\n  payment_method: extractedData.payment_method || null,\n  card_last_four: extractedData.card_last_four || null,\n  cashier: extractedData.merchant?.cashier || null,\n  subtotal: extractedData.subtotal || null,\n  discount_total: extractedData.discount_total || null,\n  tax_total: extractedData.tax_total || null,\n  shipping_cost: extractedData.shipping_cost || null,\n  tip: extractedData.tip || null,\n  total_amount: extractedData.total_amount_due || extractedData.total_paid || extractedData.total_amount || null,\n  amount_paid: extractedData.amount_paid || extractedData.total_paid || null,\n  balance_due: extractedData.balance_due || null,\n  line_items_summary: lineItemsSummary,\n  line_items_json: JSON.stringify(extractedData.line_items || []),\n  notes: extractedData.notes || null,\n  project_code: extractedData.project_code || null,\n  raw_extraction_json: JSON.stringify(extractedData)\n};\n\nreturn [{\n  json: {\n    ...item,\n    extracted_data: extractedData,\n    sheets_record: sheetsRecord,\n    quality_flags: qualityFlags,\n    extraction_quality: sheetsRecord.extraction_quality\n  }\n}];"
+        "jsCode": "// ─────────────────────────────────────────────\n// STEP: Parse & Validate Extracted Data\n// ─────────────────────────────────────────────\nconst item = $('Parse Classification').first().json;\nconst reply = $input.first().json;\nlet extractedData;\n\ntry {\n  const rawContent = reply.choices?.[0]?.message?.content || '{}';\n  extractedData = typeof rawContent === 'string' ? JSON.parse(rawContent) : rawContent;\n} catch (e) {\n  extractedData = {};\n}\n\nconst qualityFlags = [];\nif (item.classification_confidence === 'low') qualityFlags.push('document_type_unclear');\nconst docType = item.detected_document_type;\n\nif (docType === 'invoice') {\n  if (!extractedData.invoice_number) qualityFlags.push('missing_invoice_number');\n  if (!extractedData.total_amount_due) qualityFlags.push('missing_total_amount');\n  if (!extractedData.vendor?.name) qualityFlags.push('missing_vendor_name');\n  if (!extractedData.invoice_date) qualityFlags.push('missing_invoice_date');\n} else if (docType === 'receipt') {\n  if (!extractedData.total_paid) qualityFlags.push('missing_total_paid');\n  if (!extractedData.merchant?.name) qualityFlags.push('missing_merchant_name');\n  if (!extractedData.transaction_date) qualityFlags.push('missing_transaction_date');\n} else if (docType === 'purchase_order') {\n  if (!extractedData.po_number) qualityFlags.push('missing_po_number');\n  if (!extractedData.total_amount) qualityFlags.push('missing_total_amount');\n  if (!extractedData.supplier?.name) qualityFlags.push('missing_supplier_name');\n}\n\nconst lineItemCount = extractedData.line_items ? extractedData.line_items.length : 0;\nconst lineItemsSummary = extractedData.line_items\n  ? extractedData.line_items.map(li => li.description || '').join('; ')\n  : '';\n\nconst sheetsRecord = {\n  submission_id: item.submission_id,\n  processed_at: new Date().toISOString(),\n  source_label: item.source_label,\n  file_name: item.file_name,\n  drive_file_id: item.drive_file_id,\n  drive_web_view_link: item.drive_web_view_link,\n  document_type: docType,\n  classification_confidence: item.classification_confidence,\n  quality_flags: qualityFlags.join(', ') || 'none',\n  extraction_quality: qualityFlags.length === 0 ? 'COMPLETE' : qualityFlags.length <= 2 ? 'PARTIAL' : 'POOR',\n  line_item_count: lineItemCount,\n  invoice_number: extractedData.invoice_number || null,\n  invoice_date: extractedData.invoice_date || null,\n  due_date: extractedData.due_date || null,\n  payment_terms: extractedData.payment_terms || null,\n  currency: extractedData.currency || null,\n  vendor_name: extractedData.vendor?.name || extractedData.merchant?.name || extractedData.supplier?.name || null,\n  vendor_address: extractedData.vendor?.address || extractedData.merchant?.address || extractedData.supplier?.address || null,\n  vendor_email: extractedData.vendor?.email || extractedData.merchant?.email || extractedData.supplier?.email || null,\n  vendor_phone: extractedData.vendor?.phone || extractedData.merchant?.phone || extractedData.supplier?.phone || null,\n  vendor_tax_id: extractedData.vendor?.tax_id || extractedData.merchant?.tax_id || null,\n  bill_to_name: extractedData.bill_to?.name || extractedData.buyer?.company || null,\n  bill_to_address: extractedData.bill_to?.address || extractedData.buyer?.address || null,\n  po_number: extractedData.po_number || extractedData.po_reference || null,\n  po_date: extractedData.po_date || null,\n  delivery_date_requested: extractedData.delivery_date_requested || null,\n  buyer_company: extractedData.buyer?.company || null,\n  approved_by: extractedData.approved_by || null,\n  approval_date: extractedData.approval_date || null,\n  shipping_method: extractedData.shipping_method || null,\n  receipt_number: extractedData.receipt_number || null,\n  transaction_date: extractedData.transaction_date || extractedData.invoice_date || extractedData.po_date || null,\n  transaction_time: extractedData.transaction_time || null,\n  payment_method: extractedData.payment_method || null,\n  card_last_four: extractedData.card_last_four || null,\n  cashier: extractedData.merchant?.cashier || null,\n  subtotal: extractedData.subtotal || null,\n  discount_total: extractedData.discount_total || null,\n  tax_total: extractedData.tax_total || null,\n  shipping_cost: extractedData.shipping_cost || null,\n  tip: extractedData.tip || null,\n  total_amount: extractedData.total_amount_due || extractedData.total_paid || extractedData.total_amount || null,\n  amount_paid: extractedData.amount_paid || extractedData.total_paid || null,\n  balance_due: extractedData.balance_due || null,\n  line_items_summary: lineItemsSummary,\n  line_items_json: JSON.stringify(extractedData.line_items || []),\n  notes: extractedData.notes || null,\n  project_code: extractedData.project_code || null,\n  raw_extraction_json: JSON.stringify(extractedData)\n};\n\nreturn [{ json: sheetsRecord }];"
       },
       "id": "05213593-462f-4627-b935-cf77e3e89e04",
       "name": "Parse & Validate Extraction",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        5248,
-        1536
-      ],
-      "notes": "Parses GPT-4o response, runs quality checks, and flattens all data into a Google Sheets-compatible record."
+        6048,
+        992
+      ]
     },
     {
       "parameters": {
@@ -314,7 +228,7 @@
         },
         "columns": {
           "mappingMode": "autoMapInputData",
-          "value": "={{ $json.sheets_record }}",
+          "value": null,
           "matchingColumns": [],
           "schema": []
         },
@@ -324,20 +238,19 @@
         }
       },
       "id": "7f41c14f-3df5-43e6-9338-065c085cdec7",
-      "name": "Google Sheets: Save Extraction",
+      "name": "Save Extraction",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.2,
       "position": [
-        5584,
-        1248
+        6496,
+        880
       ],
       "credentials": {
         "googleSheetsOAuth2Api": {
           "id": "REPLACE_WITH_CREDENTIAL_ID",
           "name": "Google Sheets OAuth2 API"
         }
-      },
-      "notes": "FIXED: Changed authentication from serviceAccount to oAuth2. Added credential ID. Replace YOUR_GOOGLE_SHEETS_DOCUMENT_ID with your actual Sheet ID."
+      }
     },
     {
       "parameters": {
@@ -354,7 +267,7 @@
         },
         "columns": {
           "mappingMode": "autoMapInputData",
-          "value": "={{ $json.sheets_record }}",
+          "value": null,
           "matchingColumns": [],
           "schema": []
         },
@@ -364,107 +277,156 @@
         }
       },
       "id": "eee591c8-1f7c-4cad-b9ae-14a5c3434c62",
-      "name": "Google Sheets: Flag for Review",
+      "name": "Flag for Review",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.2,
       "position": [
-        5584,
-        1440
+        6496,
+        1100
       ],
       "credentials": {
         "googleSheetsOAuth2Api": {
           "id": "REPLACE_WITH_CREDENTIAL_ID",
           "name": "Google Sheets OAuth2 API"
         }
-      },
-      "notes": "FIXED: Changed authentication from serviceAccount to oAuth2. Added credential ID. Writes POOR quality extractions to Needs Review tab."
+      }
     },
     {
-      "parameters": {
-        "mode": "combine",
-        "options": {}
-      },
-      "id": "46512924-aa15-4fb9-93b1-ad0881826e7b",
-      "name": "Merge Sheet Outputs",
-      "type": "n8n-nodes-base.merge",
+      "id": "7e499483-62d9-5bb8-922e-9047cf21ce69",
+      "name": "One File at a Time",
+      "type": "n8n-nodes-base.splitInBatches",
       "typeVersion": 3,
       "position": [
-        5808,
-        1312
+        4256,
+        992
       ],
-      "notes": "FIXED: Added combinationMode mergeByPosition. Merges both sheet-write outputs into one stream."
+      "parameters": {
+        "batchSize": 1
+      }
     },
     {
-      "parameters": {
-        "jsCode": "// ─────────────────────────────────────────────\n// STEP: Execution Log\n// ─────────────────────────────────────────────\nconst item = $input.first().json;\nconst sheetsRecord = item.sheets_record;\n\nconst logEntry = {\n  status: 'SUCCESS',\n  submission_id: item.submission_id,\n  file_name: item.file_name,\n  drive_file_id: item.drive_file_id,\n  drive_web_view_link: item.drive_web_view_link,\n  document_type: item.detected_document_type,\n  classification_confidence: item.classification_confidence,\n  extraction_quality: item.extraction_quality,\n  quality_flags: item.quality_flags || [],\n  sheets_tab_written: item.extraction_quality === 'POOR' ? 'Needs Review' : 'Extractions',\n  summary: {\n    vendor_or_merchant: sheetsRecord.vendor_name,\n    document_number: sheetsRecord.invoice_number || sheetsRecord.po_number || sheetsRecord.receipt_number,\n    document_date: sheetsRecord.invoice_date || sheetsRecord.po_date || sheetsRecord.transaction_date,\n    total_amount: sheetsRecord.total_amount,\n    currency: sheetsRecord.currency,\n    line_item_count: sheetsRecord.line_item_count\n  },\n  processed_at: sheetsRecord.processed_at\n};\n\nconsole.log('✅ Extraction complete:', JSON.stringify(logEntry, null, 2));\n\nreturn [{ json: logEntry }];"
-      },
-      "id": "4391b12d-cfc5-43bb-a848-52343b8bb1a9",
-      "name": "Execution Log",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
+      "id": "4328cccf-b4de-5bc1-98c7-626be191a262",
+      "name": "File OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
       "position": [
-        6000,
-        1312
+        4928,
+        1012
       ],
-      "notes": "Final node. Logs a structured summary to n8n execution output."
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "6a1bbe8a-ec7e-5d7b-b15b-b0a8d25f8258",
+              "leftValue": "={{ !$json.problem }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
     },
     {
-      "parameters": {
-        "jsCode": "const error = $input.first().json;\nconst errorLog = {\n  status: 'ERROR',\n  submission_id: error.submission_id || `ERR-${Date.now()}`,\n  file_name: error.file_name || 'unknown',\n  drive_file_id: error.drive_file_id || null,\n  error: {\n    message: error.message || 'Unexpected error occurred',\n    type: error.type || 'WORKFLOW_ERROR',\n    node: error.node || 'unknown',\n    timestamp: new Date().toISOString()\n  },\n  hint: 'Verify: file is PDF/image under 20MB, OpenAI key is valid, Google Drive/Sheets credentials are active.'\n};\nconsole.error('❌ Extraction failed:', JSON.stringify(errorLog, null, 2));\nreturn [{ json: errorLog }];"
-      },
-      "id": "47860c10-8d50-497a-bc26-6321c275804b",
-      "name": "Error Handler",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
+      "id": "677df090-1de3-5263-be10-8d4100a8f097",
+      "name": "Say What Is Wrong",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
       "position": [
-        4272,
-        1792
+        5152,
+        1240
       ],
-      "notes": "Catches and logs workflow errors."
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "finance"
+        },
+        "messageType": "text",
+        "text": "=:warning: *{{ $json.file_name }}* could not be read: {{ $json.problem }}. Please add it by hand.",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "id": "bd730bae-5e59-5982-87de-6fa430928e50",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        4032,
+        1460
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "b4864d88-28e2-54a3-80b4-8c9be2990b72",
+      "name": "Tell the Team",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        4256,
+        1460
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "finance"
+        },
+        "messageType": "text",
+        "text": "=:rotating_light: Document reading stopped at *{{ $json.execution.lastNodeExecuted }}*: {{ $json.execution.error.message }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      }
     }
   ],
   "connections": {
-    "If": {
+    "Complete?": {
       "main": [
         [
           {
-            "node": "Merge",
+            "node": "Save Extraction",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "GPT-4o: Classify Document",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Merge": {
-      "main": [
-        [
-          {
-            "node": "Build Extraction Prompt",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Quality Check Router": {
-      "main": [
-        [
-          {
-            "node": "Google Sheets: Save Extraction",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Google Sheets: Flag for Review",
+            "node": "Flag for Review",
             "type": "main",
             "index": 0
           }
@@ -475,69 +437,36 @@
       "main": [
         [
           {
-            "node": "Google Drive: Download File",
+            "node": "One File at a Time",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Google Drive: Download File": {
+    "Download File": {
       "main": [
         [
           {
-            "node": "Detect Doc Type From Folder",
+            "node": "Check the File",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Detect Doc Type From Folder": {
+    "Check the File": {
       "main": [
         [
           {
-            "node": "Validate & Prepare Input",
+            "node": "File OK?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Validate & Prepare Input": {
-      "main": [
-        [
-          {
-            "node": "Convert to Base64",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Convert to Base64": {
-      "main": [
-        [
-          {
-            "node": "Build Classification Prompt",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Build Classification Prompt": {
-      "main": [
-        [
-          {
-            "node": "If",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "GPT-4o: Classify Document": {
+    "Classify Document with AI": {
       "main": [
         [
           {
@@ -552,9 +481,9 @@
       "main": [
         [
           {
-            "node": "Merge",
+            "node": "Build Extraction Prompt",
             "type": "main",
-            "index": 1
+            "index": 0
           }
         ]
       ]
@@ -563,14 +492,14 @@
       "main": [
         [
           {
-            "node": "GPT-4o: Extract Document Data",
+            "node": "Extract Data with AI",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "GPT-4o: Extract Document Data": {
+    "Extract Data with AI": {
       "main": [
         [
           {
@@ -585,40 +514,81 @@
       "main": [
         [
           {
-            "node": "Quality Check Router",
+            "node": "Complete?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Google Sheets: Save Extraction": {
+    "Save Extraction": {
       "main": [
         [
           {
-            "node": "Merge Sheet Outputs",
+            "node": "One File at a Time",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Google Sheets: Flag for Review": {
+    "Flag for Review": {
       "main": [
         [
           {
-            "node": "Merge Sheet Outputs",
+            "node": "One File at a Time",
             "type": "main",
-            "index": 1
+            "index": 0
           }
         ]
       ]
     },
-    "Merge Sheet Outputs": {
+    "One File at a Time": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Download File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "File OK?": {
       "main": [
         [
           {
-            "node": "Execution Log",
+            "node": "Classify Document with AI",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Say What Is Wrong",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Say What Is Wrong": {
+      "main": [
+        [
+          {
+            "node": "One File at a Time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Tell the Team",
             "type": "main",
             "index": 0
           }
@@ -631,6 +601,6 @@
     "aiBuilderAssisted": true,
     "builderVariant": "mcp",
     "templateCredsSetupCompleted": true,
-    "instanceId": "6ab8f18301c57fe5508c3c98c40f1759365371ba574c699a1652064e9d2bc1b3"
+    "instanceId": "REPLACE_WITH_INSTANCE_ID"
   }
 }

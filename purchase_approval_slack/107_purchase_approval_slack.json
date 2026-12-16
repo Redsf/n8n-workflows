@@ -369,7 +369,7 @@
             "vendor": "={{ $('Normalize Request').item.json.vendor }}",
             "amount": "={{ $('Normalize Request').item.json.amount }}",
             "category": "={{ $('Normalize Request').item.json.category }}",
-            "decision": "={{ $('Ask for Approval').isExecuted ? ($('Ask for Approval').item.json.data.approved ? 'approved' : 'rejected') : 'auto-approved' }}"
+            "decision": "={{ $('Ask for Approval').isExecuted ? ($('Ask for Approval').item.json.data?.approved ? 'approved' : 'rejected') : 'auto-approved' }}"
           },
           "schema": []
         },

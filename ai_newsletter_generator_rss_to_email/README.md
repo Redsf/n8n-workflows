@@ -18,7 +18,7 @@ Built for solo creators or small teams running a niche AI/tech newsletter who wa
 6. **Extract Key Fields** (Set) keeps just the `contentSnippet` field for each article.
 7. **Limit** caps the list to the 6 most recent qualifying articles.
 8. **Loop Over Items** (Split In Batches, batch size 2) processes articles two at a time.
-9. **AI Agent** (LangChain Agent, backed by **Groq Chat Model** on `llama-3.3-70b-versatile`) summarizes each batch into a numbered, professional email-body summary.
+9. **AI Agent** (LangChain Agent, backed by **Groq Chat Model** on `openai/gpt-oss-120b`) summarizes each batch into a numbered, professional email-body summary.
 10. **Formatting** (Code) cleans the raw AI output — converts literal `\n` to real line breaks, strips dashed separators, normalizes paragraph spacing.
 11. **Markdown** converts the formatted markdown summary to HTML.
 12. **memory** (Code) appends each batch's summary into workflow static data (`collectedSummaries`) so results accumulate across loop iterations, then returns control to the loop.
@@ -33,7 +33,7 @@ Built for solo creators or small teams running a niche AI/tech newsletter who wa
 
 ## Setup (about 10 minutes)
 
-1. **Groq** — add your Groq API key in **Groq Chat Model** and **Groq Chat Model1** (both use `llama-3.3-70b-versatile`).
+1. **Groq** — add your Groq API key in **Groq Chat Model** and **Groq Chat Model1** (both use `openai/gpt-oss-120b`).
 2. **Gmail** — connect your Gmail OAuth2 account in **Send a message1**.
 3. Replace the hardcoded recipient `subscriber@example.com` in **Send a message1** with your real subscriber list or mailing address, and update the subject line ("NEW AI") to match your newsletter's branding.
 4. No webhook or credential is needed for the RSS reads (**The verge**, **TechCrunch**) — they are public feeds.

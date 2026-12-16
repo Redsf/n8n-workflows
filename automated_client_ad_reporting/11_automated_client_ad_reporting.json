@@ -76,7 +76,7 @@
         -140
       ],
       "parameters": {
-        "url": "https://graph.facebook.com/v20.0/act_YOUR_AD_ACCOUNT/insights",
+        "url": "https://graph.facebook.com/v26.0/act_YOUR_AD_ACCOUNT/insights",
         "sendQuery": true,
         "queryParameters": {
           "parameters": [
@@ -92,12 +92,14 @@
         },
         "options": {
           "timeout": 15000
-        }
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi"
       },
       "credentials": {
-        "httpHeaderAuth": {
+        "facebookGraphApi": {
           "id": "REPLACE_WITH_CREDENTIAL_ID",
-          "name": "Meta Ads API"
+          "name": "Meta Ads"
         }
       },
       "retryOnFail": true,
@@ -114,18 +116,20 @@
       ],
       "parameters": {
         "method": "POST",
-        "url": "https://googleads.googleapis.com/v17/customers/YOUR_CUSTOMER_ID/googleAds:searchStream",
+        "url": "https://googleads.googleapis.com/v26/customers/YOUR_CUSTOMER_ID/googleAds:searchStream",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ { query: \"SELECT campaign.name, metrics.cost_micros, metrics.clicks, metrics.conversions FROM campaign WHERE segments.date DURING LAST_7_DAYS\" } }}",
         "options": {
           "timeout": 15000
-        }
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleAdsOAuth2Api"
       },
       "credentials": {
-        "httpHeaderAuth": {
+        "googleAdsOAuth2Api": {
           "id": "REPLACE_WITH_CREDENTIAL_ID",
-          "name": "Google Ads API"
+          "name": "Google Ads"
         }
       },
       "retryOnFail": true,
@@ -145,15 +149,17 @@
         "url": "https://analyticsdata.googleapis.com/v1beta/properties/YOUR_GA4_PROPERTY_ID:runReport",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ { dateRanges: [{ startDate: \"7daysAgo\", endDate: \"today\" }], dimensions: [{ name: \"sessionDefaultChannelGroup\" }], metrics: [{ name: \"conversions\" }, { name: \"totalRevenue\" }] } }}",
+        "jsonBody": "={{ { dateRanges: [{ startDate: \"7daysAgo\", endDate: \"yesterday\" }], dimensions: [{ name: \"sessionDefaultChannelGroup\" }], metrics: [{ name: \"keyEvents\" }, { name: \"totalRevenue\" }] } }}",
         "options": {
           "timeout": 15000
-        }
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleAnalyticsOAuth2"
       },
       "credentials": {
-        "httpHeaderAuth": {
+        "googleAnalyticsOAuth2": {
           "id": "REPLACE_WITH_CREDENTIAL_ID",
-          "name": "GA4 API"
+          "name": "Google Analytics"
         }
       },
       "retryOnFail": true,
@@ -185,7 +191,7 @@
         0
       ],
       "parameters": {
-        "jsCode": "const [meta, google, ga4] = [$('Fetch Meta Ads Insights').all(), $('Fetch Google Ads Report').all(), $('Fetch GA4 Conversions').all()];\nconst metaSpend = (meta[0]?.json?.data || []).reduce((s, r) => s + Number(r.spend || 0), 0);\nconst googleSpend = (google[0]?.json?.results || []).reduce((s, r) => s + Number(r.metrics?.costMicros || 0) / 1e6, 0);\nconst totalSpend = metaSpend + googleSpend;\nconst conversions = (ga4[0]?.json?.rows || []).reduce((s, r) => s + Number(r.metricValues?.[0]?.value || 0), 0);\nconst revenue = (ga4[0]?.json?.rows || []).reduce((s, r) => s + Number(r.metricValues?.[1]?.value || 0), 0);\nconst roas = totalSpend > 0 ? (revenue / totalSpend) : 0;\nreturn [{ json: { metaSpend, googleSpend, totalSpend, conversions, revenue, roas: Number(roas.toFixed(2)) } }];"
+        "jsCode": "const [meta, google, ga4] = [$('Fetch Meta Ads Insights').all(), $('Fetch Google Ads Report').all(), $('Fetch GA4 Conversions').all()];\nconst metaSpend = (meta[0]?.json?.data || []).reduce((s, r) => s + Number(r.spend || 0), 0);\nconst googleSpend = google.flatMap((g) => g.json.results || []).reduce((s, r) => s + Number(r.metrics?.costMicros || 0) / 1e6, 0);\nconst totalSpend = metaSpend + googleSpend;\nconst conversions = (ga4[0]?.json?.rows || []).reduce((s, r) => s + Number(r.metricValues?.[0]?.value || 0), 0);\nconst revenue = (ga4[0]?.json?.rows || []).reduce((s, r) => s + Number(r.metricValues?.[1]?.value || 0), 0);\nconst roas = totalSpend > 0 ? (revenue / totalSpend) : 0;\nreturn [{ json: { metaSpend, googleSpend, totalSpend, conversions, revenue, roas: Number(roas.toFixed(2)) } }];"
       },
       "typeVersion": 2
     },
@@ -221,9 +227,7 @@
           "mode": "list",
           "value": "gpt-5-mini"
         },
-        "options": {
-          "temperature": 0.5
-        }
+        "options": {}
       },
       "credentials": {
         "openAiApi": {

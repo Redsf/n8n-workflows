@@ -82,7 +82,7 @@
         "operation": "getAll",
         "returnAll": true,
         "filters": {
-          "query": "=SELECT * FROM Invoice WHERE Balance > '0' AND DueDate < '{{ $json.today }}'"
+          "query": "=WHERE Balance > '0' AND DueDate < '{{ $json.today }}'"
         }
       },
       "credentials": {
@@ -104,7 +104,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Remind on day 1, 7 and 14 overdue, then every 7 days. Skip invoices without an email.\nconst today = new Date($('Chaser Settings').first().json.today + 'T00:00:00Z');\nconst out = [];\nfor (const item of $input.all()) {\n  const inv = item.json;\n  const email = inv.BillEmail?.Address;\n  if (!email || !inv.DueDate) continue;\n  const days = Math.round((today - new Date(inv.DueDate + 'T00:00:00Z')) / 86400000);\n  const due = days === 1 || days === 7 || days === 14 || (days >= 21 && days % 7 === 0);\n  if (!due) continue;\n  const stage = days < 7 ? 'friendly' : days < 21 ? 'firm' : 'final';\n  out.push({ json: {\n    invoiceId: inv.Id, invoiceNumber: inv.DocNumber || inv.Id, customer: inv.CustomerRef?.name || 'there',\n    email, balance: Number(inv.Balance || 0).toFixed(2), dueDate: inv.DueDate, daysOverdue: days, stage,\n  } });\n}\nreturn out;"
+        "jsCode": "// Remind on day 1, 7 and 14 overdue, then every 7 days. Skip invoices without an email.\nconst today = new Date($('Chaser Settings').first().json.today + 'T00:00:00Z');\nconst isReminderDay = (d) => d === 1 || d === 7 || d === 14 || (d >= 21 && d % 7 === 0);\n// No run on Saturday or Sunday, so Monday also picks up reminders that fell on the weekend.\nconst lookBack = today.getUTCDay() === 1 ? [0, 1, 2] : [0];\nconst out = [];\nfor (const item of $input.all()) {\n  const inv = item.json;\n  const email = inv.BillEmail?.Address;\n  if (!email || !inv.DueDate) continue;\n  const days = Math.round((today - new Date(inv.DueDate + 'T00:00:00Z')) / 86400000);\n  const hit = lookBack.map((back) => days - back).find(isReminderDay);\n  if (hit === undefined) continue;\n  const stage = hit < 7 ? 'friendly' : hit < 21 ? 'firm' : 'final';\n  out.push({ json: {\n    invoiceId: inv.Id, invoiceNumber: inv.DocNumber || inv.Id, customer: inv.CustomerRef?.name || 'there',\n    email, balance: Number(inv.Balance || 0).toFixed(2), dueDate: inv.DueDate, daysOverdue: days, stage,\n  } });\n}\nreturn out;"
       }
     },
     {

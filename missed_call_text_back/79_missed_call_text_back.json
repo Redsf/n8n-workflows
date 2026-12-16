@@ -392,7 +392,7 @@
         "operation": "create",
         "authentication": "oAuth2",
         "type": "task",
-        "dueDate": "={{ $('Normalize Call').item.json.duringHours ? $now.plus(30, 'minutes').toFormat('yyyy-MM-dd HH:mm:ss') : $now.plus(1, 'days').set({ hour: 9, minute: 0 }).toFormat('yyyy-MM-dd HH:mm:ss') }}",
+        "dueDate": "={{ (() => { const s = $('Business Settings').item.json; const now = $now.setZone(s.timezone); if ($('Normalize Call').item.json.duringHours) return now.plus({ minutes: 30 }).toFormat('yyyy-MM-dd HH:mm:ss'); let d = now.hour < s.openHour ? now : now.plus({ days: 1 }); if (d.weekday > 5) d = d.plus({ days: 8 - d.weekday }); return d.set({ hour: s.openHour, minute: 30, second: 0 }).toFormat('yyyy-MM-dd HH:mm:ss'); })() }}",
         "metadata": {
           "subject": "=Call back {{ $('Find Caller in HubSpot').item.json.properties?.firstname ?? '' }} {{ $('Find Caller in HubSpot').item.json.properties?.lastname ?? '' }} (missed call)",
           "body": "=Missed call from {{ $('Normalize Call').item.json.callerPhone }} at {{ $('Normalize Call').item.json.calledAt }} ({{ $('Normalize Call').item.json.callStatus }}). An automatic text with the booking link was sent.",
@@ -436,7 +436,7 @@
           "value": "missed-calls"
         },
         "messageType": "text",
-        "text": "=:telephone_receiver: *Missed call* from {{ $('Normalize Call').item.json.callerPhone }}\n{{ $('Find Caller in HubSpot').item.json.id ? 'Known contact: *' + ($('Find Caller in HubSpot').item.json.properties?.firstname ?? '') + ' ' + ($('Find Caller in HubSpot').item.json.properties?.lastname ?? '') + '* (' + ($('Find Caller in HubSpot').item.json.properties?.company ?? 'no company') + '). Callback task created in HubSpot.' : 'New number, not in HubSpot yet.' }}\n{{ $('Normalize Call').item.json.duringHours ? 'Open hours: please call back within 30 minutes.' : 'After hours: call back first thing tomorrow.' }}\nAuto text with booking link sent.",
+        "text": "=:telephone_receiver: *Missed call* from {{ $('Normalize Call').item.json.callerPhone }}\n{{ $('Find Caller in HubSpot').item.json.id ? 'Known contact: *' + ($('Find Caller in HubSpot').item.json.properties?.firstname ?? '') + ' ' + ($('Find Caller in HubSpot').item.json.properties?.lastname ?? '') + '* (' + ($('Find Caller in HubSpot').item.json.properties?.company ?? 'no company') + '). Callback task created in HubSpot.' : 'New number, not in HubSpot yet.' }}\n{{ $('Normalize Call').item.json.duringHours ? 'Open hours: please call back within 30 minutes.' : 'After hours: call back first thing when you open.' }}\nAuto text with booking link sent.",
         "otherOptions": {
           "includeLinkToWorkflow": false
         }

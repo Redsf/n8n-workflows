@@ -74,6 +74,7 @@ flowchart TD
     N9 --> N12
     N12 -->|detractor| N13
     N12 -->|promoter| N15
+    N12 -->|fallback| N16
     N13 --> N14
     N14 --> N16
     N15 --> N16

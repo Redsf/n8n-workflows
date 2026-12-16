@@ -12,7 +12,7 @@ Built for support teams who spend the first minutes of every ticket working out 
 
 ## What it does
 
-1. **New Zendesk Ticket** (Zendesk Trigger, status *new*) → **Triage Settings** (Set) holds the product name, help centre URL and escalation channel.
+1. **New Zendesk Ticket** (Zendesk Trigger, status *new*) → **Not Triaged Yet** (Filter) skips tickets that already carry the `ai_triaged` tag → **Triage Settings** (Set) holds the product name, help centre URL and escalation channel.
 2. **Triage Ticket with AI** (Basic LLM Chain with **Claude Model** and **Triage Schema**) returns category, priority, sentiment, a summary and a draft reply. Drafts point how-to questions to the help centre and never promise refunds, fixes or dates.
 3. **Tag and Prioritise Ticket** (Zendesk) sets priority, adds `ai_triaged`, `cat_…` and `mood_…` tags, and posts a private note with the summary and draft.
 4. **Urgent or Angry?** (If) → **Escalate on Slack**.
@@ -57,11 +57,13 @@ flowchart TD
     N5["Tag and Prioritise Ticket<br/><small>zendesk</small>"]
     N6{{"Urgent or Angry?<br/><small>if</small>"}}
     N7["Escalate on Slack<br/><small>slack</small>"]
-    N0 --> N1
+    N8{{"Not Triaged Yet<br/><small>filter</small>"}}
+    N0 --> N8
     N1 --> N2
     N2 --> N5
     N5 --> N6
     N6 --> N7
+    N8 --> N1
     N3 -.languageModel.-> N2
     N4 -.outputParser.-> N2
 

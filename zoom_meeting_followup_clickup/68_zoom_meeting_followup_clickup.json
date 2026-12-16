@@ -193,7 +193,7 @@
       ],
       "parameters": {
         "method": "GET",
-        "url": "={{ ($json.body.payload.object.recording_files || []).find(f => f.file_type === 'TRANSCRIPT').download_url }}?access_token={{ $json.body.download_token }}",
+        "url": "={{ ($json.body.payload.object.recording_files || []).find(f => f.file_type === 'TRANSCRIPT').download_url }}",
         "options": {
           "response": {
             "response": {
@@ -201,6 +201,15 @@
               "outputPropertyName": "vtt"
             }
           }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.body.download_token }}"
+            }
+          ]
         }
       },
       "retryOnFail": true,
@@ -261,8 +270,7 @@
           "value": "claude-sonnet-5-5"
         },
         "options": {
-          "maxTokensToSample": 2500,
-          "temperature": 0.1
+          "maxTokensToSample": 8000
         }
       },
       "credentials": {
@@ -292,7 +300,7 @@
       "type": "n8n-nodes-base.splitOut",
       "typeVersion": 1.1,
       "position": [
-        1696,
+        1920,
         192
       ],
       "parameters": {
@@ -306,7 +314,7 @@
       "type": "n8n-nodes-base.clickUp",
       "typeVersion": 1.1,
       "position": [
-        1920,
+        2144,
         192
       ],
       "parameters": {
@@ -339,7 +347,7 @@
       "type": "n8n-nodes-base.aggregate",
       "typeVersion": 1,
       "position": [
-        2144,
+        2368,
         192
       ],
       "parameters": {
@@ -363,7 +371,7 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        2368,
+        2592,
         192
       ],
       "parameters": {
@@ -377,7 +385,7 @@
           "value": "meeting-notes"
         },
         "messageType": "text",
-        "text": "=:memo: *{{ $('Clean Transcript').first().json.topic }}* ({{ $('Clean Transcript').first().json.date }})\n{{ $('Write Minutes with AI').first().json.output.summary }}\n*Decisions:* {{ ($('Write Minutes with AI').first().json.output.decisions || []).join('; ') || 'none' }}\n*Tasks in ClickUp:*\n{{ $json.name.map((n, i) => '• <' + $json.url[i] + '|' + n + '>').join('\\n') }}",
+        "text": "=:memo: *{{ $('Clean Transcript').first().json.topic }}* ({{ $('Clean Transcript').first().json.date }})\n{{ $('Write Minutes with AI').first().json.output.summary }}\n*Decisions:* {{ ($('Write Minutes with AI').first().json.output.decisions || []).join('; ') || 'none' }}\n*Tasks in ClickUp:*\n{{ ($json.name || []).map((n, i) => '• <' + $json.url[i] + '|' + n + '>').join('\\n') || 'none' }}",
         "otherOptions": {
           "includeLinkToWorkflow": false
         }
@@ -404,6 +412,40 @@
         "options": {
           "responseCode": 204
         }
+      }
+    },
+    {
+      "id": "8946a2f4-fe3a-5545-a987-896ece019998",
+      "name": "Any Tasks?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1696,
+        192
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "074bfe85-9192-5954-833e-c78bff39bf6d",
+              "leftValue": "={{ ($json.output.actionItems || []).length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
       }
     }
   ],
@@ -503,7 +545,7 @@
       "main": [
         [
           {
-            "node": "One Item per Action",
+            "node": "Any Tasks?",
             "type": "main",
             "index": 0
           }
@@ -556,6 +598,24 @@
     },
     "Collect Created Tasks": {
       "main": [
+        [
+          {
+            "node": "Post Recap to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any Tasks?": {
+      "main": [
+        [
+          {
+            "node": "One Item per Action",
+            "type": "main",
+            "index": 0
+          }
+        ],
         [
           {
             "node": "Post Recap to Slack",

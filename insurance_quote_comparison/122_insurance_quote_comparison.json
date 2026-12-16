@@ -211,8 +211,7 @@
           "value": "claude-sonnet-5-5"
         },
         "options": {
-          "maxTokensToSample": 1500,
-          "temperature": 0.3
+          "maxTokensToSample": 8000
         }
       },
       "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",

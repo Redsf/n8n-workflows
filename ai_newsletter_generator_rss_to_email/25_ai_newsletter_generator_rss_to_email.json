@@ -38,7 +38,19 @@
         "assignments": {
           "assignments": [
             {
-              "id": "0e5bf66d-413f-4eca-a338-658e84f23d7f",
+              "id": "ee31ddc1-72b4-5619-aaa0-334c21ff445e",
+              "name": "title",
+              "value": "={{ $json.title }}",
+              "type": "string"
+            },
+            {
+              "id": "0d65a672-e332-5193-b872-5801c67ab837",
+              "name": "link",
+              "value": "={{ $json.link }}",
+              "type": "string"
+            },
+            {
+              "id": "40673d38-cf26-58c1-ac75-f66eb5e15905",
               "name": "contentSnippet",
               "value": "={{ $json.contentSnippet }}",
               "type": "string"
@@ -91,9 +103,9 @@
     {
       "parameters": {
         "promptType": "define",
-        "text": "={{ $json.contentSnippet }}",
+        "text": "=Title: {{ $json.title }}\nLink: {{ $json.link }}\n\n{{ $json.contentSnippet }}",
         "options": {
-          "systemMessage": "=You are a professional content assistant.\n\nYour task is to analyze the provided data and create a clear, professional summary formatted as the body of an email.\n\nInstructions:\n\n1. Read all provided items carefully.\n2. Summarize each item in a concise and professional manner.\n3. Maintain a clean structure so the email is easy to read.\n4. Separate each summarized item with a clear paragraph gap.\n5. Use simple, professional language suitable for a business email.\n6. Do NOT include a subject line.\n7. Start the email body with a short introduction such as:\n   \"Here is the summary of the latest updates:\"\n8. Present each summary as a numbered section.\n\nOutput Format:\n\nStart with a short introduction, followed by numbered summaries.\n\nExample structure:\n\nHere is the summary of the latest updates:\n\n1. First Update\n   Provide a short and clear summary of the first item.\n\n2. Second Update\n   Provide a short and clear summary of the second item.\n\n3. Third Update\n   Provide a short and clear summary of the third item.\n\nEnsure the final output looks like a clean professional email body with proper spacing between sections.\n"
+          "systemMessage": "You write one entry for a short email newsletter.\n\n1. Read the article below.\n2. Write its title as a bold line.\n3. Summarize it in 2 or 3 plain sentences. Use only facts from the text; add nothing.\n4. End with a markdown link to the article: [Read more](the link given).\n\nReturn only the entry: no introduction, no numbering, no closing line."
         }
       },
       "type": "@n8n/n8n-nodes-langchain.agent",
@@ -107,7 +119,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const now = Date.now();\nconst cutoff = now - 24 * 60 * 60 * 1000;\n\nconst filtered = items.filter(item => {\n  const dateStr = item.json.isoDate || item.json.pubDate || item.json.date || null;\n  if (!dateStr) return false;\n  const pubTime = new Date(dateStr).getTime();\n  if (isNaN(pubTime)) return false;\n  return pubTime >= cutoff;\n});\n\nif (filtered.length === 0) {\n  return [{\n    json: {\n      _noArticles: true,\n      message: \"No articles found in the last 24 hours.\",\n      checkedAt: new Date().toISOString()\n    }\n  }];\n}\n\nconsole.log(`✅ ${filtered.length} articles passed the 24h filter (out of ${items.length} total)`);\n\nreturn filtered;"
+        "jsCode": "const now = Date.now();\nconst cutoff = now - 24 * 60 * 60 * 1000;\n\nconst filtered = items.filter(item => {\n  const dateStr = item.json.isoDate || item.json.pubDate || item.json.date || null;\n  if (!dateStr) return false;\n  const pubTime = new Date(dateStr).getTime();\n  if (isNaN(pubTime)) return false;\n  return pubTime >= cutoff;\n});\n\n// Nothing new in the last 24 hours: stop here, no email goes out.\nreturn filtered;"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -150,8 +162,8 @@
     {
       "parameters": {
         "sendTo": "subscriber@example.com",
-        "subject": "NEW AI",
-        "message": "={{ $json.output }}",
+        "subject": "=AI news, {{ $now.toFormat('d LLLL') }}",
+        "message": "={{ $json.data }}",
         "options": {
           "appendAttribution": false
         }
@@ -187,7 +199,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Access workflow static memory\nconst store = $getWorkflowStaticData('global');\n\n// Initialize storage array if it doesn't exist\nif (!store.collectedSummaries) {\n  store.collectedSummaries = [];\n}\n\n// Push current loop item\nstore.collectedSummaries.push({\n  professional_summary: $json.professional_summary,\n  data: $json.data\n});\n\n// Return current item so the loop continues\nreturn $input.item;"
+        "jsCode": "// Keep every summary of this round until the email is put together.\nconst store = $getWorkflowStaticData('global');\nstore.collectedSummaries = store.collectedSummaries || [];\nfor (const item of $input.all()) store.collectedSummaries.push({ professional_summary: item.json.professional_summary, data: item.json.data });\nreturn $input.all();"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -200,7 +212,7 @@
     },
     {
       "parameters": {
-        "model": "llama-3.3-70b-versatile",
+        "model": "openai/gpt-oss-120b",
         "options": {}
       },
       "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
@@ -214,7 +226,7 @@
       "credentials": {
         "groqApi": {
           "id": "REPLACE_WITH_CREDENTIAL_ID",
-          "name": "Groq account 2"
+          "name": "Groq account"
         }
       }
     },
@@ -342,7 +354,7 @@
     },
     {
       "parameters": {
-        "model": "llama-3.3-70b-versatile",
+        "model": "openai/gpt-oss-120b",
         "options": {}
       },
       "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
@@ -356,7 +368,7 @@
       "credentials": {
         "groqApi": {
           "id": "REPLACE_WITH_CREDENTIAL_ID",
-          "name": "Groq account 2"
+          "name": "Groq account"
         }
       }
     },
@@ -647,7 +659,7 @@
   "versionId": "55f85a0f-2fd9-47fa-a569-b1a37beabb91",
   "meta": {
     "templateCredsSetupCompleted": true,
-    "instanceId": "6bfc721d0c2658be4e0acd7bcdd9f3211dd8941f193fa97f0907d4e7ae274ca0"
+    "instanceId": "REPLACE_WITH_INSTANCE_ID"
   },
   "id": "m2rHwTSahTBMcCnd",
   "tags": []

@@ -88,7 +88,7 @@
         "operation": "getAll",
         "returnAll": true,
         "filters": {
-          "query": "=SELECT * FROM Invoice WHERE TxnDate >= '{{ $('Report Settings').first().json.weekStart }}'"
+          "query": "=WHERE TxnDate >= '{{ $('Report Settings').first().json.weekStart }}'"
         }
       },
       "executeOnce": true,
@@ -114,7 +114,7 @@
         "operation": "getAll",
         "returnAll": true,
         "filters": {
-          "query": "=SELECT * FROM Payment WHERE TxnDate >= '{{ $('Report Settings').first().json.weekStart }}'"
+          "query": "=WHERE TxnDate >= '{{ $('Report Settings').first().json.weekStart }}'"
         }
       },
       "executeOnce": true,
@@ -140,7 +140,7 @@
         "operation": "getAll",
         "returnAll": true,
         "filters": {
-          "query": "=SELECT * FROM Invoice WHERE Balance > '0' AND DueDate < '{{ $now.toFormat('yyyy-MM-dd') }}'"
+          "query": "=WHERE Balance > '0' AND DueDate < '{{ $now.toFormat('yyyy-MM-dd') }}'"
         }
       },
       "executeOnce": true,
@@ -300,8 +300,7 @@
           "value": "claude-haiku-5-5"
         },
         "options": {
-          "maxTokensToSample": 300,
-          "temperature": 0.3
+          "maxTokensToSample": 8000
         }
       },
       "credentials": {

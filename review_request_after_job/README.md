@@ -58,6 +58,7 @@ flowchart TD
     N11["Alert Owner<br/><small>slack</small>"]
     N12["Create Recovery Task<br/><small>hubspot</small>"]
     N13(["Reject Invalid Job<br/><small>respondToWebhook</small>"])
+    N14{{"Did They Answer?<br/><small>if</small>"}}
     N0 --> N1
     N1 --> N2
     N2 --> N3
@@ -66,12 +67,14 @@ flowchart TD
     N4 --> N5
     N5 --> N6
     N6 --> N7
-    N7 --> N8
-    N8 -->|true| N9
+    N7 --> N14
+    N8 -->|true| N10
     N8 -->|false| N11
-    N9 --> N10
+    N9 --> N8
     N11 --> N12
     N12 --> N10
+    N14 -->|true| N9
+    N14 -->|false| N10
 
     class N0,N4,N13 trigger
     classDef trigger stroke-width:3px

@@ -215,8 +215,7 @@
           "value": "claude-sonnet-5-5"
         },
         "options": {
-          "maxTokensToSample": 800,
-          "temperature": 0.2
+          "maxTokensToSample": 8000
         }
       },
       "credentials": {
@@ -404,7 +403,7 @@
             {
               "id": "x1",
               "name": "question",
-              "value": "={{ $json.message.text || '' }}",
+              "value": "={{ $json.message.text || $json.message.caption || 'The employee sent something without words. Ask them to describe the problem.' }}",
               "type": "string"
             },
             {

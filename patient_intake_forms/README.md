@@ -54,6 +54,7 @@ flowchart TD
     N10["Save Intake<br/><small>googleSheets</small>"]
     N11["Mark Intake Done<br/><small>googleCalendar</small>"]
     N12["Tell Front Desk<br/><small>slack</small>"]
+    N13["Read Appointment<br/><small>googleCalendar</small>"]
     N0 --> N2
     N1 --> N2
     N2 --> N3
@@ -65,8 +66,9 @@ flowchart TD
     N8 -->|true| N9
     N8 -->|false| N10
     N9 --> N10
-    N10 --> N11
+    N10 --> N13
     N11 --> N12
+    N13 --> N11
 
     class N0,N1 trigger
     classDef trigger stroke-width:3px

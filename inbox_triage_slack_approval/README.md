@@ -61,15 +61,20 @@ flowchart TD
     N9["Send Reply<br/><small>gmail</small>"]
     N10["Note Reply on Hold<br/><small>slack</small>"]
     N11["Post FYI Summary<br/><small>slack</small>"]
+    N12["One Email at a Time<br/><small>splitInBatches</small>"]
     N0 --> N1
     N1 --> N2
-    N2 --> N3
+    N2 --> N12
     N3 --> N6
     N6 -->|true| N7
     N6 -->|false| N11
     N7 --> N8
     N8 -->|true| N9
     N8 -->|false| N10
+    N12 -->|loop| N3
+    N9 --> N12
+    N10 --> N12
+    N11 --> N12
     N4 -.languageModel.-> N3
     N5 -.outputParser.-> N3
 

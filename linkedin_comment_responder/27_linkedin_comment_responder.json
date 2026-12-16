@@ -23,7 +23,7 @@
     },
     {
       "parameters": {
-        "url": "https://api.linkedin.com/v2/socialActions/{{$vars.LINKEDIN_POST_URN}}/comments",
+        "url": "=https://api.linkedin.com/rest/socialActions/{{ encodeURIComponent($json.postUrn) }}/comments",
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "linkedInOAuth2Api",
         "sendQuery": true,
@@ -44,7 +44,7 @@
           "parameters": [
             {
               "name": "LinkedIn-Version",
-              "value": "202304"
+              "value": "202609"
             },
             {
               "name": "X-Restli-Protocol-Version",
@@ -63,7 +63,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.1,
       "position": [
-        64,
+        288,
         -96
       ],
       "credentials": {
@@ -83,7 +83,7 @@
       "type": "n8n-nodes-base.splitOut",
       "typeVersion": 1,
       "position": [
-        288,
+        512,
         -96
       ]
     },
@@ -92,31 +92,43 @@
         "assignments": {
           "assignments": [
             {
-              "id": "field-001",
+              "id": "c1db85a9-7592-5466-8bec-f87f887fa7d1",
               "name": "commentId",
               "value": "={{ $json.id }}",
               "type": "string"
             },
             {
-              "id": "field-002",
+              "id": "85767a84-ab2c-5406-86ac-6f5bd2755a94",
+              "name": "commentUrn",
+              "value": "={{ $json.commentUrn }}",
+              "type": "string"
+            },
+            {
+              "id": "c2a453d2-5850-5064-998c-06e18006dc4e",
+              "name": "postObject",
+              "value": "={{ $json.object }}",
+              "type": "string"
+            },
+            {
+              "id": "55264b3a-c364-56ad-a02d-cc40295c69ee",
               "name": "commentText",
               "value": "={{ $json.message.text }}",
               "type": "string"
             },
             {
-              "id": "field-003",
-              "name": "authorName",
+              "id": "577ed60b-951a-5883-a261-421c3f68f273",
+              "name": "author",
               "value": "={{ $json.actor }}",
               "type": "string"
             },
             {
-              "id": "field-004",
+              "id": "725a0f0b-bd3b-5c7e-9043-105dd617d435",
               "name": "postUrl",
-              "value": "=https://www.linkedin.com/feed/update/{{ $vars.LINKEDIN_POST_URN }}",
+              "value": "=https://www.linkedin.com/feed/update/{{ $('Post Settings').first().json.postUrn }}",
               "type": "string"
             },
             {
-              "id": "field-005",
+              "id": "dc6c99dd-05ed-5af7-82c1-4f3d8e27a1ac",
               "name": "timestamp",
               "value": "={{ $now.toISO() }}",
               "type": "string"
@@ -128,9 +140,9 @@
       "id": "c1991c9e-dd99-45a7-ba7b-5d9b5e4725d5",
       "name": "Extract Comment Data",
       "type": "n8n-nodes-base.set",
-      "typeVersion": 3.3,
+      "typeVersion": 3.4,
       "position": [
-        512,
+        960,
         -96
       ]
     },
@@ -139,37 +151,49 @@
         "assignments": {
           "assignments": [
             {
-              "id": "field-006",
+              "id": "1a247f0c-61f1-5de3-9794-67ae456bd458",
               "name": "aiResponse",
-              "value": "={{ $json.choices[0].message.content }}",
+              "value": "={{ ($json.output || '').trim() }}",
               "type": "string"
             },
             {
-              "id": "field-007",
+              "id": "27995e30-7587-58b0-8fd3-d0e4c7c26140",
               "name": "commentId",
               "value": "={{ $('Extract Comment Data').item.json.commentId }}",
               "type": "string"
             },
             {
-              "id": "field-008",
+              "id": "46e7b131-8e9c-51f2-8204-e591df91c2aa",
+              "name": "commentUrn",
+              "value": "={{ $('Extract Comment Data').item.json.commentUrn }}",
+              "type": "string"
+            },
+            {
+              "id": "a1d7d29b-c301-5160-95e1-2d4037c1ea55",
+              "name": "postObject",
+              "value": "={{ $('Extract Comment Data').item.json.postObject }}",
+              "type": "string"
+            },
+            {
+              "id": "c1136dcc-5627-5554-aaa0-26eadafefa5f",
               "name": "commentText",
               "value": "={{ $('Extract Comment Data').item.json.commentText }}",
               "type": "string"
             },
             {
-              "id": "field-009",
-              "name": "authorName",
-              "value": "={{ $('Extract Comment Data').item.json.authorName }}",
+              "id": "5d2d8b32-a1ee-5c0f-a9c4-166f50449b54",
+              "name": "author",
+              "value": "={{ $('Extract Comment Data').item.json.author }}",
               "type": "string"
             },
             {
-              "id": "field-010",
+              "id": "ef598818-14e1-5194-802c-9cdf4017ddde",
               "name": "postUrl",
               "value": "={{ $('Extract Comment Data').item.json.postUrl }}",
               "type": "string"
             },
             {
-              "id": "field-011",
+              "id": "7110f8fd-9fe1-5922-8371-4ddb6340d0fe",
               "name": "timestamp",
               "value": "={{ $('Extract Comment Data').item.json.timestamp }}",
               "type": "string"
@@ -181,16 +205,16 @@
       "id": "3b939941-6602-469d-9c5d-9ff40e0957a4",
       "name": "Prepare Reply Data",
       "type": "n8n-nodes-base.set",
-      "typeVersion": 3.3,
+      "typeVersion": 3.4,
       "position": [
-        -160,
-        128
+        1424,
+        -96
       ]
     },
     {
       "parameters": {
         "method": "POST",
-        "url": "=https://api.linkedin.com/v2/socialActions/{{ $vars.LINKEDIN_POST_URN }}/comments/{{ $json.commentId }}/comments",
+        "url": "=https://api.linkedin.com/rest/socialActions/{{ encodeURIComponent($json.commentUrn) }}/comments",
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "linkedInOAuth2Api",
         "sendHeaders": true,
@@ -198,33 +222,26 @@
           "parameters": [
             {
               "name": "LinkedIn-Version",
-              "value": "202304"
+              "value": "202609"
             },
             {
               "name": "X-Restli-Protocol-Version",
               "value": "2.0.0"
-            },
-            {
-              "name": "Content-Type",
-              "value": "application/json"
             }
           ]
         },
         "sendBody": true,
-        "bodyParameters": {
-          "parameters": [
-            {}
-          ]
-        },
-        "options": {}
+        "options": {},
+        "specifyBody": "json",
+        "jsonBody": "={{ { actor: $('Post Settings').first().json.myUrn, object: $json.postObject, parentComment: $json.commentUrn, message: { text: $json.aiResponse } } }}"
       },
       "id": "60c2eea5-c969-4b0e-9a4f-93330dd1117b",
       "name": "Post Reply to LinkedIn",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.1,
       "position": [
-        64,
-        128
+        1856,
+        -192
       ],
       "credentials": {
         "linkedInOAuth2Api": {
@@ -238,7 +255,7 @@
         "documentId": {
           "__rl": true,
           "mode": "url",
-          "value": "https://docs.google.com/spreadsheets/d/1Ocv_xyy3B9WpcpyJWo8MnngKB1HBA_WvUx_h5W_iXoI/edit?gid=0#gid=0",
+          "value": "https://docs.google.com/spreadsheets/d/REPLACE_WITH_SPREADSHEET_ID/edit?gid=0#gid=0",
           "__regex": "https:\\/\\/(?:drive|docs)\\.google\\.com(?:\\/.*|)\\/d\\/([0-9a-zA-Z\\-_]+)(?:\\/.*|)"
         },
         "sheetName": {
@@ -246,17 +263,86 @@
           "value": "gid=0",
           "mode": "list",
           "cachedResultName": "Sheet1",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Ocv_xyy3B9WpcpyJWo8MnngKB1HBA_WvUx_h5W_iXoI/edit#gid=0"
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/REPLACE_WITH_SPREADSHEET_ID/edit#gid=0"
         },
-        "options": {}
+        "options": {},
+        "operation": "append",
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "When": "={{ $('Prepare Reply Data').item.json.timestamp }}",
+            "Comment": "={{ $('Prepare Reply Data').item.json.commentText }}",
+            "Reply": "={{ /^SKIP/i.test($('Prepare Reply Data').item.json.aiResponse) ? '' : $('Prepare Reply Data').item.json.aiResponse }}",
+            "Status": "={{ /^SKIP/i.test($('Prepare Reply Data').item.json.aiResponse) ? 'Left for you' : 'Replied' }}",
+            "Author": "={{ $('Prepare Reply Data').item.json.author }}",
+            "Post": "={{ $('Prepare Reply Data').item.json.postUrl }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "When",
+              "displayName": "When",
+              "type": "string",
+              "display": true,
+              "canBeUsedToMatch": true,
+              "required": false,
+              "defaultMatch": false
+            },
+            {
+              "id": "Comment",
+              "displayName": "Comment",
+              "type": "string",
+              "display": true,
+              "canBeUsedToMatch": true,
+              "required": false,
+              "defaultMatch": false
+            },
+            {
+              "id": "Reply",
+              "displayName": "Reply",
+              "type": "string",
+              "display": true,
+              "canBeUsedToMatch": true,
+              "required": false,
+              "defaultMatch": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "type": "string",
+              "display": true,
+              "canBeUsedToMatch": true,
+              "required": false,
+              "defaultMatch": false
+            },
+            {
+              "id": "Author",
+              "displayName": "Author",
+              "type": "string",
+              "display": true,
+              "canBeUsedToMatch": true,
+              "required": false,
+              "defaultMatch": false
+            },
+            {
+              "id": "Post",
+              "displayName": "Post",
+              "type": "string",
+              "display": true,
+              "canBeUsedToMatch": true,
+              "required": false,
+              "defaultMatch": false
+            }
+          ]
+        }
       },
       "id": "cdbd9fe2-d6d2-40d3-ae69-dccbaa757f8c",
       "name": "Log to Google Sheets",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.4,
       "position": [
-        288,
-        128
+        2080,
+        -96
       ],
       "credentials": {
         "googleSheetsOAuth2Api": {
@@ -268,21 +354,18 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "YOUR_SLACK_WEBHOOK_URL",
+        "url": "https://hooks.slack.com/services/REPLACE_WITH_YOUR_WEBHOOK",
         "sendBody": true,
-        "bodyParameters": {
-          "parameters": [
-            {}
-          ]
-        },
-        "options": {}
+        "options": {},
+        "specifyBody": "json",
+        "jsonBody": "={{ { text: 'LinkedIn comment replies stopped: ' + $json.execution.error.message } }}"
       },
       "id": "8c36b9b9-4d35-4a9d-8017-0be7836388b7",
       "name": "Slack Error Alert",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.1,
       "position": [
-        288,
+        64,
         336
       ]
     },
@@ -293,20 +376,22 @@
       "type": "n8n-nodes-base.errorTrigger",
       "typeVersion": 1,
       "position": [
-        80,
+        -160,
         336
       ]
     },
     {
       "parameters": {
         "promptType": "define",
-        "text": "hellp",
-        "options": {}
+        "text": "=Comment on my LinkedIn post:\n\"{{ $json.commentText }}\"",
+        "options": {
+          "systemMessage": "=You reply to comments on a LinkedIn post, as its author. Voice: {{ $('Post Settings').first().json.voice }}.\n\nWrite 1 or 2 sentences, under 40 words. Answer what the comment says; do not just thank the person. Never invent facts, prices, dates or promises.\n\nIf the comment is a complaint, asks for something only the author knows, or is spam or rude, answer with exactly: SKIP\n\nReturn only the reply."
+        }
       },
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 3.1,
       "position": [
-        704,
+        1120,
         -96
       ],
       "id": "e0dd41b2-05e5-4864-afe3-f18a473a0d27",
@@ -319,8 +404,8 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
       "typeVersion": 1,
       "position": [
-        704,
-        96
+        1120,
+        112
       ],
       "id": "f92843cc-37fc-4128-a2b7-87ca0eb2a7ea",
       "name": "Groq Chat Model",
@@ -330,6 +415,88 @@
           "name": "Groq account"
         }
       }
+    },
+    {
+      "id": "307b2469-d471-5114-b696-906f25fda903",
+      "name": "Post Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        64,
+        -96
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "66ab7855-faa4-5a5b-ac4e-bfcb00e9fbe9",
+              "name": "postUrn",
+              "value": "urn:li:activity:REPLACE_WITH_POST_ID",
+              "type": "string"
+            },
+            {
+              "id": "a392b32f-1478-5ea4-a116-785d32b16469",
+              "name": "myUrn",
+              "value": "urn:li:person:REPLACE_WITH_YOUR_PERSON_ID",
+              "type": "string"
+            },
+            {
+              "id": "4a1a90f8-10b8-5525-85ac-566c0bcd7c2d",
+              "name": "voice",
+              "value": "friendly, direct, no emojis",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a45b07c3-74a8-5834-917c-fae435bc8df4",
+      "name": "Only New Comments",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        736,
+        -96
+      ],
+      "parameters": {
+        "jsCode": "// Skip comments already handled, your own comments and empty ones.\nconst store = $getWorkflowStaticData('global');\nstore.handled = store.handled || [];\nconst me = $('Post Settings').first().json.myUrn;\nconst out = [];\nfor (const { json: c } of $input.all()) {\n  const id = String(c.id || '');\n  const text = c.message?.text || '';\n  if (!id || !text || c.actor === me || store.handled.includes(id)) continue;\n  store.handled.push(id);\n  out.push({ json: c });\n}\nstore.handled = store.handled.slice(-2000);\nreturn out;"
+      }
+    },
+    {
+      "id": "7606bcc3-cb80-56c5-a1cc-fdc417821d37",
+      "name": "Safe to Reply?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1632,
+        -96
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "e8f5700f-9746-5878-9528-7bdb15ec6f72",
+              "leftValue": "={{ Boolean($json.aiResponse) && !/^SKIP\\b/i.test($json.aiResponse) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
     }
   ],
   "pinData": {},
@@ -338,7 +505,7 @@
       "main": [
         [
           {
-            "node": "Fetch LinkedIn Comments",
+            "node": "Post Settings",
             "type": "main",
             "index": 0
           }
@@ -360,7 +527,7 @@
       "main": [
         [
           {
-            "node": "Extract Comment Data",
+            "node": "Only New Comments",
             "type": "main",
             "index": 0
           }
@@ -382,7 +549,7 @@
       "main": [
         [
           {
-            "node": "Post Reply to LinkedIn",
+            "node": "Safe to Reply?",
             "type": "main",
             "index": 0
           }
@@ -432,6 +599,46 @@
           }
         ]
       ]
+    },
+    "Post Settings": {
+      "main": [
+        [
+          {
+            "node": "Fetch LinkedIn Comments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Only New Comments": {
+      "main": [
+        [
+          {
+            "node": "Extract Comment Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Safe to Reply?": {
+      "main": [
+        [
+          {
+            "node": "Post Reply to LinkedIn",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": false,
@@ -442,7 +649,7 @@
   "versionId": "5cb572f5-35f9-412c-98b6-941c0015c951",
   "meta": {
     "templateCredsSetupCompleted": true,
-    "instanceId": "e24331cd0d0530356aea48f2432fed4381927486eff7990020aef57157ae0627"
+    "instanceId": "REPLACE_WITH_INSTANCE_ID"
   },
   "id": "JqzvJ3oQ56RLo0vC",
   "tags": []

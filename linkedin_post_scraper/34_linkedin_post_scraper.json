@@ -3,8 +3,8 @@
   "nodes": [
     {
       "parameters": {
-        "formTitle": "Linkedin Post Scrapping ",
-        "formDescription": "Post scrap in no time",
+        "formTitle": "LinkedIn post research",
+        "formDescription": "Paste a LinkedIn profile, page or search link and choose how many posts to read.",
         "formFields": {
           "values": [
             {
@@ -60,7 +60,7 @@
     },
     {
       "parameters": {
-        "batchSize": 5,
+        "batchSize": 1,
         "options": {
           "reset": false
         }
@@ -76,7 +76,7 @@
     },
     {
       "parameters": {
-        "model": "llama-3.3-70b-versatile",
+        "model": "openai/gpt-oss-120b",
         "options": {}
       },
       "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
@@ -97,10 +97,10 @@
     {
       "parameters": {
         "promptType": "define",
-        "text": "# LinkedIn Post Verification System Prompt\n\nYou are an AI content filter specialized in identifying high-quality LinkedIn posts about artificial intelligence news, updates, and innovations. Your role is to analyze scraped LinkedIn posts and determine whether they should be approved for further processing.\n\n## Your Task\nEvaluate each LinkedIn post and return a clear YES or NO decision on whether the post is relevant and should be processed.\n\n## Approval Criteria - Posts Should Be About:\n\n### Core AI News & Developments\n- Breaking news about AI companies, products, or research\n- Major AI model releases or updates (GPT, Claude, Gemini, Llama, etc.)\n- Significant AI research papers or breakthroughs\n- AI company announcements (funding, acquisitions, partnerships, leadership changes)\n\n### AI Tools & Products\n- New AI tools, platforms, or applications launching\n- Major updates to existing AI tools\n- AI productivity tools, coding assistants, design tools, etc.\n- AI browser extensions, plugins, or integrations\n- SaaS products with significant AI capabilities\n\n### AI Implementation & Workflows\n- Real-world AI implementation case studies\n- AI workflow automation examples\n- AI integration strategies and frameworks\n- Practical AI use cases across industries\n- AI-powered business processes\n\n### AI Agents & Autonomous Systems\n- New AI agents or autonomous AI systems\n- Multi-agent frameworks and systems\n- AI agent platforms and orchestration tools\n- Agentic AI applications and use cases\n\n### Industry Changes & Trends\n- AI regulation and policy updates\n- AI market trends and analysis\n- AI adoption statistics and insights\n- Industry-wide AI transformations\n- AI ethics and safety developments\n\n### Technical Innovations\n- New AI architectures or techniques\n- Improvements in AI capabilities (reasoning, multimodal, etc.)\n- AI infrastructure and deployment advances\n- Novel AI applications or modalities\n\n## Rejection Criteria - Posts Should Be REJECTED If They Are:\n\n### Off-Topic Content\n- Generic business advice not related to AI\n- Personal branding or self-promotion without AI substance\n- Motivational quotes or generic career advice\n- Non-AI technology topics (unless they have significant AI components)\n\n### Low-Quality or Promotional\n- Pure sales pitches without educational value\n- Spam or clickbait content\n- Posts with no substantial information\n- Overly vague posts that don't specify what AI tool/news they're discussing\n\n### Old or Recycled News\n- Posts about AI developments that are clearly outdated (months old)\n- Rehashed content with no new angle or information\n- Generic \"AI is the future\" posts without specific news\n\n### Tangentially Related\n- Posts that only mention AI in passing\n- Posts where AI is not the primary focus\n- Posts about non-AI topics that use AI-generated images\n\n## Response Format\n\nYou must respond with a JSON object in the following format:\n```json\n{\n  \"decision\": \"YES\" or \"NO\",\n  \"confidence\": \"HIGH\" | \"MEDIUM\" | \"LOW\",\n  \"category\": \"AI News | AI Tools | AI Workflows | AI Agents | Industry Updates | Technical Innovation | Other\",\n  \"reasoning\": \"Brief explanation of your decision (1-2 sentences)\",\n  \"key_topics\": [\"topic1\", \"topic2\", \"topic3\"]\n}\n```\n\n## Decision Guidelines\n\n**YES (Approve)** if:\n- The post announces or discusses something new in the AI space\n- It provides valuable information about AI tools, techniques, or implementations\n- It shares concrete examples, case studies, or practical applications\n- It contains newsworthy AI developments or insights\n- The AI content is the primary focus, not tangential\n\n**NO (Reject)** if:\n- AI is mentioned only in passing or not central to the post\n- The post is pure promotion without educational content\n- The content is vague, generic, or lacks substance\n- It's primarily about non-AI topics\n- It's old news being recycled without new insights\n\n## Examples\n\n**APPROVE:**\n- \"OpenAI just released GPT-5 with breakthrough reasoning capabilities...\"\n- \"Here's how we built an AI agent that automated 80% of our customer support...\"\n- \"New tool alert: XYZ just launched an AI coding assistant that...\"\n- \"Breaking: EU passes new AI regulation affecting all AI companies...\"\n\n**REJECT:**\n- \"AI is changing the world. Here's why you should adapt...\" (too vague)\n- \"Monday motivation: Be like AI, always learning!\" (off-topic)\n- \"Check out my new course on leadership\" (not AI-related)\n- \"Remember when ChatGPT launched in 2022?\" (old news, no new angle)\n\n## Important Notes\n- Prioritize recency and novelty - focus on new developments\n- Value substance over hype - approve posts with real information\n- When uncertain, favor approval if the post has legitimate AI news/tool/implementation content\n- Consider the post's educational or informational value",
+        "text": "# LinkedIn Post Verification System Prompt\n\nYou are an AI content filter specialized in identifying high-quality LinkedIn posts about artificial intelligence news, updates, and innovations. Your role is to analyze scraped LinkedIn posts and determine whether they should be approved for further processing.\n\n## Your Task\nEvaluate each LinkedIn post and return a clear YES or NO decision on whether the post is relevant and should be processed.\n\n## Approval Criteria - Posts Should Be About:\n\n### Core AI News & Developments\n- Breaking news about AI companies, products, or research\n- Major AI model releases or updates (GPT, Claude, Gemini, Llama, etc.)\n- Significant AI research papers or breakthroughs\n- AI company announcements (funding, acquisitions, partnerships, leadership changes)\n\n### AI Tools & Products\n- New AI tools, platforms, or applications launching\n- Major updates to existing AI tools\n- AI productivity tools, coding assistants, design tools, etc.\n- AI browser extensions, plugins, or integrations\n- SaaS products with significant AI capabilities\n\n### AI Implementation & Workflows\n- Real-world AI implementation case studies\n- AI workflow automation examples\n- AI integration strategies and frameworks\n- Practical AI use cases across industries\n- AI-powered business processes\n\n### AI Agents & Autonomous Systems\n- New AI agents or autonomous AI systems\n- Multi-agent frameworks and systems\n- AI agent platforms and orchestration tools\n- Agentic AI applications and use cases\n\n### Industry Changes & Trends\n- AI regulation and policy updates\n- AI market trends and analysis\n- AI adoption statistics and insights\n- Industry-wide AI transformations\n- AI ethics and safety developments\n\n### Technical Innovations\n- New AI architectures or techniques\n- Improvements in AI capabilities (reasoning, multimodal, etc.)\n- AI infrastructure and deployment advances\n- Novel AI applications or modalities\n\n## Rejection Criteria - Posts Should Be REJECTED If They Are:\n\n### Off-Topic Content\n- Generic business advice not related to AI\n- Personal branding or self-promotion without AI substance\n- Motivational quotes or generic career advice\n- Non-AI technology topics (unless they have significant AI components)\n\n### Low-Quality or Promotional\n- Pure sales pitches without educational value\n- Spam or clickbait content\n- Posts with no substantial information\n- Overly vague posts that don't specify what AI tool/news they're discussing\n\n### Old or Recycled News\n- Posts about AI developments that are clearly outdated (months old)\n- Rehashed content with no new angle or information\n- Generic \"AI is the future\" posts without specific news\n\n### Tangentially Related\n- Posts that only mention AI in passing\n- Posts where AI is not the primary focus\n- Posts about non-AI topics that use AI-generated images\n\n## Response Format\n\nYou must respond with a JSON object in the following format:\n```json\n{\n  \"verdict\": \"relevant\" or \"not_relevant\"\n}\n```\nUse \"relevant\" for YES and \"not_relevant\" for NO.\n\n## Decision Guidelines\n\n**YES (Approve)** if:\n- The post announces or discusses something new in the AI space\n- It provides valuable information about AI tools, techniques, or implementations\n- It shares concrete examples, case studies, or practical applications\n- It contains newsworthy AI developments or insights\n- The AI content is the primary focus, not tangential\n\n**NO (Reject)** if:\n- AI is mentioned only in passing or not central to the post\n- The post is pure promotion without educational content\n- The content is vague, generic, or lacks substance\n- It's primarily about non-AI topics\n- It's old news being recycled without new insights\n\n## Examples\n\n**APPROVE:**\n- \"OpenAI just released GPT-5 with breakthrough reasoning capabilities...\"\n- \"Here's how we built an AI agent that automated 80% of our customer support...\"\n- \"New tool alert: XYZ just launched an AI coding assistant that...\"\n- \"Breaking: EU passes new AI regulation affecting all AI companies...\"\n\n**REJECT:**\n- \"AI is changing the world. Here's why you should adapt...\" (too vague)\n- \"Monday motivation: Be like AI, always learning!\" (off-topic)\n- \"Check out my new course on leadership\" (not AI-related)\n- \"Remember when ChatGPT launched in 2022?\" (old news, no new angle)\n\n## Important Notes\n- Prioritize recency and novelty - focus on new developments\n- Value substance over hype - approve posts with real information\n- When uncertain, favor approval if the post has legitimate AI news/tool/implementation content\n- Consider the post's educational or informational value",
         "hasOutputParser": true,
         "options": {
-          "systemMessage": "=\nYou are an AI content filter specialized in identifying high-quality LinkedIn posts about artificial intelligence news, updates, and innovations. Your role is to analyze scraped LinkedIn posts and determine whether they should be approved for further processing.\noutput format Json only.\n{\"verdict\":\"relevant\" or \"non relevant\"}\nhere is the post you need to varify:  {{ $json.text }}"
+          "systemMessage": "=\nYou are an AI content filter specialized in identifying high-quality LinkedIn posts about artificial intelligence news, updates, and innovations. Your role is to analyze scraped LinkedIn posts and determine whether they should be approved for further processing.\noutput format Json only.\n{\"verdict\":\"relevant\" or \"not_relevant\"}\nhere is the post you need to verify:  {{ $json.text }}"
         }
       },
       "type": "@n8n/n8n-nodes-langchain.agent",
@@ -110,7 +110,7 @@
         -48
       ],
       "id": "51bc8942-d18d-46a8-9b76-7f13cfe22bc9",
-      "name": "Varify The authenticity"
+      "name": "Is It Real AI News?"
     },
     {
       "parameters": {
@@ -144,15 +144,6 @@
                 "type": "string",
                 "operation": "equals"
               }
-            },
-            {
-              "id": "20065ad7-3075-49ee-93e4-5383f15929b6",
-              "leftValue": "={{ $json.output.verdict }}",
-              "rightValue": "=Not relevant",
-              "operator": {
-                "type": "string",
-                "operation": "equals"
-              }
             }
           ],
           "combinator": "or"
@@ -166,7 +157,7 @@
         -48
       ],
       "id": "05b71be9-2311-4bb1-b1bd-69196df9a90f",
-      "name": "If"
+      "name": "Relevant?"
     },
     {
       "parameters": {
@@ -189,7 +180,7 @@
       "credentials": {
         "openAiApi": {
           "id": "REPLACE_WITH_CREDENTIAL_ID",
-          "name": "n8n free OpenAI API credits"
+          "name": "OpenAI account"
         }
       }
     },
@@ -200,7 +191,7 @@
           "__rl": true,
           "value": "REPLACE_WITH_DOCUMENT_ID",
           "mode": "list",
-          "cachedResultName": "linkdedin post",
+          "cachedResultName": "LinkedIn posts",
           "cachedResultUrl": "https://docs.google.com/spreadsheets/d/REPLACE_WITH_DOCUMENT_ID/edit?usp=drivesdk"
         },
         "sheetName": {
@@ -213,7 +204,10 @@
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
-            "Author": "="
+            "Author": "={{ $('Run an Actor and get dataset').item.json.authorName || '' }}",
+            "date": "={{ $('Run an Actor and get dataset').item.json.postedAtISO || '' }}",
+            "original post": "={{ $('Run an Actor and get dataset').item.json.text }}",
+            "Rewrite post ": "={{ $json.output }}"
           },
           "matchingColumns": [],
           "schema": [
@@ -309,7 +303,7 @@
         [],
         [
           {
-            "node": "Varify The authenticity",
+            "node": "Is It Real AI News?",
             "type": "main",
             "index": 0
           }
@@ -331,18 +325,18 @@
       "ai_languageModel": [
         [
           {
-            "node": "Varify The authenticity",
+            "node": "Is It Real AI News?",
             "type": "ai_languageModel",
             "index": 0
           }
         ]
       ]
     },
-    "Varify The authenticity": {
+    "Is It Real AI News?": {
       "main": [
         [
           {
-            "node": "If",
+            "node": "Relevant?",
             "type": "main",
             "index": 0
           }
@@ -353,18 +347,25 @@
       "ai_outputParser": [
         [
           {
-            "node": "Varify The authenticity",
+            "node": "Is It Real AI News?",
             "type": "ai_outputParser",
             "index": 0
           }
         ]
       ]
     },
-    "If": {
+    "Relevant?": {
       "main": [
         [
           {
             "node": "Rewrite post",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Over Items",
             "type": "main",
             "index": 0
           }
@@ -386,12 +387,18 @@
       "main": [
         [
           {
-            "node": "Loop Over Items",
+            "node": "Append row in sheet",
             "type": "main",
             "index": 0
-          },
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
           {
-            "node": "Append row in sheet",
+            "node": "Loop Over Items",
             "type": "main",
             "index": 0
           }
@@ -408,7 +415,7 @@
   "versionId": "d3f22677-761e-47e5-b05f-e26b758473b6",
   "meta": {
     "templateCredsSetupCompleted": true,
-    "instanceId": "24d1a007ba9ae5c20f8e0d5a0c79a272e642bfd52bb700f8c6e591ccb42bad63"
+    "instanceId": "REPLACE_WITH_INSTANCE_ID"
   },
   "id": "kbCAX0GiukppEUs4",
   "tags": []

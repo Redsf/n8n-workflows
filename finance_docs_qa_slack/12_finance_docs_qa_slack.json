@@ -218,15 +218,15 @@
             "metadataValues": [
               {
                 "name": "from",
-                "value": "={{ $('Finance Settings').first().json.from?.value?.[0]?.address || '' }}"
+                "value": "={{ $json.from?.value?.[0]?.address || '' }}"
               },
               {
                 "name": "subject",
-                "value": "={{ $('Finance Settings').first().json.subject || '' }}"
+                "value": "={{ $json.subject || '' }}"
               },
               {
                 "name": "received",
-                "value": "={{ $('Finance Settings').first().json.date || '' }}"
+                "value": "={{ $json.date || '' }}"
               }
             ]
           }
@@ -319,7 +319,8 @@
           "id": "REPLACE_WITH_CREDENTIAL_ID",
           "name": "Qdrant account"
         }
-      }
+      },
+      "alwaysOutputData": true
     },
     {
       "id": "bb3dbb5a-8486-41bd-8692-dd620980898b",
@@ -394,8 +395,7 @@
           "value": "claude-sonnet-5-5"
         },
         "options": {
-          "maxTokensToSample": 900,
-          "temperature": 0
+          "maxTokensToSample": 8000
         }
       },
       "credentials": {

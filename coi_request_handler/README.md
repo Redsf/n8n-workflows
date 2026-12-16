@@ -65,9 +65,10 @@ flowchart TD
     N14["Reply with Certificate<br/><small>gmail</small>"]
     N15["Log Certificate<br/><small>googleSheets</small>"]
     N16["Ask CSR to Handle<br/><small>slack</small>"]
+    N17["One Request at a Time<br/><small>splitInBatches</small>"]
     N0 --> N1
     N1 --> N2
-    N2 --> N3
+    N2 --> N17
     N3 --> N4
     N4 --> N7
     N7 --> N8
@@ -80,6 +81,9 @@ flowchart TD
     N12 -->|false| N16
     N13 --> N14
     N14 --> N15
+    N17 -->|loop| N3
+    N15 --> N17
+    N16 --> N17
     N5 -.languageModel.-> N4
     N6 -.outputParser.-> N4
 

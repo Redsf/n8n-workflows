@@ -15,7 +15,7 @@ Built for operations teams that process invoices, contracts or forms in Airtable
 1. **Document Marked Ready** (Airtable Trigger) picks up records where `Status = Ready` and a file is attached, and **Extractor Settings** (Set) holds the status names and a length cap.
 2. **Download Attachment** (HTTP Request) → **Read Document Text** (Extract from File).
 3. **Load Field Rules** (Airtable, run once) reads the active rules: `Field Name`, `Type` (text, number, date, checkbox) and `Instruction`. **Build Extraction Prompt** (Code) turns them into one prompt per document.
-4. **Extract Fields with AI** (Basic LLM Chain with **Claude Model**, temperature 0) returns JSON with exactly those keys, using `null` when a value isn't in the document.
+4. **Extract Fields with AI** (Basic LLM Chain with **Claude Model**) returns JSON with exactly those keys, using `null` when a value isn't in the document.
 5. **Check Values** (Code) parses the JSON, converts each value to its type and lists anything not found. Complete records become *Extracted*; anything missing or unparseable becomes *Needs Review*, with a note saying what. **Write Back to Airtable** updates the record.
 
 ## Sample result

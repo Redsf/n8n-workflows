@@ -249,7 +249,7 @@
           "value": "claude-haiku-5-5"
         },
         "options": {
-          "maxTokensToSample": 600
+          "maxTokensToSample": 8000
         }
       },
       "credentials": {}
@@ -286,7 +286,7 @@
           "limitWaitTime": {
             "values": {
               "limitType": "afterTimeInterval",
-              "resumeAmount": 24,
+              "resumeAmount": 1,
               "resumeUnit": "hours"
             }
           },
@@ -523,7 +523,7 @@
       "typeVersion": 3.4,
       "position": [
         2608,
-        700
+        800
       ],
       "parameters": {
         "mode": "manual",
@@ -533,7 +533,7 @@
             {
               "id": "m2",
               "name": "outcome",
-              "value": "={{ $json.data?.approved === false ? \"declined\" : \"no response in 24h\" }}",
+              "value": "={{ $('Ask for Approval').item.json.data?.approved === false ? \"declined\" : \"no answer, asked again next time\" }}",
               "type": "string"
             }
           ]
@@ -552,6 +552,67 @@
       "parameters": {
         "batchSize": 1
       }
+    },
+    {
+      "id": "8a4bd223-c3c7-55d3-ab52-11015a5dc6f1",
+      "name": "Declined?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2160,
+        800
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.data?.approved === false }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "0cd46975-b7aa-5a9b-804f-92702114efc1",
+      "name": "Note Decline in HubSpot",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2384,
+        704
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/notes",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ properties: { hs_timestamp: $now.toISO(), hs_note_body: 'Lead revival: the team chose not to email this lead.' }, associations: [{ to: { id: $('One Lead at a Time').item.json.id }, types: [{ associationCategory: 'HUBSPOT_DEFINED', associationTypeId: 202 }] }] }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "hubspotOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "HubSpot account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput"
     }
   ],
   "active": false,
@@ -652,7 +713,7 @@
         ],
         [
           {
-            "node": "Mark Skipped",
+            "node": "Declined?",
             "type": "main",
             "index": 0
           }
@@ -726,6 +787,35 @@
         [
           {
             "node": "Write Revival Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Declined?": {
+      "main": [
+        [
+          {
+            "node": "Note Decline in HubSpot",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Skipped",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Note Decline in HubSpot": {
+      "main": [
+        [
+          {
+            "node": "Mark Skipped",
             "type": "main",
             "index": 0
           }

@@ -59,17 +59,32 @@
             {
               "name": "export_columns",
               "value": "Ph,Po,Pp,Nq,Ur"
+            },
+            {
+              "name": "database",
+              "value": "us"
+            },
+            {
+              "name": "display_limit",
+              "value": "200"
             }
           ]
         },
         "options": {
-          "timeout": 15000
-        }
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth"
       },
       "credentials": {
-        "httpHeaderAuth": {
+        "httpQueryAuth": {
           "id": "REPLACE_WITH_CREDENTIAL_ID",
-          "name": "SEMrush API"
+          "name": "SEMrush API key"
         }
       },
       "retryOnFail": true,
@@ -89,15 +104,17 @@
         "url": "https://analyticsdata.googleapis.com/v1beta/properties/YOUR_GA4_PROPERTY_ID:runReport",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ { dateRanges: [{ startDate: \"7daysAgo\", endDate: \"today\" }], dimensions: [{ name: \"landingPagePlusQueryString\" }], metrics: [{ name: \"sessions\" }, { name: \"organicGoogleSearchClicks\" }] } }}",
+        "jsonBody": "={{ { dateRanges: [{ startDate: \"7daysAgo\", endDate: \"yesterday\" }], dimensions: [{ name: \"landingPagePlusQueryString\" }], metrics: [{ name: \"sessions\" }] } }}",
         "options": {
           "timeout": 15000
-        }
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleAnalyticsOAuth2"
       },
       "credentials": {
-        "httpHeaderAuth": {
+        "googleAnalyticsOAuth2": {
           "id": "REPLACE_WITH_CREDENTIAL_ID",
-          "name": "GA4 API"
+          "name": "Google Analytics"
         }
       },
       "retryOnFail": true,
@@ -153,7 +170,7 @@
         0
       ],
       "parameters": {
-        "jsCode": "const staticData = $getWorkflowStaticData('global');\nconst semrush = $('Fetch SEMrush Rankings').first()?.json || {};\nconst ga4 = $('Fetch GA4 Traffic').first()?.json || {};\nconst competitorHtml = $('Scrape Competitor Pages').first()?.json?.data || '';\nconst competitorHash = require('crypto').createHash('md5').update(String(competitorHtml)).digest('hex');\nconst previousHash = staticData.lastCompetitorHash;\nconst competitorChanged = previousHash ? previousHash !== competitorHash : false;\nstaticData.lastCompetitorHash = competitorHash;\nreturn [{ json: { semrush, ga4, competitorChanged } }];"
+        "jsCode": "const store = $getWorkflowStaticData('global');\n// SEMrush answers with one line per keyword: keyword;position;previous position;searches;page\nconst csv = String($('Fetch SEMrush Rankings').first()?.json?.data || '');\nconst keywords = csv.split(/\\r?\\n/).slice(1).filter(Boolean).map((line) => {\n  const [keyword, position, previous, searches, page] = line.split(';');\n  // 0 means \"was not ranking before\", so there is no move to report\n  return { keyword, position: Number(position), previous: Number(previous) || null, change: Number(previous) ? Number(previous) - Number(position) : 0, searches: Number(searches), page };\n}).filter((k) => k.position > 0);\nconst movers = keywords.filter((k) => k.change !== 0).sort((a, b) => Math.abs(b.change) - Math.abs(a.change)).slice(0, 15);\nconst newKeywords = keywords.filter((k) => !k.previous).slice(0, 10);\n\n// Visits per page, next to last week's\nconst sessions = Object.fromEntries(($('Fetch GA4 Traffic').first()?.json?.rows || []).map((r) => [r.dimensionValues[0].value, Number(r.metricValues[0].value)]));\nconst last = store.lastSessions || {};\nconst traffic = Object.entries(sessions).map(([page, now]) => ({ page, now, lastWeek: last[page] ?? null })).sort((a, b) => Math.abs(b.now - (b.lastWeek ?? b.now)) - Math.abs(a.now - (a.lastWeek ?? a.now))).slice(0, 15);\nstore.lastSessions = Object.fromEntries(Object.entries(sessions).sort((a, b) => b[1] - a[1]).slice(0, 500));\n\n// Compare only the words on the competitor's page, not its code\nconst html = String($('Scrape Competitor Pages').first()?.json?.data || '');\nconst words = html.replace(/<(script|style|noscript)[\\s\\S]*?<\\/\\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\\s+/g, ' ').trim();\nlet hash = 5381;\nfor (let i = 0; i < words.length; i++) hash = ((hash * 33) ^ words.charCodeAt(i)) >>> 0;\nconst competitorChanged = words && store.lastCompetitorHash ? store.lastCompetitorHash !== hash : false;\nif (words) store.lastCompetitorHash = hash;\nreturn [{ json: { movers, newKeywords, traffic, competitorChanged } }];"
       },
       "typeVersion": 2
     },
@@ -189,9 +206,7 @@
           "mode": "list",
           "value": "gpt-5-mini"
         },
-        "options": {
-          "temperature": 0.4
-        }
+        "options": {}
       },
       "credentials": {
         "openAiApi": {
@@ -248,7 +263,7 @@
           "value": "REPLACE_WITH_CHANNEL_ID",
           "cachedResultName": "seo-reports"
         },
-        "text": "=📈 Weekly SEO Report:\\n{{ $json.output }}",
+        "text": "=📈 Weekly SEO Report:\n{{ $json.output }}",
         "otherOptions": {}
       },
       "credentials": {

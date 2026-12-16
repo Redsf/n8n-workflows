@@ -17,7 +17,7 @@ Built for SEO agencies and in-house marketing teams who need a recurring client-
    - **Scrape Competitor Pages** fetches the raw HTML of a configured competitor URL as plain text (continues on failure so one dead competitor URL doesn't stop the pipeline).
 3. **Combine Intelligence** merges all three results into a single item.
 4. **Compute Movers & Anomalies** (Code node) hashes the scraped competitor HTML with MD5 and compares it against the hash saved in workflow static data from the previous run, flagging `competitorChanged: true` if the page's content changed since last week.
-5. **Summarize Movers (AI Agent)**, powered by **OpenAI Chat Model** (`gpt-5-mini`, temperature 0.4), turns the combined SEMrush, GA4, and competitor-change data into a 4-5 sentence plain-language summary that calls out the single most important thing to act on.
+5. **Summarize Movers (AI Agent)**, powered by **OpenAI Chat Model** (`gpt-5-mini`), turns the combined SEMrush, GA4, and competitor-change data into a 4-5 sentence plain-language summary that calls out the single most important thing to act on.
 6. The summary fans out to two destinations in parallel:
    - **Email Report** sends an HTML email via Gmail.
    - **Post to Slack** posts the same summary to a Slack channel.

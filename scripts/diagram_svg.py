@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 import textwrap
 from collections import defaultdict
+from math import fsum  # plain sum() of floats differs between Python versions
 from xml.sax.saxutils import escape
 
 SANS = "Geist,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif"
@@ -210,13 +211,13 @@ def layout(names, edges, cards):
         seq = order[1:] if sweep % 2 == 0 else order[-2::-1]
         position = {v: i - (len(l) - 1) / 2 for l in order for i, v in enumerate(l)}
         for layer in seq:
-            layer.sort(key=lambda v: sum(position[u] for u in neighbours[v]) / len(neighbours[v])
+            layer.sort(key=lambda v: fsum(position[u] for u in neighbours[v]) / len(neighbours[v])
                        if neighbours[v] else position[v])
             for i, v in enumerate(layer):
                 position[v] = i - (len(layer) - 1) / 2
 
     for layer in order:
-        x = -(sum(items[v].w for v in layer) + GAP_X * (len(layer) - 1)) / 2
+        x = -(fsum(items[v].w for v in layer) + GAP_X * (len(layer) - 1)) / 2
         for v in layer:
             items[v].x = x + items[v].w / 2
             x += items[v].w + GAP_X
@@ -224,7 +225,7 @@ def layout(names, edges, cards):
     for sweep in range(12):
         neighbours = up if sweep % 2 == 0 else down
         for layer in (order if sweep % 2 == 0 else order[::-1]):
-            want = [sum(items[u].x for u in neighbours[v]) / len(neighbours[v])
+            want = [fsum(items[u].x for u in neighbours[v]) / len(neighbours[v])
                     if neighbours[v] else items[v].x for v in layer]
             left, right = list(want), list(want)
             for i in range(1, len(layer)):

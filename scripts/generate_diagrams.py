@@ -281,7 +281,7 @@ def build_section(workflow: dict) -> str:
     )
 
 
-NON_WORKFLOW_DIRS = {"scripts", "assets"}
+NON_WORKFLOW_DIRS = {"scripts", "assets", "site", "_site"}
 
 
 def workflow_dirs() -> list[Path]:

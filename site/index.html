@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{COUNT}} Free n8n Workflows — Copy, Paste, Run</title>
+  <meta name="description" content="{{COUNT}} ready-to-import n8n workflows for AI agents, RAG chatbots, sales, e-commerce, HR and client service. Search, copy the JSON, paste into n8n.">
+  <link rel="canonical" href="{{BASE_URL}}/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{COUNT}} free n8n workflows you can import in 10 seconds">
+  <meta property="og:description" content="AI agents, RAG chatbots, sales, e-commerce, HR. Search, copy, paste into n8n.">
+  <meta property="og:url" content="{{BASE_URL}}/">
+  <meta property="og:image" content="{{BASE_URL}}/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#121212">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL@24,500,0&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#gallery">Skip to workflows</a>
+  <header class="top">
+    <a class="brand" href="https://github.com/Redsf" aria-label="Redsf on GitHub">
+      <span class="material-symbols-rounded" aria-hidden="true">account_tree</span>Redsf
+    </a>
+    <nav aria-label="Main">
+      <a href="https://github.com/Redsf/n8n-workflows">Repository</a>
+      <a class="follow" href="https://github.com/Redsf">
+        <span class="material-symbols-rounded" aria-hidden="true">person_add</span>Follow
+      </a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="hero-title">
+      <p class="eyebrow">Free n8n workflow library</p>
+      <h1 id="hero-title"><span class="num">{{COUNT}}</span> workflows.<br>Copy. Paste. <em>Running.</em></h1>
+      <p class="lede">Ready-made n8n automations for AI agents, RAG chatbots, sales, e-commerce, HR and client service. Each one is tested, documented and free.</p>
+      <dl class="stats">
+        <div><dt>Workflows</dt><dd>{{COUNT}}</dd></div>
+        <div><dt>Apps</dt><dd>{{APP_COUNT}}</dd></div>
+        <div><dt>Categories</dt><dd>{{CAT_COUNT}}</dd></div>
+      </dl>
+      <ol class="how" aria-label="How to use">
+        <li><span>1</span>Click <b>Copy workflow</b></li>
+        <li><span>2</span>Open n8n, press <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>V</kbd> on the canvas</li>
+        <li><span>3</span>Connect your accounts and run</li>
+      </ol>
+    </section>
+
+    <section id="gallery" class="gallery" aria-label="Workflows">
+      <div class="controls">
+        <label class="search">
+          <span class="material-symbols-rounded" aria-hidden="true">search</span>
+          <span class="sr">Search workflows</span>
+          <input id="q" type="search" placeholder="Search: WhatsApp, invoice, Claude, HubSpot…" autocomplete="off">
+          <kbd class="hint" aria-hidden="true">/</kbd>
+        </label>
+        <div class="chips" role="group" aria-label="Filter by category">
+          <button type="button" class="chip" data-cat="" aria-pressed="true">All<span>{{COUNT}}</span></button>{{CHIPS}}
+        </div>
+        <p class="result" aria-live="polite"><span id="shown">{{COUNT}}</span> <span id="unit">workflows</span></p>
+      </div>
+
+      <div class="grid">{{CARDS}}
+      </div>
+      <p class="empty" hidden>No workflow matches that yet. <a href="https://github.com/Redsf/n8n-workflows/issues/new?title=Workflow%20request:%20">Request one</a></p>
+    </section>
+
+    <section class="cta" aria-labelledby="cta-title">
+      <h2 id="cta-title">New workflows every week</h2>
+      <p>Follow on GitHub to see each one the day it ships. Star the repo if one saved you an afternoon.</p>
+      <div class="cta-actions">
+        <a class="btn primary" href="https://github.com/Redsf"><span class="material-symbols-rounded" aria-hidden="true">person_add</span>Follow @Redsf</a>
+        <a class="btn" href="https://github.com/Redsf/n8n-workflows"><span class="material-symbols-rounded" aria-hidden="true">star</span>Star the repo</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Built by <a href="https://github.com/Redsf">Redowan Ahmed Farhan</a>, AI automation engineer. MIT licensed. Not affiliated with n8n GmbH.</p>
+  </footer>
+
+  <div class="toast" role="status" aria-live="polite" hidden></div>
+  <script src="app.js" defer></script>
+</body>
+</html>

@@ -229,3 +229,7 @@ Built primarily on **n8n**, with LLM providers (OpenAI, Groq, Google Gemini, Mis
 ## License
 
 Released under the [MIT License](LICENSE). Workflows are shared as reference implementations — swap in your own credentials, sheet IDs, and endpoints before running them against production data.
+
+---
+
+⭐ If this saved you time, star the repo and follow [@Redsf](https://github.com/Redsf) for new n8n and AI automation tools.

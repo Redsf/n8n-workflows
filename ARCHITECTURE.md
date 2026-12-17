@@ -135,9 +135,6 @@ embeddings. The live half is the actual voice loop: ElevenLabs sends the transcr
 input to a webhook, an AI agent with conversation memory retrieves grounded context from the
 vector store tool, generates a response, and hands it back to ElevenLabs for speech synthesis.
 
-Full strategy write-up, reliability guardrails, and results for the production version of this
-build: **[AI Voice Agent case study →](https://github.com/Redsf/Redsf/blob/main/case-studies/ai-voice-agent-homeware.md)**
-
 ---
 
 *Diagrams are generated from each workflow's actual node graph and updated as workflows change.*

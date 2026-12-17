@@ -10,25 +10,13 @@ A collection of 115 production-style n8n automations covering AI agents, RAG kno
 
 These solve real operational problems: recovering abandoned carts, qualifying and routing leads, extracting data from invoices, answering questions with grounded AI, and keeping teams informed without manual busywork.
 
-> **By [Redowan Ahmed Farhan](https://github.com/Redsf)** — AI Automation Engineer. Several of these workflows are the credential-free reference builds of systems I've shipped to production for clients. The numbers below are results from those live deployments.
+> **By [Redowan Ahmed Farhan](https://github.com/Redsf)** — AI Automation Engineer. Several of these workflows are the credential-free reference builds of systems I've shipped to production for clients.
 >
 > 🏅 **Official n8n creator** — selected workflows from this portfolio are published on n8n's template marketplace: [n8n.io/creators/redowanfarhan →](https://n8n.io/creators/redowanfarhan/)
 
-## Real-world impact
-
-| Workflow in this repo | Where it ran | Outcome |
-|---|---|---|
-| [Abandoned Cart Recovery Engine](abandoned_cart_recovery_engine) | Shopify store | **14%** of abandoned carts recovered · **+9%** monthly revenue |
-| [Order & Fulfillment Sync](order_fulfillment_sync_automation) | E-commerce ops | **1,500+ orders/mo** on autopilot · **−95%** entry errors · 3 hrs/day saved |
-| [AI Review & Reputation Manager](ai_review_reputation_manager) | Local business | **100%** review coverage · rating climbed **4.2 → 4.7★** in 6 months |
-| [Automated Invoice Processing](automated_invoice_document_processing) | Finance team | Month-end close from **3 days → near zero** |
-| [Cold Email Outreach Automation](cold_email_outreach_automation) | B2B SaaS | **−87%** manual work · **10–12 meetings/mo** booked |
-| [AI Applicant Screening (CV pipeline)](cv_processing_workflow) | HR / recruiting | **200+ CVs/opening** · **−80%** screening time |
-| [Automated Client Ad Reporting](automated_client_ad_reporting) | Agency ops | **12 hrs/mo saved per client** · 100% reports on time |
-
 ## Architecture diagrams
 
-Five of the flagship workflows above are broken down node-by-node with Mermaid flowcharts —
+Five of the flagship workflows are broken down node-by-node with Mermaid flowcharts —
 no images needed, renders directly on GitHub: **[ARCHITECTURE.md →](ARCHITECTURE.md)**
 
 ## How to use a workflow

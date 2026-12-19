@@ -25,12 +25,13 @@ Every application is compared with the one job description set in **Download Job
 2. **OpenAI** — add your API key on **OpenAI Chat Model**.
 3. **Gmail** — connect an account on **Send Confirmation Email** and adjust the wording.
 4. **Google Sheets** — connect an account on **Save to Sheet** and pick your spreadsheet.
+5. **Error handling** — import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
 
 Check your local rules on AI in hiring before you use it.
 
 ## Error handling
 
-There is no Error Trigger in this workflow. Import [Workflow Error Handler](../workflow_error_handler) and select it under *Workflow settings → Error workflow* to be told when a run fails.
+- The Drive downloads and the AI step try up to three times. A failed step stops the run and your error workflow tells you which step it was and why.
 
 ---
 

@@ -23,6 +23,7 @@ Built for CPA and bookkeeping firms that start tax season chasing signatures bef
 
 ```bash
 curl -X POST https://YOUR-N8N/webhook/new-engagement \
+  -H 'X-Webhook-Key: <your key>' \
   -H "Content-Type: application/json" \
   -d '{"clientName":"Jordan Lee","email":"jordan@example.com","service":"Individual tax return (Form 1040) with Schedule C","fee":850,"entityType":"Individual"}'
 ```
@@ -37,7 +38,8 @@ Template placeholders: `{{client_name}}`, `{{service}}`, `{{fee}}`, `{{tax_year}
 4. **Gmail** — connect an account on **Ask Client to Accept** and **Send Intake Form**.
 5. **HubSpot** — connect a private app token on **Save Client to HubSpot**.
 6. **Google Sheets** and **Slack** — connect accounts on **Log Acceptance** and **Alert Partner**.
-7. **Error handling** — import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
+7. **Webhook key** — on **New Engagement**, create a *Header Auth* credential: name `X-Webhook-Key`, value a long random text. Send it as a header from the tool that calls this webhook. If your tool cannot send headers, switch the node to *Basic Auth* and put the login in the address: `https://user:password@YOUR-N8N/webhook/...`. Calls without the key are refused.
+8. **Error handling** — import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
 
 ## Design choices
 

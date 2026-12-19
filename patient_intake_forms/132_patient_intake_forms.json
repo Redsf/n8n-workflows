@@ -589,7 +589,7 @@
           "name": "Google Calendar account"
         }
       },
-      "onError": "continueRegularOutput"
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -603,7 +603,7 @@
           "value": "={{ $('Intake Settings').first().json.frontDeskChannel }}"
         },
         "messageType": "text",
-        "text": "=:clipboard: Intake received for appointment *{{ $('Check Completeness').item.json.appointmentId }}*. {{ $('Check Completeness').item.json.missing.length ? 'Confirm at check-in: ' + $('Check Completeness').item.json.missing.join(', ') + '.' : 'Complete.' }} Details are in the intake sheet.",
+        "text": "=:clipboard: Intake received for appointment *{{ $('Check Completeness').item.json.appointmentId }}*. {{ $('Check Completeness').item.json.missing.length ? 'Confirm at check-in: ' + $('Check Completeness').item.json.missing.join(', ') + '.' : 'Complete.' }} Details are in the intake sheet.{{ $json.error ? ' :warning: The calendar entry could NOT be marked as done, so please mark it by hand or the patient may be emailed again.' : '' }}",
         "otherOptions": {
           "includeLinkToWorkflow": false
         }
@@ -634,7 +634,7 @@
           "name": "Google Calendar account"
         }
       },
-      "onError": "continueRegularOutput",
+      "onError": "continueErrorOutput",
       "id": "1b86bfdd-9588-5478-b8e9-b7c87a7643e7",
       "position": [
         1568,
@@ -785,6 +785,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Tell Front Desk",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -793,6 +800,13 @@
         [
           {
             "node": "Mark Intake Done",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Tell Front Desk",
             "type": "main",
             "index": 0
           }

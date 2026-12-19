@@ -21,10 +21,11 @@ Built for small support teams who want first replies grounded in their own polic
 1. **Gmail** — connect an account on **Gmail Trigger** and **Save as Draft**.
 2. **OpenAI** — add your API key on both chat models and **Embeddings OpenAI**.
 3. **Supabase** — connect your project on **Search Your Documents**. It needs a `documents` table filled with your content; [RAG Model with Supabase & Postgres](../rag_model_supabase_postgres) can fill it.
+4. **Error handling** — import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
 
 ## Error handling
 
-There is no Error Trigger in this workflow. Import [Workflow Error Handler](../workflow_error_handler) and select it under *Workflow settings → Error workflow* to be told when a run fails.
+- A failed step stops the run and your error workflow tells you which step it was and why.
 
 ---
 

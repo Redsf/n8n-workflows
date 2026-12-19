@@ -46,10 +46,10 @@ across all 115 workflows, plus a gitleaks scan of the working tree.
 - Disabled nodes left on the canvas
 
 The advisory checks are deliberately not blocking, because they describe
-reliability posture rather than correctness. Worth knowing: **99 of 115
+reliability posture rather than correctness. Worth knowing: **all 115
 workflows have error handling**, either their own Error Trigger or the shared
-[Workflow Error Handler](workflow_error_handler). The rest will fail silently
-if you activate them as-is. The validator tells you which ones on every run.
+[Workflow Error Handler](workflow_error_handler). For the shared one, import it
+first and select it in each workflow's settings, or failures stay unnoticed.
 
 Run it locally before opening a PR:
 

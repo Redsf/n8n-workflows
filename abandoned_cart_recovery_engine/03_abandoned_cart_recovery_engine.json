@@ -66,7 +66,7 @@
       "name": "Wait 15 Min",
       "type": "n8n-nodes-base.wait",
       "position": [
-        80,
+        304,
         0
       ],
       "parameters": {
@@ -80,7 +80,7 @@
       "name": "Check Order Status",
       "type": "n8n-nodes-base.httpRequest",
       "position": [
-        320,
+        544,
         0
       ],
       "parameters": {
@@ -128,7 +128,7 @@
       "name": "Order Completed?",
       "type": "n8n-nodes-base.if",
       "position": [
-        560,
+        784,
         0
       ],
       "parameters": {
@@ -161,7 +161,7 @@
       "name": "Cart Converted",
       "type": "n8n-nodes-base.noOp",
       "position": [
-        800,
+        1024,
         -120
       ],
       "parameters": {},
@@ -172,7 +172,7 @@
       "name": "Build Recovery Message",
       "type": "n8n-nodes-base.set",
       "position": [
-        800,
+        1024,
         120
       ],
       "parameters": {
@@ -225,7 +225,7 @@
       "name": "Send Recovery Email",
       "type": "n8n-nodes-base.gmail",
       "position": [
-        1280,
+        1504,
         40
       ],
       "parameters": {
@@ -247,14 +247,15 @@
       },
       "retryOnFail": true,
       "maxTries": 2,
-      "typeVersion": 2.1
+      "typeVersion": 2.1,
+      "onError": "continueErrorOutput"
     },
     {
       "id": "s0000000-0000-0000-0000-000000000009",
       "name": "Send Recovery WhatsApp",
       "type": "n8n-nodes-base.whatsApp",
       "position": [
-        1280,
+        1504,
         200
       ],
       "parameters": {
@@ -295,8 +296,8 @@
       },
       "retryOnFail": true,
       "maxTries": 2,
-      "continueOnFail": true,
-      "typeVersion": 1.1
+      "typeVersion": 1.1,
+      "onError": "continueErrorOutput"
     },
     {
       "id": "s0000000-0000-0000-0000-00000000000a",
@@ -344,7 +345,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1040,
+        1264,
         -40
       ],
       "parameters": {
@@ -378,7 +379,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1040,
+        1264,
         200
       ],
       "parameters": {
@@ -405,6 +406,48 @@
         },
         "options": {}
       }
+    },
+    {
+      "id": "cd2356ac-037a-5ad3-ac36-53eaa9e67861",
+      "name": "Skip Repeat Checkout",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        64,
+        0
+      ],
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "logic": "removeItemsWithAlreadySeenKeyValues",
+        "dedupeValue": "={{ $json.token || $json.id || $execution.id }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "b59650a0-e7a3-545a-a41e-91b5cda0ff00",
+      "name": "Collect Failures",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1728,
+        380
+      ],
+      "parameters": {
+        "numberInputs": 2
+      }
+    },
+    {
+      "id": "c3108664-48ea-5046-af65-58216fe23dd2",
+      "name": "Report Failed Reminders",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1952,
+        380
+      ],
+      "parameters": {
+        "errorMessage": "={{ $input.all().length }} item(s) not finished. First problem: {{ $json.error?.message ?? $json.error ?? 'unknown error' }}"
+      }
     }
   ],
   "active": false,
@@ -420,7 +463,7 @@
       "main": [
         [
           {
-            "node": "Wait 15 Min",
+            "node": "Skip Repeat Checkout",
             "type": "main",
             "index": 0
           }
@@ -510,6 +553,52 @@
         [
           {
             "node": "Send Recovery WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip Repeat Checkout": {
+      "main": [
+        [
+          {
+            "node": "Wait 15 Min",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Recovery Email": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Collect Failures",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Recovery WhatsApp": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Collect Failures",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Collect Failures": {
+      "main": [
+        [
+          {
+            "node": "Report Failed Reminders",
             "type": "main",
             "index": 0
           }

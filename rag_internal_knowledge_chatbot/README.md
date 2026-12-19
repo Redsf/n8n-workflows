@@ -19,12 +19,12 @@ This workflow runs two independent flows off two triggers.
 3. **Combine Doc Sources** merges both lists into one stream.
 4. **Normalize Doc List** (Code node) reshapes every item into a common `{id, title, url, source}` structure.
 5. **Process Each Doc** loops through the documents one at a time (batch size 1).
-6. **Remove Old Copy** deletes the previous version of that document from Pinecone, so old text never comes back in answers.
-7. **Is Notion Doc?** branches on the `source` field:
+6. **Is Notion Doc?** branches on the `source` field:
    - Notion path: **Get Notion Page Blocks** fetches the page's blocks, then **Flatten Notion Text** joins the block text into a single content string.
    - Drive path: **Download Drive File** downloads the binary, **Extract Drive Text** pulls plain text out of it, then **Build Drive Doc** assembles the same `{id, title, url, source, content}` shape.
+7. **Doc Ready** joins the two paths, **Remove Old Copy** deletes the previous version of that document from Pinecone, so old text never comes back in answers, and **Pass On New Text** (Code) hands the new text on.
 8. **Pinecone: Insert Docs** upserts each document into Pinecone, embedding it via **Insert Embeddings** and chunking/loading it through **Doc Loader**, which attaches title, url, and source as metadata.
-9. The loop feeds back into **Process Each Doc** until every document is processed, then falls through to **Sync Done**.
+9. The loop feeds back into **Process Each Doc** until every document is processed, then falls through to **Sync Done**. A document that could not be read goes to **Note Skipped Doc**, and **Any Docs Skipped?** lists those in Slack at the end.
 
 **Slack Q&A:**
 
@@ -42,12 +42,16 @@ This workflow runs two independent flows off two triggers.
 3. **OpenAI** — add your key in **Insert Embeddings**, **Retrieval Embeddings**, and **OpenAI Chat Model (Q&A)** (uses `text-embedding-3-small` for embeddings and `gpt-5-mini` for chat).
 4. **Pinecone** — connect your account in **Pinecone: Insert Docs** and **Knowledge Base (RAG Tool)**, and set your actual index name in both nodes (replace the `REPLACE_WITH_PINECONE_INDEX` placeholder). Put the index host in the URL of **Remove Old Copy**.
 5. **Slack** — connect your account in **Slack Q&A Trigger**, **Reply in Thread**, and **Notify Ops**. Enable the `app_mention` event on your Slack app, set the target channel ID in **Slack Q&A Trigger** (replace `REPLACE_WITH_CHANNEL_ID`), and set the ops-alerts channel in **Notify Ops**.
+6. **Skipped documents** — point **Report Skipped Docs** at your own Slack channel (currently `#ops-alerts`).
 
 All credential IDs in this workflow are placeholders (`REPLACE_WITH_CREDENTIAL_ID`) — assign your own n8n credentials to each node before activating.
 
 ## Error handling
 
-Notion and Drive API calls retry up to twice on failure. A dedicated **Error Trigger** catches any workflow-level failure and **Notify Ops** posts the error message to a Slack channel, so a broken nightly sync or a failed Slack reply doesn't go unnoticed.
+- The sync reads the new version of a document first and only then removes the old copy. If a document cannot be read, its old copy stays and the next document is still handled.
+- At the end, **Report Skipped Docs** lists every document that was not updated.
+- **Skip Repeat Question** (Remove Duplicates) stops a second answer when Slack sends the same question twice.
+- Any other failure reaches Slack through the **Error Trigger** and **Notify Ops**.
 
 ---
 

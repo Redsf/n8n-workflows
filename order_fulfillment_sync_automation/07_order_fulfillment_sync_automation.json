@@ -66,7 +66,7 @@
       "name": "Book Courier",
       "type": "n8n-nodes-base.httpRequest",
       "position": [
-        80,
+        304,
         -120
       ],
       "parameters": {
@@ -93,7 +93,16 @@
           "timeout": 10000
         },
         "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth"
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ String($json.id) }}"
+            }
+          ]
+        }
       },
       "credentials": {
         "httpHeaderAuth": {
@@ -103,15 +112,15 @@
       },
       "retryOnFail": true,
       "maxTries": 3,
-      "continueOnFail": true,
-      "typeVersion": 4.2
+      "typeVersion": 4.2,
+      "onError": "continueErrorOutput"
     },
     {
       "id": "o0000000-0000-0000-0000-000000000004",
       "name": "Booking Success?",
       "type": "n8n-nodes-base.if",
       "position": [
-        320,
+        544,
         -120
       ],
       "parameters": {
@@ -143,7 +152,7 @@
       "name": "Update Order Tracking",
       "type": "n8n-nodes-base.httpRequest",
       "position": [
-        560,
+        784,
         -220
       ],
       "parameters": {
@@ -173,7 +182,7 @@
       "name": "Notify Customer (Email)",
       "type": "n8n-nodes-base.gmail",
       "position": [
-        1040,
+        1264,
         -260
       ],
       "parameters": {
@@ -196,14 +205,14 @@
       "retryOnFail": true,
       "maxTries": 2,
       "typeVersion": 2.1,
-      "onError": "continueRegularOutput"
+      "onError": "continueErrorOutput"
     },
     {
       "id": "o0000000-0000-0000-0000-000000000007",
       "name": "Notify Customer (WhatsApp)",
       "type": "n8n-nodes-base.whatsApp",
       "position": [
-        1040,
+        1488,
         -100
       ],
       "parameters": {
@@ -240,15 +249,15 @@
       },
       "retryOnFail": true,
       "maxTries": 2,
-      "continueOnFail": true,
-      "typeVersion": 1.1
+      "typeVersion": 1.1,
+      "onError": "continueErrorOutput"
     },
     {
       "id": "o0000000-0000-0000-0000-000000000008",
       "name": "Flag Ops (Booking Failed)",
       "type": "n8n-nodes-base.slack",
       "position": [
-        560,
+        784,
         -20
       ],
       "parameters": {
@@ -402,7 +411,7 @@
       "name": "Notify Stage Update",
       "type": "n8n-nodes-base.whatsApp",
       "position": [
-        1040,
+        1264,
         380
       ],
       "parameters": {
@@ -437,15 +446,15 @@
           "name": "WhatsApp Business Cloud account"
         }
       },
-      "continueOnFail": true,
-      "typeVersion": 1.1
+      "typeVersion": 1.1,
+      "onError": "continueErrorOutput"
     },
     {
       "id": "o0000000-0000-0000-0000-000000000010",
       "name": "Update Shipment Record",
       "type": "n8n-nodes-base.postgres",
       "position": [
-        1280,
+        1728,
         420
       ],
       "parameters": {
@@ -509,7 +518,7 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        800,
+        1024,
         -220
       ],
       "parameters": {
@@ -526,6 +535,153 @@
         }
       },
       "alwaysOutputData": true
+    },
+    {
+      "id": "52c1db4b-6641-5669-a5ef-4ff5f10b7d4e",
+      "name": "Skip Repeat Order",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        64,
+        -120
+      ],
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "logic": "removeItemsWithAlreadySeenKeyValues",
+        "dedupeValue": "={{ $json.id || $execution.id }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "f9f9da82-61e1-542e-a727-b7b4926f31bb",
+      "name": "Has Phone?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1264,
+        -100
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "has-phone",
+              "leftValue": "={{ !!($('New Order Placed').item.json.phone || $('New Order Placed').item.json.shipping_address?.phone) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "4f5fdef3-8cf8-58b4-a4d5-fe4002b32286",
+      "name": "Collect Failures",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1712,
+        60
+      ],
+      "parameters": {
+        "numberInputs": 2
+      }
+    },
+    {
+      "id": "5e31b3ab-03d8-5f30-af7c-c7943f100acf",
+      "name": "Report Failed Messages",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1936,
+        60
+      ],
+      "parameters": {
+        "errorMessage": "={{ $input.all().length }} item(s) not finished. First problem: {{ $json.error?.message ?? $json.error ?? 'unknown error' }}"
+      }
+    },
+    {
+      "id": "83e3599d-a130-5713-a324-60766ceb31e6",
+      "name": "Has Phone for Update?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1024,
+        380
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "dd7a3e43-4e32-526e-af58-22dfc332d7bd",
+              "leftValue": "={{ !!$('Check Each Shipment').item.json.phone }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "023e3188-69de-51d5-a12c-41fe8a56b311",
+      "name": "Flag Ops (Update Not Sent)",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1488,
+        220
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "ops-fulfillment"
+        },
+        "messageType": "text",
+        "text": "=:warning: Order {{ $('Check Each Shipment').item.json.order_number }} changed stage, but the WhatsApp update to {{ $('Check Each Shipment').item.json.phone }} could not be sent.",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      },
+      "webhookId": "0c39a12d-22fa-5c92-a868-28a7212602e3",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
     }
   ],
   "active": false,
@@ -541,7 +697,7 @@
       "main": [
         [
           {
-            "node": "Book Courier",
+            "node": "Skip Repeat Order",
             "type": "main",
             "index": 0
           }
@@ -553,6 +709,13 @@
         [
           {
             "node": "Booking Success?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Flag Ops (Booking Failed)",
             "type": "main",
             "index": 0
           }
@@ -643,7 +806,7 @@
       "main": [
         [
           {
-            "node": "Notify Stage Update",
+            "node": "Has Phone for Update?",
             "type": "main",
             "index": 0
           }
@@ -662,6 +825,13 @@
         [
           {
             "node": "Update Shipment Record",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Flag Ops (Update Not Sent)",
             "type": "main",
             "index": 0
           }
@@ -699,7 +869,100 @@
             "index": 0
           },
           {
+            "node": "Has Phone?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip Repeat Order": {
+      "main": [
+        [
+          {
+            "node": "Book Courier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Phone?": {
+      "main": [
+        [
+          {
             "node": "Notify Customer (WhatsApp)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify Customer (Email)": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Collect Failures",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify Customer (WhatsApp)": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Collect Failures",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Collect Failures": {
+      "main": [
+        [
+          {
+            "node": "Report Failed Messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Phone for Update?": {
+      "main": [
+        [
+          {
+            "node": "Notify Stage Update",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update Shipment Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Flag Ops (Update Not Sent)": {
+      "main": [
+        [
+          {
+            "node": "Update Shipment Record",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update Shipment Record",
             "type": "main",
             "index": 0
           }

@@ -30,7 +30,7 @@ Built for content and marketing teams who publish long-form content regularly an
 
 ## Sample request
 
-Send a POST to the webhook with the source content:
+Send a POST to the webhook with your `X-Webhook-Key` header and the source content:
 
 ```json
 {
@@ -46,12 +46,14 @@ The webhook responds immediately (`responseMode: onReceived`) and processing con
 2. **Buffer** — add your API token as header auth in **Schedule to Buffer** and **Fetch Buffer Analytics**, and replace the placeholder profile IDs (`REPLACE_WITH_BUFFER_LINKEDIN_PROFILE_ID`, `REPLACE_WITH_BUFFER_TWITTER_PROFILE_ID`, `REPLACE_WITH_BUFFER_INSTAGRAM_PROFILE_ID`) in **Build Scheduling Queue** with your real Buffer profile IDs.
 3. **Google Sheets** — connect your account in **Log Scheduled Post** and **Log Weekly Performance**, and set your real spreadsheet ID (replace `REPLACE_WITH_SPREADSHEET_ID`) with "Scheduled Posts" and "Weekly Performance" tabs.
 4. **Slack** — connect your account in **Notify Ops** and set your ops-alerts channel ID (replace `REPLACE_WITH_CHANNEL_ID`).
+5. **Webhook key** — on **Content Submitted**, create a *Header Auth* credential: name `X-Webhook-Key`, value a long random text. Send it as a header from your form or CMS. If your tool cannot send headers, switch the node to *Basic Auth* and put the login in the address: `https://user:password@YOUR-N8N/webhook/...`. Calls without the key are refused.
 
 Point your content-submission form or CMS webhook at the production URL of **Content Submitted**.
 
 ## Error handling
 
-Buffer API calls retry up to three times before failing, and Drive-adjacent Sheets writes continue even if intermediate steps error where configured. A dedicated **Error Trigger** posts the failing node's error message to a Slack alerts channel so a broken scheduling run or analytics pull is caught the same day.
+- **Schedule to Buffer** tries up to three times. If a post is still refused, the sheet row says `failed` with the reason and the other platforms are still scheduled.
+- When all posts are done, **Report Failed Posts** marks the run as failed if any was refused, and the **Error Trigger** posts it to Slack through **Notify Ops**.
 
 ---
 

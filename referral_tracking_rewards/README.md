@@ -20,6 +20,7 @@ Built for referral-driven firms (CPAs, advisors, agencies, contractors) that tra
 
 ```bash
 curl -X POST https://YOUR-N8N/webhook/referral \
+  -H 'X-Webhook-Key: <your key>' \
   -H "Content-Type: application/json" \
   -d '{"firstName":"Marcus","lastName":"Lee","email":"marcus@leewealth.com","company":"Lee Wealth Partners","referredByEmail":"dana@whitfieldcpa.com","note":"Dana said you fixed their intake process"}'
 ```
@@ -31,7 +32,12 @@ curl -X POST https://YOUR-N8N/webhook/referral \
 3. **Gmail** — connect an account on **Thank the Referrer**.
 4. **Slack** — connect an account on **Announce Referral** (currently `#referrals`).
 5. **Referral Settings** — edit the sender and reward text.
-6. **Error handling** — import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
+6. **Webhook key** — on **New Referral**, create a *Header Auth* credential: name `X-Webhook-Key`, value a long random text. Send it as a header from your website server or form tool. If your tool cannot send headers, switch the node to *Basic Auth* and put the login in the address: `https://user:password@YOUR-N8N/webhook/...`. Calls without the key are refused.
+7. **Error handling** — import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
+
+## Error handling
+
+- If the thank-you email fails, the referral is still logged and the Slack message says the email did not go out.
 
 ---
 

@@ -14,7 +14,9 @@
         "httpMethod": "POST",
         "path": "zoom-events",
         "responseMode": "responseNode",
-        "options": {}
+        "options": {
+          "rawBody": true
+        }
       },
       "webhookId": "a1226241-01c2-4dd9-880d-53c9ddb8a61f"
     },
@@ -24,7 +26,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        224,
+        896,
         192
       ],
       "parameters": {
@@ -67,7 +69,7 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        448,
+        1120,
         176
       ],
       "parameters": {
@@ -132,7 +134,7 @@
       "type": "n8n-nodes-base.crypto",
       "typeVersion": 2,
       "position": [
-        672,
+        1344,
         0
       ],
       "parameters": {
@@ -155,7 +157,7 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        896,
+        1568,
         0
       ],
       "parameters": {
@@ -172,7 +174,7 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        672,
+        1344,
         192
       ],
       "parameters": {
@@ -188,7 +190,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.3,
       "position": [
-        896,
+        1792,
         192
       ],
       "parameters": {
@@ -222,7 +224,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1120,
+        2016,
         192
       ],
       "parameters": {
@@ -237,7 +239,7 @@
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.7,
       "position": [
-        1344,
+        2240,
         192
       ],
       "parameters": {
@@ -260,7 +262,7 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
       "typeVersion": 1.3,
       "position": [
-        1360,
+        2256,
         416
       ],
       "parameters": {
@@ -286,7 +288,7 @@
       "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
       "typeVersion": 1.3,
       "position": [
-        1488,
+        2384,
         416
       ],
       "parameters": {
@@ -300,7 +302,7 @@
       "type": "n8n-nodes-base.splitOut",
       "typeVersion": 1.1,
       "position": [
-        1920,
+        2816,
         192
       ],
       "parameters": {
@@ -314,7 +316,7 @@
       "type": "n8n-nodes-base.clickUp",
       "typeVersion": 1.1,
       "position": [
-        2144,
+        3040,
         192
       ],
       "parameters": {
@@ -332,8 +334,6 @@
           "dueDate": "={{ $json.dueDate || '' }}"
         }
       },
-      "retryOnFail": true,
-      "maxTries": 3,
       "credentials": {
         "clickUpApi": {
           "id": "REPLACE_WITH_CREDENTIAL_ID",
@@ -347,7 +347,7 @@
       "type": "n8n-nodes-base.aggregate",
       "typeVersion": 1,
       "position": [
-        2368,
+        3264,
         192
       ],
       "parameters": {
@@ -371,7 +371,7 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        2592,
+        3488,
         192
       ],
       "parameters": {
@@ -404,7 +404,7 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        672,
+        1344,
         384
       ],
       "parameters": {
@@ -420,7 +420,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1696,
+        2592,
         192
       ],
       "parameters": {
@@ -447,6 +447,114 @@
         },
         "options": {}
       }
+    },
+    {
+      "id": "e21c8ac7-34cf-5249-a97c-21a71f7b2e6f",
+      "name": "Read Raw Body",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        192
+      ],
+      "parameters": {
+        "operation": "text",
+        "destinationKey": "rawBody",
+        "options": {
+          "encoding": "utf8",
+          "keepSource": "json"
+        }
+      }
+    },
+    {
+      "id": "da8da2c4-3140-5ad6-add6-be841c379a4c",
+      "name": "Work Out Signature",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        448,
+        192
+      ],
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "=v0:{{ $json.headers['x-zm-request-timestamp'] }}:{{ $json.rawBody }}",
+        "dataPropertyName": "expectedSignature",
+        "encoding": "hex"
+      },
+      "credentials": {
+        "crypto": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Zoom webhook secret"
+        }
+      }
+    },
+    {
+      "id": "1b68efb0-bfab-5c6e-aa61-4eb5713c1611",
+      "name": "Really from Zoom?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        192
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "9da2d537-a270-5dbd-abba-7dfa618d89a2",
+              "leftValue": "={{ $json.headers['x-zm-signature'] === 'v0=' + $json.expectedSignature && Math.abs(Date.now() / 1000 - Number($json.headers['x-zm-request-timestamp'])) < 300 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "2a205b5b-da19-5521-aedd-c8ff6d8956b8",
+      "name": "Refuse Unknown Caller",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        896,
+        384
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{ \"error\": \"unauthorized\", \"message\": \"The signature does not match.\" }",
+        "options": {
+          "responseCode": 401
+        }
+      }
+    },
+    {
+      "id": "4f953f76-63a2-534a-a2d5-180242de1451",
+      "name": "Skip Repeat Meeting",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        192
+      ],
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "logic": "removeItemsWithAlreadySeenKeyValues",
+        "dedupeValue": "={{ $('Meeting Settings').item.json.body.payload.object.uuid || $execution.id }}",
+        "options": {}
+      }
     }
   ],
   "connections": {
@@ -454,7 +562,7 @@
       "main": [
         [
           {
-            "node": "Meeting Settings",
+            "node": "Read Raw Body",
             "type": "main",
             "index": 0
           }
@@ -512,7 +620,7 @@
       "main": [
         [
           {
-            "node": "Download Transcript",
+            "node": "Skip Repeat Meeting",
             "type": "main",
             "index": 0
           }
@@ -619,6 +727,57 @@
         [
           {
             "node": "Post Recap to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Raw Body": {
+      "main": [
+        [
+          {
+            "node": "Work Out Signature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Work Out Signature": {
+      "main": [
+        [
+          {
+            "node": "Really from Zoom?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Really from Zoom?": {
+      "main": [
+        [
+          {
+            "node": "Meeting Settings",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Refuse Unknown Caller",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip Repeat Meeting": {
+      "main": [
+        [
+          {
+            "node": "Download Transcript",
             "type": "main",
             "index": 0
           }

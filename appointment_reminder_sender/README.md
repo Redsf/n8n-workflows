@@ -26,6 +26,12 @@ Not applicable — this workflow runs on a daily schedule (9am) and reads from a
 1. **Google Sheets** — connect your account on **Get Appointments** and point the document ID at your own appointment sheet (currently set to a specific sheet ID — replace it). The sheet needs `Patient`, `Email`, `Date` and `Time` columns, with `Date` in a format **Filter For Tomorrow** can parse (e.g. `YYYY-MM-DD`).
 2. **Gmail** — connect an account on **Send Reminder Email** and adjust the subject/body wording as needed.
 3. **Slack** — connect an account on **Front Desk Summary** and point it at your own team channel.
+4. **Error handling** — import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
+
+## Error handling
+
+- If one reminder email fails, the other patients still get theirs and the front desk still gets its summary. **Collect Failures** and **Report Failed Reminders** then mark the run as failed, so your error workflow tells you.
+- **Send Reminder Email** has no automatic retry on purpose. A retry repeats the whole list, so some patients would get the same email twice.
 
 ---
 

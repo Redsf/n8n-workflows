@@ -15,7 +15,7 @@ Built for contractors, agencies and home service businesses that send quotes and
 3. **Pick Quotes to Chase** (Code) keeps quotes sent exactly 2, 5 or 10 days ago that have not had that follow-up yet.
 4. **Route by Day** (Switch) picks the follow-up:
    - **Email Check-in** (Gmail) on day 2.
-   - **Text Nudge** (Twilio) on day 5.
+   - **Text Nudge** (Twilio) on day 5, if the quote has a phone number.
    - **Email Final Follow-up** (Gmail) on day 10, then **Create Call Task** (HubSpot) so someone phones them.
 5. **Update Quote Row** (Google Sheets) saves which follow-ups were sent and when.
 
@@ -31,6 +31,12 @@ Not applicable — this workflow runs on a schedule and reads from a Google Shee
 4. **Twilio** — connect an account on **Text Nudge**. Quotes without a phone number skip the text and carry on.
 5. **HubSpot** — connect an account on **Create Call Task**.
 6. **Error handling** — import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
+
+## Error handling
+
+- If a text or call task fails, the other quotes still get their follow-up and the row is saved with `(text failed)` or `(call task failed)`.
+- When everyone is done, **Collect Failures** and **Report Failed Follow-ups** mark the run as failed, so your error workflow tells you.
+- The send steps have no automatic retry on purpose. A retry repeats the whole list, so people who already got the message would get it twice.
 
 ---
 

@@ -244,7 +244,7 @@
       "type": "n8n-nodes-base.twilio",
       "typeVersion": 1,
       "position": [
-        1344,
+        1568,
         0
       ],
       "parameters": {
@@ -262,7 +262,7 @@
           "name": "Twilio"
         }
       },
-      "onError": "continueRegularOutput"
+      "onError": "continueErrorOutput"
     },
     {
       "id": "90a70371-1367-418c-920c-648896d5ed60",
@@ -298,7 +298,7 @@
       "type": "n8n-nodes-base.twilio",
       "typeVersion": 1,
       "position": [
-        1344,
+        1568,
         192
       ],
       "parameters": {
@@ -316,7 +316,7 @@
           "name": "Twilio"
         }
       },
-      "onError": "continueRegularOutput"
+      "onError": "continueErrorOutput"
     },
     {
       "id": "c186a33b-e9d8-41d3-a972-f7e5927a0a9b",
@@ -349,7 +349,8 @@
           "name": "Slack account"
         }
       },
-      "webhookId": "c4ecd991-0942-42ba-b82c-1e368ba6e16c"
+      "webhookId": "c4ecd991-0942-42ba-b82c-1e368ba6e16c",
+      "onError": "continueErrorOutput"
     },
     {
       "id": "0be83b20-f1a2-4b4b-8810-9f8923a174cc",
@@ -357,7 +358,7 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        1568,
+        1792,
         0
       ],
       "parameters": {
@@ -381,7 +382,7 @@
           ],
           "value": {
             "row_number": "={{ $('Work Out Rent Status').item.json.row_number }}",
-            "lastNotice": "={{ $('Work Out Rent Status').item.json.stage }} {{ $now.toFormat('yyyy-MM-dd') }}",
+            "lastNotice": "={{ $('Work Out Rent Status').item.json.stage }} {{ $now.toFormat('yyyy-MM-dd') }}{{ $json.error ? ' (text failed)' : '' }}",
             "lateFeeDue": "={{ $('Work Out Rent Status').item.json.lateFee }}"
           },
           "schema": [
@@ -422,6 +423,100 @@
           "id": "REPLACE_WITH_CREDENTIAL_ID",
           "name": "Google Sheets account"
         }
+      }
+    },
+    {
+      "id": "87bff741-daf6-5567-ae99-92bd8bea8098",
+      "name": "Reminder: Has Phone?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1344,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "950b14da-60dd-55a1-a778-5448676f2a24",
+              "leftValue": "={{ !!$('Route by Stage').item.json.phone }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "790f558d-a25a-5636-a6ee-b7ddc03e11e8",
+      "name": "Late Notice: Has Phone?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1344,
+        192
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "950b14da-60dd-55a1-a778-5448676f2a24",
+              "leftValue": "={{ !!$('Route by Stage').item.json.phone }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "551c73cc-db8a-5c31-a108-9d225463b5ec",
+      "name": "Collect Failures",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1792,
+        576
+      ],
+      "parameters": {
+        "numberInputs": 3
+      }
+    },
+    {
+      "id": "f8cde626-4eef-5f09-a3a5-af9063877f85",
+      "name": "Report Failed Notices",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        2016,
+        576
+      ],
+      "parameters": {
+        "errorMessage": "={{ $input.all().length }} item(s) not finished. First problem: {{ $json.error?.message ?? $json.error ?? 'unknown error' }}"
       }
     }
   ],
@@ -509,7 +604,7 @@
       "main": [
         [
           {
-            "node": "Text Rent Reminder",
+            "node": "Reminder: Has Phone?",
             "type": "main",
             "index": 0
           }
@@ -520,7 +615,7 @@
       "main": [
         [
           {
-            "node": "Text Late Notice",
+            "node": "Late Notice: Has Phone?",
             "type": "main",
             "index": 0
           }
@@ -535,6 +630,18 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Update Tenant Row",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Collect Failures",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -546,6 +653,18 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Update Tenant Row",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Collect Failures",
+            "type": "main",
+            "index": 1
+          }
         ]
       ]
     },
@@ -554,6 +673,60 @@
         [
           {
             "node": "Update Tenant Row",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Collect Failures",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Reminder: Has Phone?": {
+      "main": [
+        [
+          {
+            "node": "Text Rent Reminder",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update Tenant Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Late Notice: Has Phone?": {
+      "main": [
+        [
+          {
+            "node": "Text Late Notice",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update Tenant Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect Failures": {
+      "main": [
+        [
+          {
+            "node": "Report Failed Notices",
             "type": "main",
             "index": 0
           }

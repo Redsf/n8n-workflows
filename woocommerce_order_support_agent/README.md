@@ -18,12 +18,13 @@ Built for WooCommerce stores that get the same "where's my order?" questions all
 4. **Build Order Facts** (Code) checks the email against the order's billing email and builds a short fact sheet (status, dates, items, total, shipping, tracking). Phone, address and payment details never reach the AI. **Email Matches Order?** (If) gives strangers the same reply as "not found" via **Cannot Verify Customer**.
 5. **Sort the Question** (Text Classifier with **Claude Sorting Model**):
    - order status, delivery problem or other → **Write Answer with AI** (Basic LLM Chain with **Claude Answer Model**, facts only) → **Send Answer**
-   - change or cancel, refund or complaint → **Hand to Support Team** (Slack) → **Confirm Handover**
+   - change or cancel, refund or complaint → **Skip Repeat Handover** (Remove Duplicates) → **First Time Today?** (If) → **Hand to Support Team** (Slack) → **Confirm Handover**. The same message sent twice on one day is confirmed again but posted to Slack once
 
 ## Sample request
 
 ```bash
 curl -X POST https://YOUR-N8N/webhook/order-help \
+  -H 'X-Webhook-Key: <your key>' \
   -H 'Content-Type: application/json' \
   -d '{"order_number": "1042", "email": "jane.doe@example.com", "message": "Has my order shipped yet?"}'
 ```
@@ -42,7 +43,8 @@ Sample reply (from a test run with sample order data):
 4. **Slack** — connect an account on **Hand to Support Team**.
 5. **Tracking** — tracking numbers come from the WooCommerce Shipment Tracking extension (`_wc_shipment_tracking_items`). Without it, answers still cover status, items and dates.
 6. Point your chat widget or contact form at the production webhook URL, then activate.
-7. **Error handling:** import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
+7. **Webhook key** — on **Order Help Request**, create a *Header Auth* credential: name `X-Webhook-Key`, value a long random text. Send it as a header from your chat widget's server or form tool, never from code in the visitor's browser. If your tool cannot send headers, switch the node to *Basic Auth* and put the login in the address: `https://user:password@YOUR-N8N/webhook/...`. Calls without the key are refused.
+8. **Error handling:** import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
 
 ## Design choices
 

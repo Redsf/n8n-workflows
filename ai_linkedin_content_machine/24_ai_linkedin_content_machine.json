@@ -191,7 +191,10 @@
           "id": "REPLACE_WITH_CREDENTIAL_ID",
           "name": "Apify OAuth2 API"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "parameters": {
@@ -206,7 +209,10 @@
       ],
       "id": "77c80088-391d-4c5a-804d-e6d0c78b8b78",
       "name": "TechCrunch",
-      "alwaysOutputData": false
+      "alwaysOutputData": false,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "parameters": {
@@ -220,7 +226,10 @@
         160
       ],
       "id": "b7821361-108e-417c-ab6b-165aa8b03532",
-      "name": "The Verge"
+      "name": "The Verge",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "parameters": {
@@ -234,7 +243,10 @@
         320
       ],
       "id": "3850f731-b2a6-48a0-a3b6-3390e116eae4",
-      "name": "Wired"
+      "name": "Wired",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "parameters": {
@@ -256,7 +268,10 @@
           "id": "REPLACE_WITH_CREDENTIAL_ID",
           "name": "SerpApi account"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "parameters": {
@@ -321,7 +336,10 @@
           "id": "REPLACE_WITH_CREDENTIAL_ID",
           "name": "Google Gemini(PaLM) Api account"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "parameters": {
@@ -357,7 +375,10 @@
         -128
       ],
       "id": "a7ebb9b7-4074-4fbc-9069-d2edb128ac03",
-      "name": "Image generation"
+      "name": "Image generation",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "parameters": {
@@ -374,7 +395,10 @@
         -32
       ],
       "id": "dd4d479d-d416-4517-851d-6d8e7628e409",
-      "name": "For text content"
+      "name": "For text content",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "9f96cb38-5316-5e02-9592-0d88cb03fd57",
@@ -671,7 +695,8 @@
   "active": false,
   "settings": {
     "executionOrder": "v1",
-    "binaryMode": "separate"
+    "binaryMode": "separate",
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
   },
   "versionId": "593defdb-1e61-4e6c-8a6e-18714b446857",
   "meta": {

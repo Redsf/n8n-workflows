@@ -23,6 +23,7 @@ Built for contractors, landscapers and home-service businesses that lose jobs be
 
 ```bash
 curl -X POST https://YOUR-N8N/webhook/estimate-request \
+  -H 'X-Webhook-Key: <your key>' \
   -H "Content-Type: application/json" \
   -d '{"name":"Chris Patel","email":"chris@example.com","phone":"(619) 555-0188","address":"412 Elm St, San Diego","service":"Spring cleanup","details":"Front and back beds, about 600 sq ft total, need weeding, trimming 10 shrubs and fresh mulch."}'
 ```
@@ -38,7 +39,8 @@ Template placeholders: `{{customer_name}}`, `{{address}}`, `{{scope}}`, `{{line_
 5. **Google Drive** and **Google Docs** — connect accounts on **Copy Quote Template**, **Export Quote as PDF** and **Fill Quote**.
 6. **Slack** — connect an account on **Approve Quote** and **Note Quote on Hold** (currently `#estimates`).
 7. **Gmail** — connect an account on **Email Quote**.
-8. **Error handling** — import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
+8. **Webhook key** — on **Estimate Requested**, create a *Header Auth* credential: name `X-Webhook-Key`, value a long random text. Send it as a header from your website server or form tool, never from code in the visitor's browser. If your tool cannot send headers, switch the node to *Basic Auth* and put the login in the address: `https://user:password@YOUR-N8N/webhook/...`. Calls without the key are refused.
+9. **Error handling** — import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
 
 ---
 

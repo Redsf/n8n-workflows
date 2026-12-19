@@ -82,7 +82,10 @@
       "position": [
         0,
         0
-      ]
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "parameters": {
@@ -98,7 +101,10 @@
       "position": [
         0,
         240
-      ]
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "parameters": {
@@ -115,7 +121,10 @@
         16
       ],
       "id": "cb8863be-5ac7-49fa-9036-43bfa2d4fe2b",
-      "name": "AI Agent"
+      "name": "AI Agent",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "parameters": {
@@ -350,7 +359,10 @@
         352
       ],
       "id": "9088ab47-c6c5-4519-874e-7dceb2aaabed",
-      "name": "AI Agent1"
+      "name": "AI Agent1",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "parameters": {
@@ -654,7 +666,8 @@
   "settings": {
     "executionOrder": "v1",
     "binaryMode": "separate",
-    "availableInMCP": false
+    "availableInMCP": false,
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
   },
   "versionId": "55f85a0f-2fd9-47fa-a569-b1a37beabb91",
   "meta": {

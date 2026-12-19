@@ -57,7 +57,10 @@
           "name": "Google Sheets OAuth2 API"
         }
       },
-      "typeVersion": 4.5
+      "typeVersion": 4.5,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "b3121c53-6ed5-4ac0-a05f-2cbc1f84728b",
@@ -93,7 +96,8 @@
           "name": "Gmail OAuth2 API"
         }
       },
-      "typeVersion": 2.1
+      "typeVersion": 2.1,
+      "onError": "continueErrorOutput"
     },
     {
       "id": "c353874e-92fd-47a0-a570-88d37b478bec",
@@ -135,14 +139,42 @@
           "name": "Slack OAuth2 API"
         }
       },
-      "typeVersion": 2.3
+      "typeVersion": 2.3,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "fbf64b15-ca30-564d-ae71-8e511a6b1db4",
+      "name": "Collect Failures",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2352,
+        640
+      ],
+      "parameters": {
+        "numberInputs": 2
+      }
+    },
+    {
+      "id": "6ea5cbcd-aaa7-5b5c-ad23-72c0866ba598",
+      "name": "Report Failed Reminders",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        2576,
+        640
+      ],
+      "parameters": {
+        "errorMessage": "={{ $input.all().length }} item(s) not finished. First problem: {{ $json.error?.message ?? $json.error ?? 'unknown error' }}"
+      }
     }
   ],
   "active": false,
   "pinData": {},
   "settings": {
     "binaryMode": "separate",
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
   },
   "versionId": "7899694a-2a54-48ea-b62c-8a7792080447",
   "nodeGroups": [],
@@ -190,6 +222,41 @@
           },
           {
             "node": "Build Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Reminder Email": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Collect Failures",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Front Desk Summary": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Collect Failures",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Collect Failures": {
+      "main": [
+        [
+          {
+            "node": "Report Failed Reminders",
             "type": "main",
             "index": 0
           }

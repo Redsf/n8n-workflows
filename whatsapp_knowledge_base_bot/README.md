@@ -15,7 +15,7 @@ Built for businesses whose answers live in policy docs, price lists and guides, 
 1. Two triggers, **New Knowledge Doc** (Google Drive Trigger, file created in a folder) and **New WhatsApp Message** (WhatsApp Trigger), both feed **Bot Settings** (Set). It holds the business name, WhatsApp phone number ID and Qdrant collection, and sets `entry`.
 2. **Route by Entry** (Switch):
    - **Learn new doc:** **Download Doc** (Google Drive) → **Add to Qdrant** (Qdrant Vector Store, insert) with **Doc Loader**, **Split into Chunks** and **Embeddings (Learning)**.
-   - **Answer customer:** **Text Messages Only** (Filter) → **Knowledge Bot** (AI Agent with **Claude Model**, **Chat Memory** per phone number and **Search Knowledge Base**, a Qdrant retrieve tool) → **Send WhatsApp Reply**.
+   - **Answer customer:** **Text Messages Only** (Filter) → **Skip Repeat Message** (Remove Duplicates, for messages WhatsApp delivers twice) → **Knowledge Bot** (AI Agent with **Claude Model**, **Chat Memory** per phone number and **Search Knowledge Base**, a Qdrant retrieve tool) → **Send WhatsApp Reply**.
 3. The agent answers only from what the search returns and offers to pass anything else to the team.
 
 ## Sample result

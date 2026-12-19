@@ -16,13 +16,14 @@ Built for restaurants that miss calls at peak times and want a phone assistant t
 2. **Route by Tool** (Switch):
    - *Menu question:* **Read Menu** (Google Sheets) → **Match Dishes** (Code filters by dietary need and keyword, max 5) → **Answer Menu Question**.
    - *Check a time:* **Work Out Time Window** (Set) → **Get Overlapping Bookings** (Google Calendar) → **Check Capacity** (Code adds up party sizes against seats) → **Answer Availability**.
-   - *Book a table:* **Create Booking** (Google Calendar) → **Confirm Booking**.
+   - *Book a table:* **Get Bookings at That Time** (Google Calendar) → **Find Same Booking** (Code) → **Already Booked?** (If) → **Create Booking** (Google Calendar) → **Confirm Booking**. If the voice agent sends the same booking twice, the caller hears the confirmation again and the calendar keeps one event.
    - *Unknown tool:* a polite 400.
 
 ## Sample request
 
 ```bash
 curl -X POST https://YOUR-N8N/webhook/restaurant-voice-tools \
+  -H 'X-Webhook-Key: <your key>' \
   -H 'Content-Type: application/json' \
   -d '{"tool": "availability", "params": {"datetime": "2026-12-05T19:30:00", "party_size": 4}}'
 ```
@@ -40,7 +41,8 @@ From a test run with 14 seats already booked out of 30:
 3. **Restaurant Settings** — set the sheet and calendar IDs, seats per slot, max party size, slot length and your timezone.
 4. **Google Sheets** and **Google Calendar** — connect accounts.
 5. **Voice agent** — in your voice platform, add three server tools (`menu`, `availability`, `book`) that POST to this webhook with the parameters above.
-6. **Error handling** — import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
+6. **Webhook key** — on **Voice Agent Tool Call**, create a *Header Auth* credential: name `X-Webhook-Key`, value a long random text. Add it as a custom header on the three server tools in your voice platform. Calls without the key are refused.
+7. **Error handling** — import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
 
 ## Design choices
 

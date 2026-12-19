@@ -16,13 +16,14 @@ Built for home-service, trades and agency teams where invoices go out days late 
 2. **Normalize Job** (Set) cleans the fields. **Valid Job?** (If) needs a job ID, a valid email and at least one line, sending bad data to **Reject Invalid Job** (400). **Confirm Job** (Respond to Webhook) answers right away.
 3. **Find Customer in QuickBooks** (QuickBooks) searches by email. **Customer Exists?** (If) uses the match through **Use Existing Customer** (Set) or makes one with **Create Customer** (QuickBooks).
 4. **Build Invoice Lines** (Code) works out quantities, amounts, total and due date. **Has Amount?** (If):
-   - Yes: **Create Invoice** and **Email Invoice** (QuickBooks), **Log Invoice** (Google Sheets), **Post to Billing** (Slack).
+   - Yes: **Skip Repeat Job** (Remove Duplicates) makes sure a job ID is invoiced once, then **Create Invoice** and **Email Invoice** (QuickBooks), **Log Invoice** (Google Sheets), **Post to Billing** (Slack).
    - No: **Flag Zero Invoice** (Slack).
 
 ## Sample request
 
 ```bash
 curl -X POST https://YOUR-N8N/webhook/job-completed \
+  -H 'X-Webhook-Key: <your key>' \
   -H "Content-Type: application/json" \
   -d '{"jobId":"4821","customerName":"Chris Patel","email":"chris@example.com","phone":"(619) 555-0188","lines":[{"description":"Spring cleanup, 2-person crew","qty":4,"rate":65},{"description":"Mulch installed (cu yd)","qty":3,"rate":95}]}'
 ```
@@ -33,7 +34,8 @@ curl -X POST https://YOUR-N8N/webhook/job-completed \
 2. **QuickBooks** — connect an account on **Find Customer in QuickBooks**, **Create Customer**, **Create Invoice** and **Email Invoice**.
 3. **Google Sheets** — connect an account on **Log Invoice** (tab `Invoices`).
 4. **Slack** — connect an account on **Post to Billing** and **Flag Zero Invoice**.
-5. **Error handling** — import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
+5. **Webhook key** — on **Job Completed**, create a *Header Auth* credential: name `X-Webhook-Key`, value a long random text. Send it as a header from the tool that calls this webhook. If your tool cannot send headers, switch the node to *Basic Auth* and put the login in the address: `https://user:password@YOUR-N8N/webhook/...`. Calls without the key are refused.
+6. **Error handling** — import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
 
 ## Design choices
 

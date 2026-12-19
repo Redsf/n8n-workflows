@@ -18,7 +18,15 @@
       "parameters": {
         "httpMethod": "POST",
         "path": "referral",
-        "responseMode": "responseNode"
+        "responseMode": "responseNode",
+        "authentication": "headerAuth",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Webhook key"
+        }
       }
     },
     {
@@ -323,7 +331,7 @@
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 2000,
-      "onError": "continueRegularOutput"
+      "onError": "continueErrorOutput"
     },
     {
       "id": "c8992bad-7416-493e-bf62-65d2153b0f1f",
@@ -495,7 +503,7 @@
           "value": "referrals"
         },
         "messageType": "text",
-        "text": "=:handshake: *New referral*: {{ $('Normalize Referral').item.json.leadFirstName }} {{ $('Normalize Referral').item.json.leadLastName }} ({{ $('Normalize Referral').item.json.leadCompany || 'no company' }}) referred by {{ $('Normalize Referral').item.json.referrerEmail }}{{ $('Find Referrer in HubSpot').item.json.id ? '' : ' (referrer is not in HubSpot yet, no thank-you sent)' }}.\n> {{ $('Normalize Referral').item.json.note || 'No note' }}",
+        "text": "=:handshake: *New referral*: {{ $('Normalize Referral').item.json.leadFirstName }} {{ $('Normalize Referral').item.json.leadLastName }} ({{ $('Normalize Referral').item.json.leadCompany || 'no company' }}) referred by {{ $('Normalize Referral').item.json.referrerEmail }}{{ $('Find Referrer in HubSpot').item.json.id ? (($('Thank the Referrer').isExecuted && $('Thank the Referrer').all(1).length > 0) ? ' (:warning: the thank-you email could NOT be sent)' : '') : ' (referrer is not in HubSpot yet, no thank-you sent)' }}.\n> {{ $('Normalize Referral').item.json.note || 'No note' }}",
         "otherOptions": {
           "includeLinkToWorkflow": false
         }
@@ -506,7 +514,9 @@
           "name": "Slack account"
         }
       },
-      "onError": "continueRegularOutput"
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     }
   ],
   "active": false,
@@ -623,6 +633,13 @@
     },
     "Thank the Referrer": {
       "main": [
+        [
+          {
+            "node": "Log Referral",
+            "type": "main",
+            "index": 0
+          }
+        ],
         [
           {
             "node": "Log Referral",

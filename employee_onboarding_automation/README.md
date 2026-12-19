@@ -34,6 +34,12 @@ Built for HR teams who want new-hire day-one communications handled automaticall
 5. **Google Sheets** — connect Google Sheets OAuth2 in **Add to Staff Sheet** and point it at your own tracking spreadsheet (currently ID `REPLACE_WITH_SPREADSHEET_ID`).
 6. **Recipient addresses** — replace `hr@example.com` and `it@example.com` with your HR and IT addresses. The manager's address comes from the form.
 7. **Form login** — create a Basic Auth credential and select it on **Onboarding Form**, so only HR can open it.
+8. **Error handling** — import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
+
+## Error handling
+
+- Each email, Slack message and sheet row tries up to three times. One that still fails never blocks the others.
+- When all are done, **Collect Failures** and **Report Failed Steps** mark the run as failed, so your error workflow tells you what the new hire or a team did not get.
 
 ---
 

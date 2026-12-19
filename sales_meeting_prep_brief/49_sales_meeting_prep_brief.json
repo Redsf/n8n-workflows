@@ -94,11 +94,11 @@
         },
         "returnAll": true,
         "options": {
-          "timeMin": "={{ $now.startOf('day').toISO() }}",
-          "timeMax": "={{ $now.endOf('day').toISO() }}",
-          "singleEvents": true,
-          "orderBy": "startTime"
-        }
+          "orderBy": "startTime",
+          "recurringEventHandling": "expand"
+        },
+        "timeMin": "={{ $now.startOf('day').toISO() }}",
+        "timeMax": "={{ $now.endOf('day').toISO() }}"
       },
       "credentials": {
         "googleCalendarOAuth2Api": {
@@ -173,7 +173,10 @@
           "id": "REPLACE_WITH_CREDENTIAL_ID",
           "name": "HubSpot account"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "2ac7ff9b-245a-48cc-a4ab-e0b7dffa7da6",
@@ -249,7 +252,7 @@
       ],
       "parameters": {
         "promptType": "define",
-        "text": "=Meeting: {{ $('External Meetings Only').item.json.meeting }} at {{ DateTime.fromISO($('External Meetings Only').item.json.startsAt, { setZone: true }).toFormat('HH:mm') }}\nGuest: {{ $('External Meetings Only').item.json.guestName }} <{{ $('External Meetings Only').item.json.guestEmail }}>\nAgenda: {{ $('External Meetings Only').item.json.agenda || 'none' }}\n\nCRM record: {{ JSON.stringify($('Look Up Contact in HubSpot').item.json.properties || 'not in CRM') }}\n\nWebsite ({{ $('External Meetings Only').item.json.companyDomain }}): {{ $json.title || '' }} {{ ($json.about || []).join(' ').slice(0, 3000) }}",
+        "text": "=Meeting: {{ $('External Meetings Only').item.json.meeting }} at {{ DateTime.fromISO($('External Meetings Only').item.json.startsAt, { setZone: true }).toFormat('HH:mm') }}\nGuest: {{ $('External Meetings Only').item.json.guestName }} <{{ $('External Meetings Only').item.json.guestEmail }}>\nAgenda: {{ $('External Meetings Only').item.json.agenda || 'none' }}\n\nCRM record: {{ $('Look Up Contact in HubSpot').item.json.error ? 'the CRM could not be read today' : JSON.stringify($('Look Up Contact in HubSpot').item.json.properties || 'not in CRM') }}\n\nWebsite ({{ $('External Meetings Only').item.json.companyDomain }}): {{ $('Fetch Company Website').item.json.error || $json.error ? 'the website could not be read' : ($json.title || '') }} {{ ($json.about || []).join(' ').slice(0, 3000) }}",
         "messages": {
           "messageValues": [
             {
@@ -334,7 +337,7 @@
           "name": "WhatsApp account"
         }
       },
-      "onError": "continueRegularOutput"
+      "onError": "continueErrorOutput"
     },
     {
       "id": "beee81a1-eb84-5814-847d-df310cd4d917",
@@ -359,6 +362,33 @@
           "id": "REPLACE_WITH_CREDENTIAL_ID",
           "name": "Gmail account"
         }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "2a3111ad-afbc-5e24-a08b-38ec485fda9c",
+      "name": "Collect Failures",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2368,
+        496
+      ],
+      "parameters": {
+        "numberInputs": 2
+      }
+    },
+    {
+      "id": "63523f9f-ebaa-548c-a74c-a1d0838b29c2",
+      "name": "Report Failed Brief",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        2592,
+        496
+      ],
+      "parameters": {
+        "errorMessage": "={{ $input.all().length }} item(s) not finished. First problem: {{ $json.error?.message ?? $json.error ?? 'unknown error' }}"
       }
     }
   ],
@@ -472,6 +502,41 @@
           },
           {
             "node": "Email the Same Brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Brief on WhatsApp": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Collect Failures",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email the Same Brief": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Collect Failures",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Collect Failures": {
+      "main": [
+        [
+          {
+            "node": "Report Failed Brief",
             "type": "main",
             "index": 0
           }

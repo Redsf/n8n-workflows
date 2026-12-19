@@ -19,9 +19,16 @@
         "httpMethod": "POST",
         "path": "client-signed",
         "responseMode": "responseNode",
-        "options": {}
+        "options": {},
+        "authentication": "headerAuth"
       },
-      "webhookId": "c8b2ac84-119e-4a13-9b4f-47faeac10afc"
+      "webhookId": "c8b2ac84-119e-4a13-9b4f-47faeac10afc",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Webhook key"
+        }
+      }
     },
     {
       "id": "a0a53531-b363-44cb-811f-397fb494d498",

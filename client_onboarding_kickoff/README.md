@@ -21,6 +21,7 @@ Built for accounting, bookkeeping and advisory firms where every new client mean
 
 ```bash
 curl -X POST https://YOUR-N8N/webhook/client-signed \
+  -H 'X-Webhook-Key: <your key>' \
   -H "Content-Type: application/json" \
   -d '{"clientName":"Whitfield CPA","contactName":"Dana Whitfield","email":"dana@whitfieldcpa.com","service":"bookkeeping","accountManager":"Sam"}'
 ```
@@ -34,7 +35,8 @@ curl -X POST https://YOUR-N8N/webhook/client-signed \
 5. **Gmail** — connect an account on **Send Welcome Email**.
 6. **HubSpot** — connect an account on **Mark as Customer in HubSpot**.
 7. **Slack** — connect an account on **Brief the Team** (currently `#onboarding`).
-8. **Error handling** — import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
+8. **Webhook key** — on **Client Signed**, create a *Header Auth* credential: name `X-Webhook-Key`, value a long random text. Send it as a header from the tool that calls this webhook. If your tool cannot send headers, switch the node to *Basic Auth* and put the login in the address: `https://user:password@YOUR-N8N/webhook/...`. Calls without the key are refused.
+9. **Error handling** — import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
 
 ---
 

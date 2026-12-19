@@ -240,7 +240,7 @@
       "type": "n8n-nodes-base.twilio",
       "typeVersion": 1,
       "position": [
-        1120,
+        1344,
         192
       ],
       "parameters": {
@@ -258,7 +258,7 @@
           "name": "Twilio"
         }
       },
-      "onError": "continueRegularOutput"
+      "onError": "continueErrorOutput"
     },
     {
       "id": "97edcdb9-004e-4239-bf51-7cb8bde02263",
@@ -315,7 +315,8 @@
           "id": "REPLACE_WITH_CREDENTIAL_ID",
           "name": "HubSpot account"
         }
-      }
+      },
+      "onError": "continueErrorOutput"
     },
     {
       "id": "21f1b30d-8a79-4291-8974-3d1eb0e3e4f1",
@@ -347,7 +348,7 @@
           ],
           "value": {
             "row_number": "={{ $('Pick Quotes to Chase').item.json.row_number }}",
-            "lastFollowUp": "={{ $('Pick Quotes to Chase').item.json.followUps }}",
+            "lastFollowUp": "={{ $('Pick Quotes to Chase').item.json.followUps }}{{ $json.error ? ($('Pick Quotes to Chase').item.json.step === 'nudge' ? ' (text failed)' : ' (call task failed)') : '' }}",
             "lastFollowUpDate": "={{ $now.toFormat('yyyy-MM-dd') }}"
           },
           "schema": [
@@ -388,6 +389,66 @@
           "id": "REPLACE_WITH_CREDENTIAL_ID",
           "name": "Google Sheets account"
         }
+      }
+    },
+    {
+      "id": "ccd7acfc-58da-5f6a-a6c5-5c17b1dae411",
+      "name": "Has Phone Number?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        192
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "1da2c45a-34f9-5f20-a57c-78f46b468642",
+              "leftValue": "={{ !!$json.phone }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "d855b36e-772d-5bb0-ab6b-0350ed95f7b0",
+      "name": "Collect Failures",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1568,
+        576
+      ],
+      "parameters": {
+        "numberInputs": 2
+      }
+    },
+    {
+      "id": "875a36e6-e673-5331-a941-1e8b0583ec0c",
+      "name": "Report Failed Follow-ups",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1792,
+        576
+      ],
+      "parameters": {
+        "errorMessage": "={{ $input.all().length }} item(s) not finished. First problem: {{ $json.error?.message ?? $json.error ?? 'unknown error' }}"
       }
     }
   ],
@@ -457,7 +518,7 @@
         ],
         [
           {
-            "node": "Text Nudge",
+            "node": "Has Phone Number?",
             "type": "main",
             "index": 0
           }
@@ -501,6 +562,18 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Update Quote Row",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Collect Failures",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -509,6 +582,47 @@
         [
           {
             "node": "Update Quote Row",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update Quote Row",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Collect Failures",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Has Phone Number?": {
+      "main": [
+        [
+          {
+            "node": "Text Nudge",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update Quote Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect Failures": {
+      "main": [
+        [
+          {
+            "node": "Report Failed Follow-ups",
             "type": "main",
             "index": 0
           }

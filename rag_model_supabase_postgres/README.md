@@ -16,7 +16,7 @@ Built for teams that want a Telegram-based internal assistant grounded in their 
 3. **Store in Supabase** (insert mode) chunks and embeds the document, using **Default Data Loader** to parse the binary and **Embeddings OpenAI** to generate embeddings, writing vectors into the Supabase `documents` table.
 
 **Chat path**
-4. **Telegram Trigger** fires on new incoming Telegram messages.
+4. **Telegram Trigger** fires on new incoming Telegram messages. **Skip Repeat Message** (Remove Duplicates) drops a message that Telegram delivers twice.
 5. **AI Agent** answers the user's message, instructed to search the knowledge base first for factual questions, maintain conversational continuity, keep replies Telegram-friendly, and explicitly say "I don't have enough information on that" rather than hallucinate. It uses **OpenAI Chat Model** (`gpt-5-mini`) for reasoning, **Postgres Chat Memory** (keyed by Telegram chat ID) for persistent conversation history, and the **Search Documents** tool (retrieve-as-tool mode, top 5 matches, backed by **Embeddings OpenAI1**) to search the same `documents` table.
 6. **Send Answer** replies to the user in the originating Telegram chat with the agent's output.
 
@@ -27,10 +27,11 @@ Built for teams that want a Telegram-based internal assistant grounded in their 
 3. **Postgres** — connect your Postgres credentials in **Postgres Chat Memory** for persistent, per-chat conversation history.
 4. **OpenAI** — add your API key in **Embeddings OpenAI**, **Embeddings OpenAI1**, and **OpenAI Chat Model** (chat model is `gpt-5-mini`).
 5. **Telegram** — connect your Telegram bot API credentials in **Telegram Trigger** and **Send Answer**.
+6. **Error handling** — import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
 
 ## Error handling
 
-No dedicated error-handling nodes are present. A failed download, embedding call, database write, or Telegram send will fail the execution with no retry or alerting.
+- **Download File** tries up to three times. A failed step stops the run and your error workflow tells you which step it was and why.
 
 ---
 

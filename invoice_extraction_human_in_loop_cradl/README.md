@@ -25,10 +25,10 @@ The human-in-the-loop step is a real gate in n8n: Slack's **sendAndWait** pauses
    - **false** — continue to review.
 8. **Needs Review?** branches on the score from step 5.
    - **false** (clean) — straight to **One Row per Line**.
-   - **true** — **Request Approval (Slack)** posts vendor, invoice number, total and the detected issues to the AP channel and *waits* for a decision.
+   - **true** — **Request Approval (Slack)** posts vendor, invoice number, total and the detected issues to the AP channel and *waits* up to 2 days for a decision.
 9. **Approved?** branches on the reviewer's answer.
    - **Approve** — the invoice continues to **One Row per Line**.
-   - **Send to Manual Entry** — **Notify Manual Entry Needed** posts to Slack and the run ends at **Mark as Read**. Nothing is written.
+   - **Send to Manual Entry**, or no answer in 2 days — **Notify Manual Entry Needed** posts to Slack and the run ends at **Mark as Read**. Nothing is written.
 10. **One Row per Line** (Code) makes one row per invoice line, each with the invoice number, vendor, currency and total.
 11. **Add invoice line to Google Sheets** appends each line as a row, then **Label as Recorded** applies your label and **Mark as Read** closes out the message.
 
@@ -81,7 +81,7 @@ The Cradl AI output that feeds validation and the sheet looks roughly like:
 
 Worth knowing before running this unattended:
 
-- **Approval steps hold the execution open.** `sendAndWait` on **Request Approval (Slack)** pauses that execution until someone responds. Invoices awaiting review sit as running executions, so set a reasonable execution timeout for your volume.
+- **Approval steps hold the execution open.** `sendAndWait` on **Request Approval (Slack)** pauses that execution for up to 2 days. After that **Notify Manual Entry Needed** posts the invoice to Slack and the next invoice is handled. Change the time under *Limit Wait Time* on that step.
 
 ---
 

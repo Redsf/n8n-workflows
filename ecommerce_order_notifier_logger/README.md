@@ -11,8 +11,8 @@ Built for small online store owners and ecommerce operations teams who want ever
 ## What it does
 
 1. **New Order Received** is a webhook that accepts the order payload from your store's order-created event.
-2. **Format Order Data** maps the raw webhook body into clean fields: `order_id`, `customer`, `email`, `total`, and `items`.
-3. **Log Order to Sheet** appends the order as a new row in a Google Sheet for record-keeping.
+2. **Format Order Data** maps the raw webhook body into clean fields: `order_id`, `customer`, `email`, `total`, and `items`. **Valid Order?** answers with a 400 when the order ID or total is missing.
+3. **Log Order to Sheet** saves the order as a row in a Google Sheet. It matches on the order ID, so an order that arrives twice updates its row instead of adding a second one.
 4. **Is High Value Order** checks whether the order total is greater than 200.
    - If true, **Notify VIP Channel** posts a priority alert to Slack with the customer, total, and order id.
    - If false, **Notify Orders Channel** posts a standard new-order message to Slack.
@@ -20,7 +20,7 @@ Built for small online store owners and ecommerce operations teams who want ever
 
 ## Sample request
 
-Send a POST to the webhook with a body like this:
+Send a POST to the webhook with your `X-Webhook-Key` header and a body like this:
 
 ```json
 {
@@ -38,6 +38,13 @@ Send a POST to the webhook with a body like this:
 2. **Google Sheets**: connect your account in *Log Order to Sheet* and replace the placeholder spreadsheet id with your own "Orders" sheet, using an `Order ID` column.
 3. **Slack**: connect Slack OAuth2 in *Notify VIP Channel* (channel "vip-orders") and *Notify Orders Channel* (channel "new-orders"), and update both channel ids to your actual workspace channels.
 4. Adjust the 200 threshold in *Is High Value Order* to match your average order value.
+5. **Webhook key** — on **New Order Received**, create a *Header Auth* credential: name `X-Webhook-Key`, value a long random text. Send it as a header from the tool that calls this webhook. If your tool cannot send headers, switch the node to *Basic Auth* and put the login in the address: `https://user:password@YOUR-N8N/webhook/...`. Calls without the key are refused.
+6. **Error handling** — import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
+
+## Error handling
+
+- **Log Order to Sheet** tries up to three times. A failed step stops the run and your error workflow tells you which step it was and why.
+- When a step fails, the store gets an error instead of `received`, so it can send the order again. The sheet still has one row per order, but the Slack message can appear twice.
 
 ---
 

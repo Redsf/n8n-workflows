@@ -36,10 +36,12 @@ Send a form submission (or POST to the underlying form-trigger webhook) with:
 2. **Groq** — add your API key in **Groq Chat Model** (model `openai/gpt-oss-120b`), used for the relevance filter.
 3. **OpenAI** — add your API key in **OpenAI Chat Model** (model `gpt-5-mini`), used for the rewrite step.
 4. **Google Sheets** — connect your OAuth2 account in **Append row in sheet**, and replace the hardcoded spreadsheet ID (`REPLACE_WITH_SPREADSHEET_ID`) with your own tracking sheet. It needs the columns `Author`, `date`, `original post` and `Rewrite post ` (note the trailing space). `Author` and `date` read the actor's `authorName` and `postedAtISO` fields and stay blank if your actor version names them differently.
+5. **Error handling** — import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
 
 ## Error handling
 
-No dedicated error-handling nodes are present. A failed Apify run, LLM call, or sheet write will fail the execution with no retry or alerting.
+- The AI steps try up to three times, so one badly formed answer does not end the run. **Run an Actor and get dataset** has no automatic retry, because every Apify run costs money.
+- A failed step stops the run and your error workflow tells you which step it was and why.
 
 ---
 

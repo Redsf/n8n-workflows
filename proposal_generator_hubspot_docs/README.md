@@ -10,9 +10,9 @@ Built for agencies, consultancies and accounting firms that rebuild the same pro
 
 ## What it does
 
-1. **Deal Reached Proposal** (Webhook) receives `dealId` from a HubSpot workflow, and **Proposal Settings** (Set) holds the template, output folder, sender and next stage ID.
+1. **Deal Reached Proposal** (Webhook) receives `dealId` from a HubSpot workflow, and **Proposal Settings** (Set) holds the template, output folder, sender and next stage ID. **Has Deal ID?** (If) stops a call without one.
 2. **Get Deal and Associations** (HTTP Request) calls the HubSpot API. **Has Line Items and Contact?** (If) sends incomplete deals to **Ask Rep to Fix Deal** (Slack) instead of failing.
-3. **Get Line Items** and **Get Primary Contact** (HTTP Request) fetch the details, and **Build Proposal Data** (Code) formats the line items, total, dates and file name. **Contact Has Email?** (If) sends missing emails to **Ask for Contact Email** (Slack).
+3. **Get Line Items** and **Get Primary Contact** (HTTP Request) fetch the details, and **Build Proposal Data** (Code) formats the line items, total, dates and file name. **Contact Has Email?** (If) sends missing emails to **Ask for Contact Email** (Slack). **Skip Repeat Deal Today** (Remove Duplicates) stops a second proposal if HubSpot sends the same deal twice in a day.
 4. **Copy Proposal Template** (Google Drive) and **Fill Placeholders** (Google Docs) create the client's document. **Approve Proposal** (Slack) posts the draft link to `#proposals` and waits up to 3 days.
 5. **Approved?** (If) splits two ways:
    - Approved: **Export as PDF** (Google Drive), **Email Proposal** (Gmail) with the PDF attached, **Move Deal to Proposal Sent** (HubSpot) and **Confirm Sent** (Slack).
@@ -22,6 +22,7 @@ Built for agencies, consultancies and accounting firms that rebuild the same pro
 
 ```bash
 curl -X POST https://YOUR-N8N/webhook/proposal-ready \
+  -H 'X-Webhook-Key: <your key>' \
   -H "Content-Type: application/json" -d '{"dealId":"4401"}'
 ```
 
@@ -35,7 +36,13 @@ Template placeholders: `{{client_name}}`, `{{client_company}}`, `{{deal_name}}`,
 4. **Google Drive** and **Google Docs** — connect accounts on **Copy Proposal Template**, **Export as PDF** and **Fill Placeholders**.
 5. **Gmail** — connect an account on **Email Proposal**.
 6. **Slack** — connect an account on the Slack nodes and point them at your own channel (currently `#proposals`).
-7. **Error handling** — import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
+7. **Webhook key** — on **Deal Reached Proposal**, create a *Header Auth* credential: name `X-Webhook-Key`, value a long random text. In the HubSpot workflow, add it to the webhook as a request header. If your tool cannot send headers, switch the node to *Basic Auth* and put the login in the address: `https://user:password@YOUR-N8N/webhook/...`. Calls without the key are refused.
+8. **Error handling** — import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
+
+## Error handling
+
+- If the deal cannot be moved after the proposal is sent, the Slack message says so.
+- If a Slack message fails after three tries, the run is marked as failed and your error workflow tells you.
 
 ---
 

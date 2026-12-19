@@ -29,7 +29,9 @@ Built for ecommerce brands running Shopify that want to win back abandoned check
 
 ## Error handling
 
-**Check Order Status** retries up to 3 times before failing; **Send Recovery Email** retries up to 2 times; **Send Recovery WhatsApp** retries up to 2 times and is set to continue on failure so a WhatsApp delivery issue doesn't block the email leg. A dedicated **Error Trigger** posts the failing node and message to an ops Slack channel via **Notify Ops**.
+- **Skip Repeat Checkout** (Remove Duplicates) stops a second reminder if Shopify sends the same checkout twice.
+- **Check Order Status** tries up to 3 times, the email and WhatsApp steps up to 2 times.
+- A failed email never blocks WhatsApp, or the other way round. **Report Failed Reminders** then marks the run as failed, and the **Error Trigger** posts it to Slack through **Notify Ops**.
 
 ---
 

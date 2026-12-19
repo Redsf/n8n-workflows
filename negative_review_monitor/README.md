@@ -21,6 +21,12 @@ Built for restaurants, cafes and hospitality venues that want a fast heads-up on
 1. **HTTP Request** — set your actual review source endpoint in place of the placeholder `https://YOUR_REVIEW_API/reviews` in **Fetch Latest Reviews**, and add authentication if the API requires it.
 2. **Slack** — the OAuth2 credential is already wired on **Alert Manager** (channel "review-alerts"); confirm it points at your workspace and the manager/team channel you actually want alerts in.
 3. Adjust the rating cutoff (currently `<= 3`) in **Filter Negative Reviews** if you only want to flag 1 and 2 star reviews.
+4. **Error handling** — import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
+
+## Error handling
+
+- **Fetch Latest Reviews** tries up to three times.
+- If one Slack alert fails, the others still go out. **Report Failed Alerts** then marks the run as failed and your error workflow gets the text of the reviews you missed.
 
 ---
 

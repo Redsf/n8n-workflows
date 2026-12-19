@@ -24,6 +24,10 @@ Not applicable — this workflow polls Gmail every 15 minutes rather than receiv
 2. **Slack** — connect an account on **Alert Rep of Reply** (currently `#lead-revival`).
 3. **Error handling** — import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
 
+## Error handling
+
+- If a reply cannot be marked as read after three tries, the run is marked as failed and your error workflow tells you.
+
 ---
 
 <!-- ARCHITECTURE:START -->

@@ -18,7 +18,15 @@
       "parameters": {
         "httpMethod": "POST",
         "path": "missed-call",
-        "responseMode": "responseNode"
+        "responseMode": "responseNode",
+        "authentication": "basicAuth",
+        "options": {}
+      },
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Webhook login"
+        }
       }
     },
     {
@@ -191,7 +199,7 @@
       "type": "n8n-nodes-base.hubspot",
       "typeVersion": 2.2,
       "position": [
-        1360,
+        1584,
         396
       ],
       "parameters": {
@@ -253,7 +261,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1584,
+        1808,
         396
       ],
       "parameters": {
@@ -284,7 +292,7 @@
       "type": "n8n-nodes-base.twilio",
       "typeVersion": 1,
       "position": [
-        1808,
+        2032,
         300
       ],
       "parameters": {
@@ -298,7 +306,7 @@
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 2000,
-      "onError": "continueRegularOutput"
+      "onError": "continueErrorOutput"
     },
     {
       "id": "05aa651e-2510-4061-8fab-2a6b68ae0d98",
@@ -306,7 +314,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2032,
+        2256,
         396
       ],
       "parameters": {
@@ -337,7 +345,7 @@
       "type": "n8n-nodes-base.twilio",
       "typeVersion": 1,
       "position": [
-        1808,
+        2032,
         492
       ],
       "parameters": {
@@ -351,7 +359,7 @@
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 2000,
-      "onError": "continueRegularOutput"
+      "onError": "continueErrorOutput"
     },
     {
       "id": "a52e5b24-9bc4-428c-adf8-a4fa80774b45",
@@ -384,7 +392,7 @@
       "type": "n8n-nodes-base.hubspot",
       "typeVersion": 2.2,
       "position": [
-        2256,
+        2480,
         332
       ],
       "parameters": {
@@ -395,7 +403,7 @@
         "dueDate": "={{ (() => { const s = $('Business Settings').item.json; const now = $now.setZone(s.timezone); if ($('Normalize Call').item.json.duringHours) return now.plus({ minutes: 30 }).toFormat('yyyy-MM-dd HH:mm:ss'); let d = now.hour < s.openHour ? now : now.plus({ days: 1 }); if (d.weekday > 5) d = d.plus({ days: 8 - d.weekday }); return d.set({ hour: s.openHour, minute: 30, second: 0 }).toFormat('yyyy-MM-dd HH:mm:ss'); })() }}",
         "metadata": {
           "subject": "=Call back {{ $('Find Caller in HubSpot').item.json.properties?.firstname ?? '' }} {{ $('Find Caller in HubSpot').item.json.properties?.lastname ?? '' }} (missed call)",
-          "body": "=Missed call from {{ $('Normalize Call').item.json.callerPhone }} at {{ $('Normalize Call').item.json.calledAt }} ({{ $('Normalize Call').item.json.callStatus }}). An automatic text with the booking link was sent.",
+          "body": "=Missed call from {{ $('Normalize Call').item.json.callerPhone }} at {{ $('Normalize Call').item.json.calledAt }} ({{ $('Normalize Call').item.json.callStatus }}). {{ $json.error ? 'The automatic text could not be sent.' : 'An automatic text with the booking link was sent.' }}",
           "forObjectType": "CONTACT",
           "status": "NOT_STARTED"
         },
@@ -414,7 +422,7 @@
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 2000,
-      "onError": "continueRegularOutput"
+      "onError": "continueErrorOutput"
     },
     {
       "id": "5b0bda5f-05df-4758-bb03-dac8faeb5e45",
@@ -422,7 +430,7 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.7,
       "position": [
-        2480,
+        2704,
         396
       ],
       "parameters": {
@@ -436,7 +444,7 @@
           "value": "missed-calls"
         },
         "messageType": "text",
-        "text": "=:telephone_receiver: *Missed call* from {{ $('Normalize Call').item.json.callerPhone }}\n{{ $('Find Caller in HubSpot').item.json.id ? 'Known contact: *' + ($('Find Caller in HubSpot').item.json.properties?.firstname ?? '') + ' ' + ($('Find Caller in HubSpot').item.json.properties?.lastname ?? '') + '* (' + ($('Find Caller in HubSpot').item.json.properties?.company ?? 'no company') + '). Callback task created in HubSpot.' : 'New number, not in HubSpot yet.' }}\n{{ $('Normalize Call').item.json.duringHours ? 'Open hours: please call back within 30 minutes.' : 'After hours: call back first thing when you open.' }}\nAuto text with booking link sent.",
+        "text": "=:telephone_receiver: *Missed call* from {{ $('Normalize Call').item.json.callerPhone }}\n{{ $('Find Caller in HubSpot').item.json.id ? 'Known contact: *' + ($('Find Caller in HubSpot').item.json.properties?.firstname ?? '') + ' ' + ($('Find Caller in HubSpot').item.json.properties?.lastname ?? '') + '* (' + ($('Find Caller in HubSpot').item.json.properties?.company ?? 'no company') + '). ' + (($('Create Callback Task').isExecuted && $('Create Callback Task').all(1).length > 0) ? 'The callback task could NOT be created, please add it.' : 'Callback task created in HubSpot.') + '' : 'New number, not in HubSpot yet.' }}\n{{ $('Normalize Call').item.json.duringHours ? 'Open hours: please call back within 30 minutes.' : 'After hours: call back first thing when you open.' }}\n{{ (($('Text Back (Open Hours)').isExecuted && $('Text Back (Open Hours)').all(1).length > 0) || ($('Text Back (After Hours)').isExecuted && $('Text Back (After Hours)').all(1).length > 0)) ? ':warning: The automatic text could NOT be sent.' : 'Auto text with booking link sent.' }}",
         "otherOptions": {
           "includeLinkToWorkflow": false
         }
@@ -450,7 +458,7 @@
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 2000,
-      "onError": "continueRegularOutput"
+      "onError": "continueErrorOutput"
     },
     {
       "id": "063447ad-d965-4592-87d7-7cb768a73cec",
@@ -458,7 +466,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        2704,
+        2928,
         396
       ],
       "parameters": {
@@ -518,7 +526,7 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        2928,
+        3152,
         396
       ],
       "parameters": {
@@ -551,8 +559,36 @@
       },
       "retryOnFail": true,
       "maxTries": 3,
-      "waitBetweenTries": 2000,
-      "onError": "continueRegularOutput"
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "0c36ae9e-7d1e-55e8-aa47-4469c24c0435",
+      "name": "Skip Repeat Call",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        1360,
+        396
+      ],
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "logic": "removeItemsWithAlreadySeenKeyValues",
+        "dedupeValue": "={{ $('Normalize Call').item.json.callSid || $execution.id }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "c0ad9fad-8fbd-57db-ae6a-ee272f6c167e",
+      "name": "Report Failed Alert",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        3152,
+        620
+      ],
+      "parameters": {
+        "errorMessage": "={{ $input.all().length }} item(s) not finished. First problem: {{ $json.error?.message ?? $json.error ?? 'unknown error' }}"
+      }
     }
   ],
   "active": false,
@@ -620,7 +656,7 @@
       "main": [
         [
           {
-            "node": "Find Caller in HubSpot",
+            "node": "Skip Repeat Call",
             "type": "main",
             "index": 0
           }
@@ -664,6 +700,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Known Contact?",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -693,11 +736,25 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Known Contact?",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
     "Create Callback Task": {
       "main": [
+        [
+          {
+            "node": "Alert Team",
+            "type": "main",
+            "index": 0
+          }
+        ],
         [
           {
             "node": "Alert Team",
@@ -715,6 +772,18 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Build Call Log Row",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Report Failed Alert",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -723,6 +792,17 @@
         [
           {
             "node": "Log Missed Call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip Repeat Call": {
+      "main": [
+        [
+          {
+            "node": "Find Caller in HubSpot",
             "type": "main",
             "index": 0
           }

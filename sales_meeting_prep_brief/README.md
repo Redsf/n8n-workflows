@@ -47,6 +47,11 @@ From a test run with one sample meeting and sample HubSpot and website data:
 - **Says "unknown".** The brief never fills gaps with guesses about a person or a deal.
 - **One message a day.** All briefs arrive together, not one ping per meeting.
 
+## Error handling
+
+- If HubSpot or the company website cannot be read, the brief says so instead of claiming the guest is not in your CRM.
+- WhatsApp and email are sent separately, so one failing never blocks the other. **Report Failed Brief** then marks the run as failed and your error workflow tells you.
+
 ---
 
 <!-- ARCHITECTURE:START -->

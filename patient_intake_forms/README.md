@@ -34,6 +34,10 @@ Built for dental, chiropractic, physio and small medical practices where new pat
 - **Slack gets a reference, not a record.** The front desk sees the appointment ID and what to confirm; details stay in the sheet.
 - **The calendar is the source.** Appointments come from your booking calendar and are marked done there, so nobody is emailed twice.
 
+## Error handling
+
+- The form answers are saved first. If the calendar entry cannot be read or updated after that, the front desk message says so, and the entry is left as it was.
+
 ---
 
 <!-- ARCHITECTURE:START -->

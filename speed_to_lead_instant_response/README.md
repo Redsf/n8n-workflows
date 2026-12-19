@@ -24,6 +24,7 @@ Built for service businesses (accounting, insurance, real estate, agencies) wher
 
 ```bash
 curl -X POST https://YOUR-N8N/webhook/speed-to-lead \
+  -H 'X-Webhook-Key: <your key>' \
   -H "Content-Type: application/json" \
   -d '{"firstName":"Dana","lastName":"Whitfield","email":"dana@whitfieldcpa.com","phone":"(619) 555-0142","company":"Whitfield CPA","message":"Need help automating client intake","source":"website"}'
 ```
@@ -36,7 +37,13 @@ curl -X POST https://YOUR-N8N/webhook/speed-to-lead \
 4. **Twilio** — connect an account on **Send Instant SMS**. The number must be SMS-enabled (A2P 10DLC registered for US numbers).
 5. **Slack** — connect an account on **Alert Sales Rep** and **Escalate Unanswered Lead**, and point them at your own channel (currently `#new-leads`).
 6. **Google Sheets** — connect an account on **Log First Touch** and replace the placeholder document ID (`REPLACE_WITH_SPREADSHEET_ID`) with your own sheet.
-7. **Error handling** — import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
+7. **Webhook key** — on **New Lead Webhook**, create a *Header Auth* credential: name `X-Webhook-Key`, value a long random text. Send it from your website server or form tool as a header. If your tool cannot send headers, switch the node to *Basic Auth* and put the login in the address: `https://user:password@YOUR-N8N/webhook/...`. Calls without the key are refused.
+8. **Error handling** — import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
+
+## Error handling
+
+- If the email, text or HubSpot task fails, the run carries on and the Slack message to the rep says which one did not work.
+- If the Slack alert or the log fails, the 15-minute check still runs. **Collect Failures** waits for it, then **Report Failed Steps** marks the run as failed, so your error workflow tells you.
 
 ---
 

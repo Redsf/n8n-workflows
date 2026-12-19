@@ -29,13 +29,13 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        224,
+        672,
         96
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Stripe sends invoice.payment_failed on every retry. Only the first attempt starts a recovery sequence.\nconst e = $input.first().json.body || {};\nconst inv = e.data?.object || {};\nif (e.type !== 'invoice.payment_failed' || inv.attempt_count !== 1 || !inv.customer_email) return [];\nreturn [{ json: { invoiceId: inv.id, email: inv.customer_email, name: inv.customer_name || '', firstName: (inv.customer_name || 'there').split(' ')[0],\n  phone: inv.customer_phone || '', amount: (inv.amount_due / 100).toFixed(2), currency: String(inv.currency || 'usd').toUpperCase(),\n  payLink: inv.hosted_invoice_url, businessName: 'Your Company', smsFromNumber: '+15550000000' } }];"
+        "jsCode": "// Stripe sends invoice.payment_failed on every retry. Only the first attempt starts a recovery sequence.\n// The event comes from Stripe itself, not from the webhook body, so a made-up call cannot start a sequence.\nconst e = $input.first().json || {};\nconst inv = e.data?.object || {};\nif (e.type !== 'invoice.payment_failed' || inv.attempt_count !== 1 || !inv.customer_email) return [];\nreturn [{ json: { invoiceId: inv.id, email: inv.customer_email, name: inv.customer_name || '', firstName: (inv.customer_name || 'there').split(' ')[0],\n  phone: inv.customer_phone || '', amount: (inv.amount_due / 100).toFixed(2), currency: String(inv.currency || 'usd').toUpperCase(),\n  payLink: inv.hosted_invoice_url, businessName: 'Your Company', smsFromNumber: '+15550000000' } }];"
       }
     },
     {
@@ -44,7 +44,7 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        448,
+        1120,
         96
       ],
       "parameters": {
@@ -72,7 +72,7 @@
       "type": "n8n-nodes-base.twilio",
       "typeVersion": 1,
       "position": [
-        672,
+        1568,
         96
       ],
       "parameters": {
@@ -90,7 +90,7 @@
           "name": "Twilio"
         }
       },
-      "onError": "continueRegularOutput"
+      "onError": "continueErrorOutput"
     },
     {
       "id": "9c20c486-b846-43e0-9bb8-a33aca152c67",
@@ -98,7 +98,7 @@
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
       "position": [
-        896,
+        2016,
         96
       ],
       "parameters": {
@@ -114,7 +114,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1120,
+        2240,
         96
       ],
       "parameters": {
@@ -129,7 +129,10 @@
           "id": "REPLACE_WITH_CREDENTIAL_ID",
           "name": "Stripe"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "82e1c79b-478d-4961-b529-02787a1d2bdd",
@@ -137,7 +140,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1344,
+        2464,
         96
       ],
       "parameters": {
@@ -168,7 +171,7 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        1568,
+        2688,
         0
       ],
       "parameters": {
@@ -196,7 +199,7 @@
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
       "position": [
-        1792,
+        2912,
         0
       ],
       "parameters": {
@@ -212,7 +215,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        2016,
+        3136,
         0
       ],
       "parameters": {
@@ -227,7 +230,10 @@
           "id": "REPLACE_WITH_CREDENTIAL_ID",
           "name": "Stripe"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "23160d58-2b87-48a7-bcee-d55bbbec363b",
@@ -235,7 +241,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2240,
+        3360,
         0
       ],
       "parameters": {
@@ -266,7 +272,7 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        2464,
+        3584,
         0
       ],
       "parameters": {
@@ -299,7 +305,7 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        2688,
+        3808,
         192
       ],
       "parameters": {
@@ -335,6 +341,153 @@
           "name": "Google Sheets account"
         }
       }
+    },
+    {
+      "id": "e2919763-e83c-5b50-ae34-4b3479a8ea18",
+      "name": "Is Payment Failure?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        224,
+        96
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "13711d15-6c28-5fa1-a4cd-5c92c0dc34fe",
+              "leftValue": "={{ /^evt_/.test($json.body?.id ?? '') && $json.body?.type === 'invoice.payment_failed' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "656e212e-0751-54a7-a38a-36b00a9f7386",
+      "name": "Fetch Event from Stripe",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        448,
+        96
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.stripe.com/v1/events/{{ $json.body.id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "stripeApi",
+        "options": {}
+      },
+      "credentials": {
+        "stripeApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Stripe"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "085e0132-0cbd-57a0-ab3f-c6a706d667c7",
+      "name": "Skip Repeat Invoice",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        896,
+        96
+      ],
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "logic": "removeItemsWithAlreadySeenKeyValues",
+        "dedupeValue": "={{ $json.invoiceId || $execution.id }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "f00daa26-3c20-5271-a87f-0c7347917df5",
+      "name": "Has Phone Number?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1344,
+        96
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1864a72-2447-54c0-ab5f-4551db6bbccb",
+              "leftValue": "={{ !!$('Read Stripe Event').item.json.phone }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "24a806cb-4b8e-5984-ada2-d45e3416eb34",
+      "name": "Alert: Text Not Sent",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1792,
+        -64
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "billing"
+        },
+        "messageType": "text",
+        "text": "=:warning: The card update text to {{ $('Read Stripe Event').item.json.name }} ({{ $('Read Stripe Event').item.json.phone }}) could not be sent. The email did go out. Invoice {{ $('Read Stripe Event').item.json.invoiceId }}.",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      },
+      "webhookId": "531b1181-09c1-5c53-a077-6fde508af05b",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
     }
   ],
   "active": false,
@@ -352,7 +505,7 @@
       "main": [
         [
           {
-            "node": "Read Stripe Event",
+            "node": "Is Payment Failure?",
             "type": "main",
             "index": 0
           }
@@ -363,7 +516,7 @@
       "main": [
         [
           {
-            "node": "Email Card Update Link",
+            "node": "Skip Repeat Invoice",
             "type": "main",
             "index": 0
           }
@@ -374,7 +527,7 @@
       "main": [
         [
           {
-            "node": "Text Card Update Link",
+            "node": "Has Phone Number?",
             "type": "main",
             "index": 0
           }
@@ -386,6 +539,13 @@
         [
           {
             "node": "Wait 3 Days",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Alert: Text Not Sent",
             "type": "main",
             "index": 0
           }
@@ -488,6 +648,76 @@
         [
           {
             "node": "Log Recovery Outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Payment Failure?": {
+      "main": [
+        [
+          {
+            "node": "Fetch Event from Stripe",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Fetch Event from Stripe": {
+      "main": [
+        [
+          {
+            "node": "Read Stripe Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip Repeat Invoice": {
+      "main": [
+        [
+          {
+            "node": "Email Card Update Link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Phone Number?": {
+      "main": [
+        [
+          {
+            "node": "Text Card Update Link",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait 3 Days",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert: Text Not Sent": {
+      "main": [
+        [
+          {
+            "node": "Wait 3 Days",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait 3 Days",
             "type": "main",
             "index": 0
           }

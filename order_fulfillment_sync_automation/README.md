@@ -36,11 +36,15 @@ This workflow has two independent triggers.
 4. **Gmail** — connect an account on **Notify Customer (Email)**.
 5. **WhatsApp Business Cloud** — connect your credential on **Notify Customer (WhatsApp)** and **Notify Stage Update**, and replace `REPLACE_WITH_PHONE_NUMBER_ID` with your WhatsApp phone number ID. Both messages use WhatsApp templates that you create and get approved first.
 6. **Postgres** — connect your database on **Get In-Transit Orders**, **Save Shipment** and **Update Shipment Record**; they expect a `shipments` table with `order_id`, `tracking_number`, `last_stage`, `delivered` and `phone` columns.
-7. **Slack** — connect an account on **Flag Ops (Booking Failed)** and **Notify Ops (Error)**, and replace `REPLACE_WITH_CHANNEL_ID` with your ops-fulfillment channel.
+7. **Slack** — connect an account on **Flag Ops (Booking Failed)**, **Flag Ops (Update Not Sent)** and **Notify Ops (Error)**, and replace `REPLACE_WITH_CHANNEL_ID` with your ops-fulfillment channel.
 
 ## Error handling
 
-**Book Courier** retries up to 3 times and continues on failure so a booking error routes to **Flag Ops (Booking Failed)** instead of stopping the workflow. **Update Order Tracking** and **Get Courier Status** each retry up to 3 times. **Notify Customer (WhatsApp)** continues on failure so a messaging error doesn't block the email notification. A dedicated **Error Trigger** posts the failing node and message to Slack via **Notify Ops (Error)**.
+- **Skip Repeat Order** (Remove Duplicates) stops a second courier booking if Shopify sends the same order twice.
+- **Book Courier** tries up to 3 times and sends the order ID as an `Idempotency-Key`, so a courier that supports it will not book twice. Check that yours does, or turn the retry off. If booking fails, **Flag Ops (Booking Failed)** posts the order to Slack.
+- A failed email or WhatsApp message never blocks the other one. **Report Failed Messages** then marks the run as failed. Customers without a phone number skip WhatsApp.
+- In the delivery check, a failed update goes to **Flag Ops (Update Not Sent)** and the next shipment is still checked.
+- Any other failure reaches Slack through the **Error Trigger** and **Notify Ops (Error)**.
 
 ---
 

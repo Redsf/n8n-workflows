@@ -14,9 +14,16 @@
         "httpMethod": "POST",
         "path": "supabase-storage-upload",
         "responseMode": "onReceived",
-        "options": {}
+        "options": {},
+        "authentication": "headerAuth"
       },
-      "webhookId": "fd2d8430-5381-4595-a364-e10b5eacb770"
+      "webhookId": "fd2d8430-5381-4595-a364-e10b5eacb770",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Webhook key"
+        }
+      }
     },
     {
       "id": "4def497e-f124-4b80-a262-242782944b86",

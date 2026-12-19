@@ -7,7 +7,8 @@
         "httpMethod": "POST",
         "path": "job-completed",
         "responseMode": "responseNode",
-        "options": {}
+        "options": {},
+        "authentication": "headerAuth"
       },
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
@@ -17,7 +18,13 @@
       ],
       "id": "08038ced-19bc-5825-abf9-bad6a6731491",
       "name": "Job Completed",
-      "webhookId": "33bdb0f7-3057-5a77-bded-80e97452d031"
+      "webhookId": "33bdb0f7-3057-5a77-bded-80e97452d031",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Webhook key"
+        }
+      }
     },
     {
       "parameters": {
@@ -378,7 +385,7 @@
       "type": "n8n-nodes-base.quickbooks",
       "typeVersion": 1,
       "position": [
-        2240,
+        2464,
         208
       ],
       "id": "bdbee8d8-a2b5-5504-92dd-70a5d284ea98",
@@ -400,7 +407,7 @@
       "type": "n8n-nodes-base.quickbooks",
       "typeVersion": 1,
       "position": [
-        2464,
+        2688,
         208
       ],
       "id": "3a22554e-1706-54a9-8d4c-16b9e9ddfdad",
@@ -499,7 +506,7 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        2688,
+        2912,
         208
       ],
       "id": "09b4995c-6450-5c48-a1c4-aa8ce4482c32",
@@ -531,7 +538,7 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        2912,
+        3136,
         208
       ],
       "id": "ecbed524-75ee-5dc7-8e8e-88cc752d7da2",
@@ -564,7 +571,7 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        2240,
+        2464,
         400
       ],
       "id": "110634cc-d575-50b2-95dd-eeadf3910ec5",
@@ -576,6 +583,22 @@
         }
       },
       "webhookId": "32159838-2c76-40ae-a2b3-bbd0017531ad"
+    },
+    {
+      "id": "b9c1f6df-6569-5f87-a437-3e6b6940d8ff",
+      "name": "Skip Repeat Job",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        208
+      ],
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "logic": "removeItemsWithAlreadySeenKeyValues",
+        "dedupeValue": "={{ $('Normalize Job').item.json.jobId || $execution.id }}",
+        "options": {}
+      }
     }
   ],
   "connections": {
@@ -707,7 +730,7 @@
       "main": [
         [
           {
-            "node": "Create Invoice",
+            "node": "Skip Repeat Job",
             "type": "main",
             "index": 0
           }
@@ -748,6 +771,17 @@
         [
           {
             "node": "Post to Billing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip Repeat Job": {
+      "main": [
+        [
+          {
+            "node": "Create Invoice",
             "type": "main",
             "index": 0
           }

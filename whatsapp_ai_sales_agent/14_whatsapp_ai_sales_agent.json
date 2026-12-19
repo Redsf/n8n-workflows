@@ -75,7 +75,7 @@
       "name": "Sales Agent",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "position": [
-        320,
+        544,
         -80
       ],
       "parameters": {
@@ -93,7 +93,7 @@
       "name": "OpenAI Chat Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "position": [
-        280,
+        504,
         120
       ],
       "parameters": {
@@ -117,7 +117,7 @@
       "name": "Session Memory",
       "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
       "position": [
-        460,
+        684,
         120
       ],
       "parameters": {
@@ -132,7 +132,7 @@
       "name": "Product Catalog (RAG Tool)",
       "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
       "position": [
-        620,
+        844,
         120
       ],
       "parameters": {
@@ -159,7 +159,7 @@
       "name": "Catalog Embeddings",
       "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
       "position": [
-        640,
+        864,
         300
       ],
       "parameters": {
@@ -178,7 +178,7 @@
       "name": "Check Availability (Tool)",
       "type": "n8n-nodes-base.googleCalendarTool",
       "position": [
-        920,
+        1144,
         160
       ],
       "parameters": {
@@ -208,7 +208,7 @@
       "name": "Book Appointment (Tool)",
       "type": "n8n-nodes-base.googleCalendarTool",
       "position": [
-        1100,
+        1324,
         160
       ],
       "parameters": {
@@ -238,7 +238,7 @@
       "name": "Parse Handoff Flag",
       "type": "n8n-nodes-base.code",
       "position": [
-        720,
+        944,
         -80
       ],
       "parameters": {
@@ -251,7 +251,7 @@
       "name": "Needs Human?",
       "type": "n8n-nodes-base.if",
       "position": [
-        960,
+        1184,
         -80
       ],
       "parameters": {
@@ -283,7 +283,7 @@
       "name": "Route to Human",
       "type": "n8n-nodes-base.slack",
       "position": [
-        1220,
+        1444,
         -200
       ],
       "parameters": {
@@ -312,7 +312,7 @@
       "name": "Reply on WhatsApp",
       "type": "n8n-nodes-base.whatsApp",
       "position": [
-        1220,
+        1444,
         0
       ],
       "parameters": {
@@ -372,6 +372,22 @@
         }
       },
       "typeVersion": 2.3
+    },
+    {
+      "id": "5153e1c8-c677-56f4-a157-6b7ccedd2641",
+      "name": "Skip Repeat Message",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        304,
+        -80
+      ],
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "logic": "removeItemsWithAlreadySeenKeyValues",
+        "dedupeValue": "={{ $json.messages[0].id || $execution.id }}",
+        "options": {}
+      }
     }
   ],
   "active": false,
@@ -398,7 +414,7 @@
       "main": [
         [
           {
-            "node": "Sales Agent",
+            "node": "Skip Repeat Message",
             "type": "main",
             "index": 0
           }
@@ -528,6 +544,17 @@
         [
           {
             "node": "Notify Ops",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip Repeat Message": {
+      "main": [
+        [
+          {
+            "node": "Sales Agent",
             "type": "main",
             "index": 0
           }

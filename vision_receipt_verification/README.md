@@ -23,7 +23,7 @@ Built for hospitality finance and operations teams that need to verify guest rec
 
 ## Sample request
 
-Send a POST to the webhook with a body like this:
+Send a POST to the webhook with your `X-Webhook-Key` header and a body like this:
 
 ```json
 {
@@ -50,6 +50,7 @@ The image URL must be publicly reachable by the OpenAI API.
 1. **OpenAI** connect your key in the GPT Vision Extract node.
 2. **Slack** connect your account in Flag For Review and Alert Engineering.
 3. **Google Sheets** connect in Record Result and set your sheet id with a tab named Verifications.
+4. **Webhook key** — on **Document Upload Webhook**, create a *Header Auth* credential: name `X-Webhook-Key`, value a long random text. Send it as a header from the tool that calls this webhook. If your tool cannot send headers, switch the node to *Basic Auth* and put the login in the address: `https://user:password@YOUR-N8N/webhook/...`. Calls without the key are refused.
 
 ## Error handling
 

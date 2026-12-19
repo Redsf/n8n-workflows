@@ -31,7 +31,8 @@ From a test run with a sample finance policy:
 4. **Supabase** — connect a service-role credential on **Download from Storage**, **Index in Supabase** and **Search Team Docs**.
 5. **Embeddings** — connect an OpenAI account on both embeddings nodes.
 6. **Anthropic** — connect an account on **Claude Model**.
-7. **Error handling** — import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
+7. **Webhook key** — on **New File in Storage**, create a *Header Auth* credential: name `X-Webhook-Key`, value a long random text. In Supabase, add it under *HTTP Headers* of the database webhook. Calls without the key are refused.
+8. **Error handling** — import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
 
 ## Design choices
 

@@ -15,8 +15,8 @@ Built for creators, agencies and communities who want a curated topic digest wit
 1. Three entry points feed one flow: **Subscribe Form** (n8n Form), **Unsubscribe Link** (Webhook) and **Every Morning 7am** (Schedule). **Digest Settings** (Set) holds the sheet ID, unsubscribe URL and article cap, and notes which entry started the run.
 2. **Route by Entry** (Switch) sends each run to its branch:
    - *Sign-up:* **Clean Sign-up** (Code) normalises the email and creates a random unsubscribe token → **Save Subscriber** (Google Sheets, update by email) → **Send Welcome Email** (Gmail).
-   - *Unsubscribe:* **Mark Unsubscribed** (Google Sheets, matched by token) → **Show Goodbye Page**.
-   - *Daily send:* **Load Topic Feeds** and **Load Subscribers** (Google Sheets) → **Group Due Readers by Topic** (Code; weekly readers only on Mondays) → **One Topic at a Time** (Loop) → **Read Topic Feed** (RSS) → **Pick Fresh Articles** (Code) → **Any News?** (If) → **Write Digest with AI** (Basic LLM Chain with **Claude Model**) → **One Email per Reader** (Code) → **Send Digest** (Gmail).
+   - *Unsubscribe:* **Valid Link?** (If) checks the token in the link → **Mark Unsubscribed** (Google Sheets, matched by token) → **Show Goodbye Page**. A link without a proper token gets **Show Broken Link Page**.
+   - *Daily send:* **Load Topic Feeds** and **Load Subscribers** (Google Sheets) → **Group Due Readers by Topic** (Code; weekly readers only on Mondays) → **One Topic at a Time** (Loop) → **Read Topic Feed** (RSS) → **Pick Fresh Articles** (Code) → **Any News?** (If) → **Write Digest with AI** (Basic LLM Chain with **Claude Model**) → **One Email per Reader** (Code) → **Send Digest** (Gmail). When all topics are done, **Find Topics Without a Feed** and **Report Missing Feeds** mark the run as failed if a topic has readers but no feed.
 
 ## Sample digest
 
@@ -44,6 +44,12 @@ From a test run against a live AI news feed (one active reader; an unsubscribed 
 - **One AI call per topic, not per reader.** Cost stays flat as the list grows.
 - **Unguessable unsubscribe links.** Tokens, not email addresses, in every link.
 - **Quiet days are skipped.** No news, no email.
+
+## Error handling
+
+- **Send Digest** has no automatic retry on purpose. A retry repeats the whole list, so some readers would get the same digest twice.
+- The unsubscribe link stays open to everyone, because readers click it from their email. The 32-character token in each link is what protects it.
+- A failed step stops the run and your error workflow tells you which step it was and why.
 
 ---
 

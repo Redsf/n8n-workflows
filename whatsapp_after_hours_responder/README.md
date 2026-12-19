@@ -13,7 +13,7 @@ Built for small businesses that get WhatsApp questions at night and don't want c
 ## What it does
 
 1. **New WhatsApp Message** (WhatsApp Trigger) → **Business Settings** (Set) holds the business name, timezone, opening hours and days, FAQ sheet and staff channel.
-2. **Is it a Text Message?** (If) skips status updates, images and other non-text events.
+2. **Is it a Text Message?** (If) skips status updates, images and other non-text events. **Skip Repeat Message** (Remove Duplicates) drops a message that WhatsApp delivers twice.
 3. **Check Opening Hours** (Set) works out the local time in your timezone → **Open Now?** (If).
 4. Open: **Pass to Staff on Slack** posts the message so a person replies.
 5. Closed: **After-Hours Assistant** (AI Agent with **Claude Model**, **Chat Memory** per phone number and the **Look Up FAQ** Google Sheets tool) answers only from the FAQ. It never invents prices or promises and never takes payments or bookings.

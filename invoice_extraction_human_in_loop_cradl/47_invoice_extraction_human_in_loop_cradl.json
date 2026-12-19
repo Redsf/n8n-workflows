@@ -266,7 +266,15 @@
             "disapproveLabel": "Send to Manual Entry"
           }
         },
-        "options": {}
+        "options": {
+          "limitWaitTime": {
+            "values": {
+              "limitType": "afterTimeInterval",
+              "resumeAmount": 2,
+              "resumeUnit": "days"
+            }
+          }
+        }
       },
       "credentials": {
         "slackApi": {
@@ -576,7 +584,7 @@
           "value": "finance"
         },
         "messageType": "text",
-        "text": "=This invoice was not recorded. Please enter it by hand:\nVendor: {{ $('Duplicate Check').first().json.vendorName }}\nInvoice: {{ $('Duplicate Check').first().json.invoiceNumber }}\nEmail: {{ $('One Invoice at a Time').first().json.subject }}",
+        "text": "=This invoice was not recorded ({{ $json.data?.approved === false ? 'declined' : 'nobody answered within 2 days' }}). Please enter it by hand:\nVendor: {{ $('Duplicate Check').first().json.vendorName }}\nInvoice: {{ $('Duplicate Check').first().json.invoiceNumber }}\nEmail: {{ $('One Invoice at a Time').first().json.subject }}",
         "otherOptions": {
           "includeLinkToWorkflow": false
         }
@@ -877,7 +885,7 @@
   "settings": {
     "binaryMode": "separate",
     "executionOrder": "v1",
-    "errorWorkflow": "YNjXTXnvpFdWW1Ao"
+    "errorWorkflow": ""
   },
   "versionId": "caf4b6b3-8b5d-4a5c-b7e6-a50bf4f92c83"
 }

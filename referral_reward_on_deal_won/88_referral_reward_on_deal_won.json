@@ -18,7 +18,15 @@
       "parameters": {
         "httpMethod": "POST",
         "path": "referral-deal-won",
-        "responseMode": "onReceived"
+        "responseMode": "onReceived",
+        "authentication": "headerAuth",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Webhook key"
+        }
       }
     },
     {
@@ -75,7 +83,7 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        688,
+        1136,
         396
       ],
       "parameters": {
@@ -127,7 +135,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        912,
+        1360,
         396
       ],
       "parameters": {
@@ -158,7 +166,7 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.7,
       "position": [
-        1136,
+        1584,
         300
       ],
       "parameters": {
@@ -193,7 +201,7 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        1360,
+        1808,
         300
       ],
       "parameters": {
@@ -217,7 +225,7 @@
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 2000,
-      "onError": "continueRegularOutput"
+      "onError": "continueErrorOutput"
     },
     {
       "id": "82ad09b8-78a5-4535-acf2-41ab4fa71351",
@@ -225,7 +233,7 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        1584,
+        2032,
         300
       ],
       "parameters": {
@@ -302,10 +310,86 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1136,
+        1584,
         492
       ],
       "parameters": {}
+    },
+    {
+      "id": "c3a02c86-9f7c-57f3-abe7-0f32c728d6d2",
+      "name": "Has Client Email?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        688,
+        396
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "0749b606-3446-5295-a5fd-8ba138156a11",
+              "leftValue": "={{ /^[^\\s@]+@[^\\s@]+$/.test($json.leadEmail) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "8a146785-2d79-5ffa-a8b2-bb68a9e2ec53",
+      "name": "Skip Repeat Deal",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        912,
+        396
+      ],
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "logic": "removeItemsWithAlreadySeenKeyValues",
+        "dedupeValue": "={{ $json.leadEmail + '|' + $json.dealName || $execution.id }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "aa62aa82-a5c1-5034-a166-2b8149964057",
+      "name": "Stop: No Client Email",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        912,
+        588
+      ],
+      "parameters": {
+        "errorMessage": "=The won deal \"{{ $json.dealName }}\" arrived without a client email, so nobody could check if it was a referral."
+      }
+    },
+    {
+      "id": "bdb4b21c-74d4-56d5-a687-060f294c36b2",
+      "name": "Report Failed Email",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        2032,
+        560
+      ],
+      "parameters": {
+        "errorMessage": "=Finance was asked to send the reward, but the email to {{ $('Find Open Referral').item.json.referrerEmail }} failed: {{ $json.error?.message ?? $json.error ?? 'unknown error' }}"
+      }
     }
   ],
   "active": false,
@@ -333,7 +417,7 @@
       "main": [
         [
           {
-            "node": "Find Open Referral",
+            "node": "Has Client Email?",
             "type": "main",
             "index": 0
           }
@@ -385,6 +469,47 @@
         [
           {
             "node": "Mark Reward Sent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Reward Sent",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Report Failed Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Client Email?": {
+      "main": [
+        [
+          {
+            "node": "Skip Repeat Deal",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop: No Client Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip Repeat Deal": {
+      "main": [
+        [
+          {
+            "node": "Find Open Referral",
             "type": "main",
             "index": 0
           }

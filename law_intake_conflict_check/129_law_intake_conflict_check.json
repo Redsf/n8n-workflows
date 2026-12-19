@@ -7,7 +7,8 @@
         "httpMethod": "POST",
         "path": "legal-intake",
         "responseMode": "responseNode",
-        "options": {}
+        "options": {},
+        "authentication": "headerAuth"
       },
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
@@ -17,7 +18,13 @@
       ],
       "id": "102ebde8-6669-5ff0-9875-efe9ebf30904",
       "name": "Intake Submitted",
-      "webhookId": "cf3e44db-f7f6-5a11-b5fe-902c7f1309c9"
+      "webhookId": "cf3e44db-f7f6-5a11-b5fe-902c7f1309c9",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Webhook key"
+        }
+      }
     },
     {
       "parameters": {
@@ -220,7 +227,7 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        1120,
+        1344,
         208
       ],
       "id": "ab4647da-4528-5780-8fe1-2ca81742ebc9",
@@ -242,7 +249,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1344,
+        1568,
         208
       ],
       "id": "75f43190-394c-58df-b70a-f5c78e8ef453",
@@ -275,7 +282,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1568,
+        1792,
         208
       ],
       "id": "3e9fa564-d9e5-569d-96db-1a7050e6d341",
@@ -298,7 +305,7 @@
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.7,
       "position": [
-        1792,
+        2016,
         208
       ],
       "id": "0211249f-bb65-5657-9761-e2576ae4b04e",
@@ -318,7 +325,7 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
       "typeVersion": 1.3,
       "position": [
-        1808,
+        2032,
         432
       ],
       "id": "d1c1a50d-24b5-5cd8-9eef-7adf288666d3",
@@ -338,7 +345,7 @@
       "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
       "typeVersion": 1.3,
       "position": [
-        1936,
+        2160,
         432
       ],
       "id": "ef1b0a85-8ef2-5adb-b123-4eb02e2790cc",
@@ -364,12 +371,20 @@
             "disapproveLabel": "Conflict - decline"
           }
         },
-        "options": {}
+        "options": {
+          "limitWaitTime": {
+            "values": {
+              "limitType": "afterTimeInterval",
+              "resumeAmount": 2,
+              "resumeUnit": "days"
+            }
+          }
+        }
       },
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        2128,
+        2352,
         208
       ],
       "id": "fcdbb020-d6fc-5d9f-8612-c798bd5f2de0",
@@ -409,7 +424,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2352,
+        2800,
         208
       ],
       "id": "20c55cac-bde5-51ad-a3ec-77fe5f668ed4",
@@ -430,7 +445,7 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        2576,
+        3024,
         400
       ],
       "id": "b2800435-f29b-59b4-ad1a-3aefd322136a",
@@ -458,7 +473,7 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        2576,
+        3024,
         208
       ],
       "id": "8603517d-dae1-5275-8f58-021e8b4644c9",
@@ -494,7 +509,7 @@
             "email": "={{ $('Check Conflicts').item.json.email }}",
             "matterType": "={{ $('Check Conflicts').item.json.matterType }}",
             "matches": "={{ $('Check Conflicts').item.json.matches.length }}",
-            "outcome": "={{ $('Check Conflicts').item.json.hasMatches ? ($('Attorney Clears Conflict').isExecuted && $('Attorney Clears Conflict').item.json.data.approved ? 'cleared by attorney' : 'declined') : 'no conflicts' }}"
+            "outcome": "={{ $('Check Conflicts').item.json.hasMatches ? ($('Alert: Conflict Not Cleared').isExecuted ? 'no answer from attorney' : $('Attorney Clears Conflict').item.json.data?.approved ? 'cleared by attorney' : 'declined') : 'no conflicts' }}"
           },
           "schema": [
             {
@@ -558,7 +573,7 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        2800,
+        3248,
         208
       ],
       "id": "b131a63f-6bc3-56fb-8186-3ad04846b918",
@@ -569,6 +584,92 @@
           "name": "Google Sheets account"
         }
       }
+    },
+    {
+      "id": "96131709-2c9d-5d9b-aff8-622f4727b012",
+      "name": "Skip Repeat Intake",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        208
+      ],
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "logic": "removeItemsWithAlreadySeenKeyValues",
+        "dedupeValue": "={{ $('Normalize Intake').item.json.email + '|' + $('Normalize Intake').item.json.opposingParties + '|' + $('Normalize Intake').item.json.summary || $execution.id }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "31471260-d28f-5072-a7e4-723a488a116b",
+      "name": "Did They Answer?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2576,
+        208
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "ade330f0-3926-5276-a3ca-613055e0ad06",
+              "leftValue": "={{ typeof $json.data?.approved === 'boolean' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "e4aff7c3-778d-5a97-a952-a35ae4f19fb0",
+      "name": "Alert: Conflict Not Cleared",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        2800,
+        592
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Intake Settings').first().json.attorneyChannel }}"
+        },
+        "messageType": "text",
+        "text": "=:warning: Nobody answered the conflict check for *{{ $('Check Conflicts').item.json.name }}* ({{ $('Check Conflicts').item.json.matterType }}) within 2 days. Nothing was sent to them. Please decide and reply to {{ $('Check Conflicts').item.json.email }} yourself.",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      },
+      "webhookId": "4031721a-d3a9-51d6-abe3-4745ade94b72",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     }
   ],
   "connections": {
@@ -649,7 +750,7 @@
       "main": [
         [
           {
-            "node": "Read Conflict Index",
+            "node": "Skip Repeat Intake",
             "type": "main",
             "index": 0
           }
@@ -711,7 +812,7 @@
       "main": [
         [
           {
-            "node": "Cleared?",
+            "node": "Did They Answer?",
             "type": "main",
             "index": 0
           }
@@ -748,6 +849,46 @@
       ]
     },
     "Decline Representation": {
+      "main": [
+        [
+          {
+            "node": "Log Intake",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip Repeat Intake": {
+      "main": [
+        [
+          {
+            "node": "Read Conflict Index",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Did They Answer?": {
+      "main": [
+        [
+          {
+            "node": "Cleared?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Alert: Conflict Not Cleared",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert: Conflict Not Cleared": {
       "main": [
         [
           {

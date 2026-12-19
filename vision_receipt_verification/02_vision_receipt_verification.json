@@ -15,7 +15,14 @@
         "httpMethod": "POST",
         "path": "receipt-verify",
         "responseMode": "responseNode",
-        "options": {}
+        "options": {},
+        "authentication": "headerAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Webhook key"
+        }
       }
     },
     {

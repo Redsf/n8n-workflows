@@ -65,7 +65,10 @@
           "id": "REPLACE_WITH_CREDENTIAL_ID",
           "name": "Google Drive OAuth2 API"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "parameters": {
@@ -78,7 +81,7 @@
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 3.1,
       "position": [
-        16,
+        240,
         400
       ],
       "id": "c227226b-768c-4801-9069-cce96ecf6a88",
@@ -97,7 +100,7 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.3,
       "position": [
-        -64,
+        160,
         624
       ],
       "id": "ebe8bf5c-acf1-4d9c-a8c5-7c82f41f87e1",
@@ -116,7 +119,7 @@
       "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
       "typeVersion": 1.2,
       "position": [
-        368,
+        592,
         800
       ],
       "id": "4de49da9-5656-4f76-8117-305d16457b95",
@@ -144,7 +147,7 @@
       "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
       "typeVersion": 1.3,
       "position": [
-        288,
+        512,
         624
       ],
       "id": "c9a6d88f-764f-4cbd-af68-99ecaef25cd9",
@@ -164,7 +167,7 @@
       "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
       "typeVersion": 1.3,
       "position": [
-        112,
+        336,
         624
       ],
       "id": "ccfa9748-4603-4a6c-ae91-fee315345d57",
@@ -280,7 +283,7 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        720,
+        944,
         400
       ],
       "id": "45d0ee78-b75a-4262-86a3-2595300d1fd9",
@@ -291,6 +294,22 @@
           "id": "REPLACE_WITH_CREDENTIAL_ID",
           "name": "Telegram account"
         }
+      }
+    },
+    {
+      "id": "85e2c7bc-12aa-5a58-a4cb-6a9599bb20f3",
+      "name": "Skip Repeat Message",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        -48,
+        400
+      ],
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "logic": "removeItemsWithAlreadySeenKeyValues",
+        "dedupeValue": "={{ $json.update_id || $execution.id }}",
+        "options": {}
       }
     }
   ],
@@ -388,7 +407,7 @@
       "main": [
         [
           {
-            "node": "AI Agent",
+            "node": "Skip Repeat Message",
             "type": "main",
             "index": 0
           }
@@ -405,12 +424,24 @@
           }
         ]
       ]
+    },
+    "Skip Repeat Message": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": false,
   "settings": {
     "executionOrder": "v1",
-    "binaryMode": "separate"
+    "binaryMode": "separate",
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
   },
   "versionId": "f36704b3-4ddd-4a6e-bb03-3d806c4caf1e",
   "meta": {

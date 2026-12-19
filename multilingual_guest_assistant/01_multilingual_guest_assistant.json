@@ -15,7 +15,14 @@
         "httpMethod": "POST",
         "path": "guest-inbound",
         "responseMode": "responseNode",
-        "options": {}
+        "options": {},
+        "authentication": "headerAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Webhook key"
+        }
       }
     },
     {
@@ -28,7 +35,7 @@
         0
       ],
       "parameters": {
-        "jsCode": "const b = ($input.first().json.body) || {};\nreturn [{\n  json: {\n    guestId: b.guest_id || b.from || 'unknown',\n    channel: String(b.channel || 'whatsapp').toLowerCase(),\n    sender: b.from || '',\n    guestName: b.profile_name || b.name || 'Guest',\n    message: String(b.text || b.message || '').trim(),\n    receivedAt: new Date().toISOString()\n  }\n}];"
+        "jsCode": "const b = ($input.first().json.body) || {};\nreturn [{\n  json: {\n    guestId: b.guest_id || b.from || 'unknown',\n    channel: String(b.channel || 'whatsapp').toLowerCase(),\n    sender: b.from || '',\n    guestName: b.profile_name || b.name || 'Guest',\n    messageId: String(b.message_id || b.id || ''),\n    message: String(b.text || b.message || '').trim(),\n    receivedAt: new Date().toISOString()\n  }\n}];"
       }
     },
     {
@@ -108,7 +115,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        800,
+        1248,
         0
       ],
       "parameters": {
@@ -141,7 +148,7 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        1040,
+        1488,
         -180
       ],
       "parameters": {
@@ -169,7 +176,7 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        1280,
+        1728,
         0
       ],
       "parameters": {
@@ -229,10 +236,10 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1540,
+        1988,
         -120
       ],
-      "onError": "continueRegularOutput",
+      "onError": "continueErrorOutput",
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 2000,
@@ -259,10 +266,10 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1540,
+        1988,
         120
       ],
-      "onError": "continueRegularOutput",
+      "onError": "continueErrorOutput",
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 2000,
@@ -289,7 +296,7 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        1800,
+        2248,
         0
       ],
       "parameters": {
@@ -334,12 +341,12 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        2060,
+        2508,
         0
       ],
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ ({ status: ['whatsapp','viber'].includes($node['Normalize Payload'].json.channel) ? 'sent' : 'reply_only', reply: $node['Guest Assistant Agent'].json.output.reply, language: $node['Guest Assistant Agent'].json.output.language, escalated: $node['Guest Assistant Agent'].json.output.escalate }) }}",
+        "responseBody": "={{ ({ status: ['whatsapp','viber'].includes($node['Normalize Payload'].json.channel) ? ((($('Send WhatsApp Reply').isExecuted && $('Send WhatsApp Reply').all(1).length > 0) || ($('Send Viber Reply').isExecuted && $('Send Viber Reply').all(1).length > 0)) ? 'failed' : 'sent') : 'reply_only', reply: $node['Guest Assistant Agent'].json.output.reply, language: $node['Guest Assistant Agent'].json.output.language, escalated: $node['Guest Assistant Agent'].json.output.escalate }) }}",
         "options": {}
       }
     },
@@ -380,6 +387,87 @@
           "id": "REPLACE_WITH_CREDENTIAL_ID",
           "name": "Slack account"
         }
+      }
+    },
+    {
+      "id": "3390055b-84ef-5f74-a9b4-c705a23727b7",
+      "name": "Skip Repeat Message",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        704,
+        0
+      ],
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "logic": "removeItemsWithAlreadySeenKeyValues",
+        "dedupeValue": "={{ $('Normalize Payload').item.json.messageId || $execution.id }}",
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "889821e9-a1e0-544d-a4a9-16cda5b91240",
+      "name": "First Time?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        928,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "adaf604a-a978-51fa-ae81-69e9b479c411",
+              "leftValue": "={{ Object.keys($json).length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "26f89461-8b81-531f-ac3a-43142ac57d9a",
+      "name": "Answer Repeat Call",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1152,
+        200
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{ \"status\": \"duplicate\" }",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "415f93bc-b742-5b90-af92-3bdb8b318fe3",
+      "name": "Report Failed Reply",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        2248,
+        560
+      ],
+      "parameters": {
+        "errorMessage": "=The reply to {{ $('Normalize Payload').item.json.sender }} was written but not delivered: {{ $json.error?.message ?? $json.error ?? 'unknown error' }}"
       }
     }
   ],
@@ -443,7 +531,7 @@
       "main": [
         [
           {
-            "node": "Needs Human?",
+            "node": "Skip Repeat Message",
             "type": "main",
             "index": 0
           }
@@ -512,6 +600,18 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Log Conversation",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Report Failed Reply",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -520,6 +620,18 @@
         [
           {
             "node": "Log Conversation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Conversation",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Report Failed Reply",
             "type": "main",
             "index": 0
           }
@@ -542,6 +654,35 @@
         [
           {
             "node": "Alert Engineering",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip Repeat Message": {
+      "main": [
+        [
+          {
+            "node": "First Time?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "First Time?": {
+      "main": [
+        [
+          {
+            "node": "Needs Human?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Answer Repeat Call",
             "type": "main",
             "index": 0
           }

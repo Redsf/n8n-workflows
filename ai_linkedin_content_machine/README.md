@@ -32,10 +32,13 @@ Built for founders, consultants and thought leaders in the AI/tech space who wan
 4. **Google Gemini** — add your Google Gemini (PaLM) API key in **Google Gemini Chat Model** and **Generate an image** (Nano Banana image model).
 5. **LinkedIn** — connect LinkedIn OAuth2 in **Post to LinkedIn** and replace `REPLACE_WITH_YOUR_PERSON_ID` with your own.
 6. No webhook or external trigger is required — this workflow runs on demand or can be wired to a Schedule Trigger for daily automated posting.
+7. **Error handling** — import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
 
 ## Error handling
 
-The Quality Gate enforces a minimum 7/10 score plus three critical checks (word count, hashtag count, closing question) before a post is allowed to publish; anything that fails is rewritten by **Regenerate & Fix Post** and checked again, up to three times. There is no Error Trigger in this workflow. Import [Workflow Error Handler](../workflow_error_handler) and select it under *Workflow settings → Error workflow* to be told when a run fails.
+- The Quality Gate enforces a minimum 7/10 score plus three critical checks (word count, hashtag count, closing question) before a post is published. Anything that fails is rewritten by **Regenerate & Fix Post** and checked again, up to three times.
+- The news sources and the AI steps try up to three times. **Post to LinkedIn** has no automatic retry, so a slow answer can never publish the same post twice.
+- A failed step stops the run and your error workflow tells you which step it was and why.
 
 ---
 

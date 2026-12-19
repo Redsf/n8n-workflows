@@ -195,7 +195,7 @@
           "value": "lead-revival"
         },
         "messageType": "text",
-        "text": "=:recycle: Lead revival done for {{ $now.toFormat('cccc d LLL') }}: {{ $input.all().filter(i => i.json.outcome === 'sent').length }} sent, {{ $input.all().filter(i => i.json.outcome !== 'sent').length }} skipped.",
+        "text": "=:recycle: Lead revival done for {{ $now.toFormat('cccc d LLL') }}: {{ $input.all().filter(i => String(i.json.outcome).startsWith('sent')).length }} sent, {{ $input.all().filter(i => !/^(sent|failed)/.test(String(i.json.outcome))).length }} skipped, {{ $input.all().filter(i => String(i.json.outcome).startsWith('failed')).length }} failed to send.{{ $input.all().some(i => /not (logged|noted) in hubspot/i.test(String(i.json.outcome))) ? '\\n:warning: Some results did not reach HubSpot. Look for \"not logged\" or \"NOT noted\" in the log sheet.' : '' }}{{ $input.all().some(i => i.json.error) ? '\\n:warning: ' + $input.all().filter(i => i.json.error).length + ' result(s) could not be written to the log sheet.' : '' }}",
         "otherOptions": {
           "includeLinkToWorkflow": false
         }
@@ -207,7 +207,9 @@
         }
       },
       "executeOnce": true,
-      "onError": "continueRegularOutput"
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "196bece4-9974-49ac-8084-ca8e6b1180f3",
@@ -361,7 +363,7 @@
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 2000,
-      "onError": "continueRegularOutput"
+      "onError": "continueErrorOutput"
     },
     {
       "id": "17050693-ab65-4921-9cf3-79b6d02c62e0",
@@ -399,7 +401,7 @@
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 2000,
-      "onError": "continueRegularOutput"
+      "onError": "continueErrorOutput"
     },
     {
       "id": "b22a3db5-b94b-452f-b00f-ac1f813cf6cc",
@@ -418,7 +420,7 @@
             {
               "id": "m1",
               "name": "outcome",
-              "value": "sent",
+              "value": "={{ $json.error ? 'sent (not logged in HubSpot)' : 'sent' }}",
               "type": "string"
             }
           ]
@@ -514,7 +516,7 @@
           "name": "Google Sheets account"
         }
       },
-      "onError": "continueRegularOutput"
+      "onError": "continueErrorOutput"
     },
     {
       "id": "4f5e7201-5571-4a07-8e9f-d63a001638ab",
@@ -533,7 +535,7 @@
             {
               "id": "m2",
               "name": "outcome",
-              "value": "={{ $('Ask for Approval').item.json.data?.approved === false ? \"declined\" : \"no answer, asked again next time\" }}",
+              "value": "={{ $('Ask for Approval').item.json.data?.approved === false ? ($json.error ? \"declined (NOT noted in HubSpot)\" : \"declined\") : \"no answer, asked again next time\" }}",
               "type": "string"
             }
           ]
@@ -612,7 +614,32 @@
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 2000,
-      "onError": "continueRegularOutput"
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "335b6943-3b3a-58aa-a420-1e9c0c404bef",
+      "name": "Mark Failed",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2608,
+        652
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "m3",
+              "name": "outcome",
+              "value": "failed, email not sent",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
     }
   ],
   "active": false,
@@ -728,11 +755,25 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Mark Failed",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
     "Log Email in HubSpot": {
       "main": [
+        [
+          {
+            "node": "Mark Sent",
+            "type": "main",
+            "index": 0
+          }
+        ],
         [
           {
             "node": "Mark Sent",
@@ -755,6 +796,13 @@
     },
     "Log Revival Attempt": {
       "main": [
+        [
+          {
+            "node": "One Lead at a Time",
+            "type": "main",
+            "index": 0
+          }
+        ],
         [
           {
             "node": "One Lead at a Time",
@@ -816,6 +864,24 @@
         [
           {
             "node": "Mark Skipped",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Skipped",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Failed": {
+      "main": [
+        [
+          {
+            "node": "Log Revival Attempt",
             "type": "main",
             "index": 0
           }

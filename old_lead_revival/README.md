@@ -15,8 +15,8 @@ Built for firms sitting on a CRM full of leads that went quiet, who want them re
 3. **One Lead at a Time** (Loop Over Items) handles each lead:
    - **Write Revival Email** (Basic LLM Chain with **Claude Model**) drafts a 60 to 110 word body from the lead's notes.
    - **Ask for Approval** (Slack) posts it to `#lead-revival` with *Send it* / *Skip* buttons that expire after 24 hours.
-   - **Approved?** (If) runs **Send Revival Email** (Gmail, with an opt-out line), **Log Email in HubSpot** (HubSpot) and **Mark Sent**, or **Mark Skipped**. **Log Revival Attempt** (Google Sheets) writes the outcome either way.
-4. When the loop finishes, **Post Daily Summary** (Slack) reports how many were sent and skipped.
+   - **Approved?** (If) runs **Send Revival Email** (Gmail, with an opt-out line), **Log Email in HubSpot** (HubSpot) and **Mark Sent**, or **Mark Skipped**. If the email cannot be sent, **Mark Failed** records that instead. **Log Revival Attempt** (Google Sheets) writes the outcome either way.
+4. When the loop finishes, **Post Daily Summary** (Slack) reports how many were sent, skipped or failed, and warns you if HubSpot or the log sheet missed any.
 
 ## Sample request
 
@@ -31,6 +31,10 @@ Not applicable — this workflow runs on a weekday schedule and reads from HubSp
 5. **Slack** — connect an account on **Ask for Approval** and **Post Daily Summary** (currently `#lead-revival`). Keep the daily cap small enough for your team to review each morning.
 6. **Google Sheets** — connect an account on **Log Revival Attempt** and replace the placeholder document ID (`REPLACE_WITH_SPREADSHEET_ID`).
 7. **Error handling** — import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
+
+## Error handling
+
+- One failed email, HubSpot note or log row never stops the loop. The next lead is still handled, and the daily summary says what went wrong.
 
 ---
 

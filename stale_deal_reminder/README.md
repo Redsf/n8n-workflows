@@ -30,6 +30,12 @@ Not applicable — this workflow runs on a weekday schedule and reads from HubSp
 4. **Slack** — connect an account on **Post Owner Digest** and **Alert Sales Manager** (currently `#sales-team` and `#sales-managers`).
 5. **Error handling** — import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
 
+## Error handling
+
+- If the AI step fails, the digest still goes out and says the suggestions are missing.
+- If a Slack message or HubSpot task fails, the other branches still finish. **Collect Failures** and **Report Failed Alerts** then mark the run as failed, so your error workflow tells you.
+- **Post Owner Digest** and **Create Follow-up Task** have no automatic retry on purpose. A retry repeats the whole list, so reps would get the same message or task twice.
+
 ---
 
 <!-- ARCHITECTURE:START -->

@@ -95,7 +95,10 @@
           "id": "REPLACE_WITH_CREDENTIAL_ID",
           "name": "Google Drive account"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "parameters": {
@@ -175,7 +178,10 @@
           "id": "REPLACE_WITH_CREDENTIAL_ID",
           "name": "Google Drive account"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "parameters": {
@@ -207,7 +213,10 @@
         176
       ],
       "id": "8e4b7321-5d17-4961-9316-865825906dce",
-      "name": "Compare with the Job"
+      "name": "Compare with the Job",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "parameters": {
@@ -536,7 +545,8 @@
   "settings": {
     "executionOrder": "v1",
     "binaryMode": "separate",
-    "availableInMCP": false
+    "availableInMCP": false,
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
   },
   "versionId": "2b4347b1-42d6-4d44-8992-b6e5bc95e2fe",
   "meta": {

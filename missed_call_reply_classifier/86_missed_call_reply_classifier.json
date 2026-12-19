@@ -18,7 +18,15 @@
       "parameters": {
         "httpMethod": "POST",
         "path": "missed-call-reply",
-        "responseMode": "responseNode"
+        "responseMode": "responseNode",
+        "authentication": "basicAuth",
+        "options": {}
+      },
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Webhook login"
+        }
       }
     },
     {
@@ -88,7 +96,7 @@
       "type": "@n8n/n8n-nodes-langchain.textClassifier",
       "typeVersion": 1.1,
       "position": [
-        912,
+        1360,
         684
       ],
       "parameters": {
@@ -118,7 +126,7 @@
           "enableAutoFixing": true
         }
       },
-      "onError": "continueRegularOutput"
+      "onError": "continueErrorOutput"
     },
     {
       "id": "64a9be1f-678b-4589-a9b3-6289d43718fc",
@@ -126,7 +134,7 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
       "typeVersion": 1.6,
       "position": [
-        992,
+        1440,
         1004
       ],
       "parameters": {
@@ -147,7 +155,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1264,
+        1712,
         300
       ],
       "parameters": {
@@ -171,7 +179,7 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.7,
       "position": [
-        1488,
+        1936,
         684
       ],
       "parameters": {
@@ -185,7 +193,7 @@
           "value": "missed-calls"
         },
         "messageType": "text",
-        "text": "=*Text reply from {{ $('Normalize Reply').item.json.fromPhone }}*  {{ $json.category }}\n> {{ $('Normalize Reply').item.json.text }}",
+        "text": "=*Text reply from {{ $('Normalize Reply').item.json.fromPhone }}*  {{ $json.category }}\n> {{ $('Normalize Reply').item.json.text || '(no words, maybe a picture)' }}",
         "otherOptions": {
           "includeLinkToWorkflow": false
         }
@@ -198,8 +206,7 @@
       },
       "retryOnFail": true,
       "maxTries": 3,
-      "waitBetweenTries": 2000,
-      "onError": "continueRegularOutput"
+      "waitBetweenTries": 2000
     },
     {
       "id": "02a61d3b-9b0f-41ae-99d5-c2f72afd98bb",
@@ -207,7 +214,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1264,
+        1712,
         492
       ],
       "parameters": {
@@ -231,7 +238,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1264,
+        1712,
         684
       ],
       "parameters": {
@@ -255,7 +262,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1264,
+        1712,
         876
       ],
       "parameters": {
@@ -279,7 +286,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1264,
+        1712,
         1068
       ],
       "parameters": {
@@ -290,11 +297,61 @@
             {
               "id": "t5",
               "name": "category",
-              "value": ":speech_balloon: Other",
+              "value": "={{ $json.error ? ':warning: Not sorted, the AI step failed' : ':speech_balloon: Other' }}",
               "type": "string"
             }
           ]
         }
+      }
+    },
+    {
+      "id": "b9ab78e8-9868-51df-a40f-edbef3d53b3b",
+      "name": "Skip Repeat Text",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        912,
+        684
+      ],
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "logic": "removeItemsWithAlreadySeenKeyValues",
+        "dedupeValue": "={{ $('Twilio Incoming SMS').item.json.body?.MessageSid || $execution.id }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "72a57756-c0ac-5629-a268-7117f9bc099e",
+      "name": "Has Text?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1136,
+        684
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "0c7d319a-b745-5fbc-ae40-8b7c3c9ad0d6",
+              "leftValue": "={{ !!$json.text }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
       }
     }
   ],
@@ -334,7 +391,7 @@
       "main": [
         [
           {
-            "node": "Classify Reply",
+            "node": "Skip Repeat Text",
             "type": "main",
             "index": 0
           }
@@ -367,6 +424,13 @@
         [
           {
             "node": "Tag: Opt Out",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Tag: Other",
             "type": "main",
             "index": 0
           }
@@ -440,6 +504,35 @@
         [
           {
             "node": "Post Reply to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip Repeat Text": {
+      "main": [
+        [
+          {
+            "node": "Has Text?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Text?": {
+      "main": [
+        [
+          {
+            "node": "Classify Reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Tag: Other",
             "type": "main",
             "index": 0
           }

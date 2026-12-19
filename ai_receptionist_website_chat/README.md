@@ -17,7 +17,7 @@ Built for small service firms that want 24/7 lead capture and booking without pa
    - **Save Lead to HubSpot** (HubSpot) creates or updates the contact.
    - **Hand Off to Human** (Slack) alerts `#website-chat` when the visitor wants a person or the agent is unsure.
 3. The system prompt keeps it safe: answer only from the profile, never quote prices, no legal or tax advice, check the exact slot and get a clear yes before booking.
-4. **Log Chat Message** (Google Sheets) records every visitor message on a parallel branch, so logging never slows or breaks the reply.
+4. **Log Chat Message** (Google Sheets) records every visitor message on a parallel branch, so logging never slows or breaks the reply. If the sheet cannot be written, **Alert: Chat Not Logged** (Slack) posts the message to `#website-chat` instead.
 
 ## Sample request
 
@@ -37,7 +37,7 @@ Open the hosted chat URL from the **Website Chat** node, or embed it on your sit
 2. **Anthropic** — connect an account on **Claude Model**.
 3. **Google Calendar** — connect an account on **Check Availability** and **Book Meeting**, and pick your calendar in both (currently set to `primary`).
 4. **HubSpot** — connect an account on **Save Lead to HubSpot**.
-5. **Slack** — connect an account on **Hand Off to Human** and point it at your own channel (currently `#website-chat`).
+5. **Slack** — connect an account on **Hand Off to Human** and **Alert: Chat Not Logged** and point them at your own channel (currently `#website-chat`).
 6. **Google Sheets** — connect an account on **Log Chat Message** and replace the placeholder document ID (`REPLACE_WITH_SPREADSHEET_ID`).
 7. **Error handling** — import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
 8. Activate the workflow, then embed the chat snippet above.

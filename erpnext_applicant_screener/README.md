@@ -12,8 +12,8 @@ Built for HR teams on ERPNext who want a consistent first pass over every resume
 
 ## What it does
 
-1. **New Job Applicant** (Webhook) is called by an ERPNext webhook on *Job Applicant → after insert*, and **Screening Settings** (Set) holds your ERPNext address, shortlist score and hiring channel.
-2. **Load Applicant** and **Load Job Opening** (ERPNext) fetch the applicant and the opening. **Resume Attached?** (If) sends applicants without one to **Flag Missing Resume** (Slack).
+1. **New Job Applicant** (Webhook) is called by an ERPNext webhook on *Job Applicant → after insert*, and **Screening Settings** (Set) holds your ERPNext address, shortlist score and hiring channel. **Has Applicant ID?** (If) stops a call without an applicant ID and tells you through your error workflow.
+2. **Load Applicant** and **Load Job Opening** (ERPNext) fetch the applicant and the opening. **Resume Attached?** (If) sends applicants without one to **Flag Missing Resume** (Slack). **Skip Repeat Applicant** (Remove Duplicates) makes sure the same resume is scored once, even if ERPNext calls twice.
 3. **Download Resume** (HTTP Request with the ERPNext credential) → **Read Resume Text** (Extract from File).
 4. **Score Fit with AI** (Basic LLM Chain with **Claude Model** and **Fit Schema**) returns a 0–100 fit score, requirements met and missing, and a summary. It ignores name, age, gender, nationality and school prestige.
 5. **Apply Shortlist Rule** (Code) decides in plain code: shortlist only with a score at or above the setting **and** nothing required missing. Nobody is rejected automatically.
@@ -36,7 +36,8 @@ From a test run (sample Backend Engineer opening and resume):
 5. **Anthropic** — connect an account on **Claude Model**.
 6. **Slack** — connect an account on **Tell Recruiter** and **Flag Missing Resume**.
 7. Write clear "must have" lines in each Job Opening: that's what the score is measured against.
-8. **Error handling:** import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
+8. **Webhook key** — on **New Job Applicant**, create a *Header Auth* credential: name `X-Webhook-Key`, value a long random text. In ERPNext, add it under *Webhook Headers*. Calls without the key are refused.
+9. **Error handling:** import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
 
 ## Design choices
 

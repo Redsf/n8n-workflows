@@ -37,10 +37,15 @@ Built for solo creators or small teams running a niche AI/tech newsletter who wa
 2. **Gmail** — connect your Gmail OAuth2 account in **Send a message1**.
 3. Replace the hardcoded recipient `subscriber@example.com` in **Send a message1** with your real subscriber list or mailing address, and update the subject line ("NEW AI") to match your newsletter's branding.
 4. No webhook or credential is needed for the RSS reads (**The verge**, **TechCrunch**) — they are public feeds.
+5. **Error handling** — import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
 
 ## Notes on workflow design
 
 This workflow duplicates the same summarize-and-format pipeline twice in sequence (once per batch inside the loop via **AI Agent** → **Formatting** → **Markdown**, then again as a final pass via **AI Agent1** → **Markdown1**). This is intentional but adds latency and Groq API calls; teams optimizing for cost may want to collapse the two summarization passes into one.
+
+## Error handling
+
+- The news feeds and the AI steps try up to three times. A failed step stops the run and your error workflow tells you which step it was and why.
 
 ---
 

@@ -14,8 +14,8 @@ Built for small landlords and property managers who track rent in a spreadsheet 
 2. **Read Tenants** (Google Sheets) reads every tenant.
 3. **Work Out Rent Status** (Code) skips tenants whose `paidMonth` is this month, then decides who needs a reminder, a late notice or an escalation today.
 4. **Route by Stage** (Switch) sends each tenant down one path:
-   - **Email Rent Reminder** (Gmail), then **Text Rent Reminder** (Twilio).
-   - **Email Late Notice** (Gmail), then **Text Late Notice** (Twilio), both with the fee added.
+   - **Email Rent Reminder** (Gmail), then **Text Rent Reminder** (Twilio) if the tenant has a phone number.
+   - **Email Late Notice** (Gmail), then **Text Late Notice** (Twilio) if there is a phone number, both with the fee added.
    - **Alert Property Manager** (Slack) posts to `#rent-collection`.
 5. **Update Tenant Row** (Google Sheets) saves the notice and any late fee due.
 
@@ -31,6 +31,12 @@ Not applicable — this workflow runs on a schedule and reads from a Google Shee
 4. **Twilio** — connect an account on the two text nodes.
 5. **Slack** — connect an account on **Alert Property Manager** and point it at your own channel (currently `#rent-collection`).
 6. **Error handling** — import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
+
+## Error handling
+
+- A text that cannot be sent does not stop the run: the other tenants still get theirs, and the row is saved with `(text failed)`.
+- When everyone is done, **Collect Failures** and **Report Failed Notices** mark the run as failed, so your error workflow tells you how many notices did not go out.
+- The send steps have no automatic retry on purpose. A retry repeats the whole list, so tenants who already got the message would get it twice.
 
 ---
 

@@ -124,7 +124,10 @@
           "name": "Gmail account"
         }
       },
-      "onError": "continueRegularOutput"
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "parameters": {
@@ -150,7 +153,10 @@
           "name": "Gmail account"
         }
       },
-      "onError": "continueRegularOutput"
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "parameters": {
@@ -176,7 +182,10 @@
           "name": "Gmail account"
         }
       },
-      "onError": "continueRegularOutput"
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "parameters": {
@@ -202,7 +211,10 @@
           "name": "Gmail account"
         }
       },
-      "onError": "continueRegularOutput"
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "parameters": {
@@ -234,7 +246,10 @@
           "name": "Slack account"
         }
       },
-      "onError": "continueRegularOutput"
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "parameters": {
@@ -252,7 +267,10 @@
         32
       ],
       "id": "ff031235-7ec3-4514-bd0b-471642e8ea36",
-      "name": "Write All Messages"
+      "name": "Write All Messages",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "parameters": {
@@ -458,7 +476,10 @@
           "name": "Google Sheets account"
         }
       },
-      "onError": "continueRegularOutput"
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "parameters": {
@@ -490,7 +511,36 @@
           "name": "Slack account"
         }
       },
-      "onError": "continueRegularOutput"
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "d7c6139f-cd8f-57b7-aa94-6e4899f09a8d",
+      "name": "Collect Failures",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -800,
+        1240
+      ],
+      "parameters": {
+        "numberInputs": 7
+      }
+    },
+    {
+      "id": "4e009c10-3de4-59c2-ae8a-42611859c107",
+      "name": "Report Failed Steps",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        -576,
+        1240
+      ],
+      "parameters": {
+        "errorMessage": "={{ $input.all().length }} item(s) not finished. First problem: {{ $json.error?.message ?? $json.error ?? 'unknown error' }}"
+      }
     }
   ],
   "pinData": {},
@@ -631,7 +681,97 @@
     },
     "Slack Intro → General Channel": {
       "main": [
-        []
+        [],
+        [
+          {
+            "node": "Collect Failures",
+            "type": "main",
+            "index": 4
+          }
+        ]
+      ]
+    },
+    "Welcome Email → New Hire": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Collect Failures",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notification Email → HR Team": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Collect Failures",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Notification Email → Manager": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Collect Failures",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "System Access Request → IT Team": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Collect Failures",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "Add to Staff Sheet": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Collect Failures",
+            "type": "main",
+            "index": 5
+          }
+        ]
+      ]
+    },
+    "Slack Note → HR": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Collect Failures",
+            "type": "main",
+            "index": 6
+          }
+        ]
+      ]
+    },
+    "Collect Failures": {
+      "main": [
+        [
+          {
+            "node": "Report Failed Steps",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     }
   },
@@ -639,7 +779,8 @@
   "settings": {
     "executionOrder": "v1",
     "binaryMode": "separate",
-    "availableInMCP": false
+    "availableInMCP": false,
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
   },
   "versionId": "a7a03034-915e-4b23-8f1c-0e1958bec683",
   "meta": {

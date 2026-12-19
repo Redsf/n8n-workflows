@@ -25,7 +25,7 @@ Built for independent agencies where every new commercial quote starts with some
 2. **Google Sheets** — connect an account on **Read Carrier Appetite**, **Create Comparison Sheet** and **Write Comparison Rows**.
 3. **Anthropic** — connect an account on **Claude Model**.
 4. **HubSpot** — connect a private app token on **Save Prospect to HubSpot**.
-5. **Slack** — connect an account on **Notify Agent**.
+5. **Slack** — connect an account on **Notify Agent** and **Alert: No Carriers Listed**.
 6. **Error handling** — import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
 
 ## Design choices
@@ -33,6 +33,11 @@ Built for independent agencies where every new commercial quote starts with some
 - **No invented prices.** Claude shortlists and explains; premiums come from the carriers and are typed into the sheet.
 - **Your appetite sheet is the source.** Claude can only pick carriers that are on it, for reasons that are on it.
 - **One sheet per prospect.** The agent gets a working document, not a chat message, to fill in as quotes return.
+
+## Error handling
+
+- If the appetite sheet comes back empty, **Alert: No Carriers Listed** (Slack) still sends the agent the client's details, so no request is lost.
+- A failed step stops the run and your error workflow tells you which step it was and why.
 
 ---
 

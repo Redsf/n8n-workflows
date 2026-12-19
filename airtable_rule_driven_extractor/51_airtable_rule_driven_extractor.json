@@ -154,7 +154,8 @@
           "name": "Airtable token"
         }
       },
-      "executeOnce": true
+      "executeOnce": true,
+      "alwaysOutputData": true
     },
     {
       "id": "8a172e18-f3ba-49cd-bfe4-54b730bba1ce",

@@ -7,7 +7,8 @@
         "httpMethod": "POST",
         "path": "new-engagement",
         "responseMode": "responseNode",
-        "options": {}
+        "options": {},
+        "authentication": "headerAuth"
       },
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
@@ -17,7 +18,13 @@
       ],
       "id": "20d1af72-2da2-52e9-b3eb-ee7583853168",
       "name": "New Engagement",
-      "webhookId": "76985618-9504-58bb-b4d8-dd8f1cc1d1f2"
+      "webhookId": "76985618-9504-58bb-b4d8-dd8f1cc1d1f2",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Webhook key"
+        }
+      }
     },
     {
       "parameters": {

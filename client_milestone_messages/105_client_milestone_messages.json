@@ -218,8 +218,8 @@
       "type": "n8n-nodes-base.twilio",
       "typeVersion": 1,
       "position": [
-        1456,
-        0
+        1680,
+        160
       ],
       "parameters": {
         "resource": "sms",
@@ -236,7 +236,7 @@
           "name": "Twilio"
         }
       },
-      "onError": "continueRegularOutput"
+      "onError": "continueErrorOutput"
     },
     {
       "id": "10590341-ae26-4dcd-a1cf-e0b26b2ac36d",
@@ -244,7 +244,7 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        1680,
+        1904,
         0
       ],
       "parameters": {
@@ -279,6 +279,53 @@
           "id": "REPLACE_WITH_CREDENTIAL_ID",
           "name": "Google Sheets account"
         }
+      }
+    },
+    {
+      "id": "340ba9b5-98a8-57df-ac6f-134a3260737d",
+      "name": "Has Phone Number?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1456,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "15b32c31-6d9c-541a-a3c3-3cbabc503101",
+              "leftValue": "={{ !!$('Find Milestones Today').item.json.phone }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "89063685-a029-51f7-a321-0a767d282c80",
+      "name": "Report Failed Texts",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1904,
+        320
+      ],
+      "parameters": {
+        "errorMessage": "={{ $input.all().length }} item(s) not finished. First problem: {{ $json.error?.message ?? $json.error ?? 'unknown error' }}"
       }
     }
   ],
@@ -352,7 +399,7 @@
       "main": [
         [
           {
-            "node": "Send Text",
+            "node": "Has Phone Number?",
             "type": "main",
             "index": 0
           }
@@ -364,6 +411,18 @@
         [
           {
             "node": "Log Message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Message",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Report Failed Texts",
             "type": "main",
             "index": 0
           }
@@ -387,6 +446,24 @@
           {
             "node": "Write Personal Message",
             "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Phone Number?": {
+      "main": [
+        [
+          {
+            "node": "Send Text",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Message",
+            "type": "main",
             "index": 0
           }
         ]

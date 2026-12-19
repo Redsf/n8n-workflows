@@ -47,7 +47,10 @@
           "id": "REPLACE_WITH_CREDENTIAL_ID",
           "name": "Review service key"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "f6686248-b8ba-4475-9b39-ed53ba9d043d",
@@ -123,14 +126,28 @@
         }
       },
       "typeVersion": 2.3,
-      "retryOnFail": true
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "b00017d8-6dfb-5b9a-ae32-16f8d1d9604c",
+      "name": "Report Failed Alerts",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1664,
+        320
+      ],
+      "parameters": {
+        "errorMessage": "={{ $input.all().length }} negative review(s) could not be posted to Slack and will not be sent again: {{ $input.all().map(i => i.json.author + ' (' + i.json.rating + ' stars): ' + i.json.text).join(' | ').slice(0, 1500) }}"
+      }
     }
   ],
   "active": false,
   "pinData": {},
   "settings": {
     "binaryMode": "separate",
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
   },
   "versionId": "b9eee401-a981-4f8d-bc6b-9589f8c76f9d",
   "nodeGroups": [],
@@ -173,6 +190,18 @@
         [
           {
             "node": "Any Negative Reviews",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert Manager": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Report Failed Alerts",
             "type": "main",
             "index": 0
           }

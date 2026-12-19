@@ -50,7 +50,9 @@ This workflow is triggered by the WhatsApp Business Cloud webhook, not a custom 
 
 ## Error handling
 
-*Reply on WhatsApp* retries up to 2 times on failure. A dedicated **Error Trigger** catches any workflow failure and **Notify Ops** posts the failing error message to an ops Slack channel.
+- **Skip Repeat Message** (Remove Duplicates) stops a second answer when WhatsApp delivers the same message twice.
+- *Reply on WhatsApp* tries up to two times.
+- A dedicated **Error Trigger** catches any workflow failure and **Notify Ops** posts the error message to an ops Slack channel.
 
 ---
 

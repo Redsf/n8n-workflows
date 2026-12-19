@@ -141,8 +141,8 @@
       "name": "Sync Done",
       "type": "n8n-nodes-base.noOp",
       "position": [
-        1200,
-        -300
+        960,
+        -400
       ],
       "parameters": {},
       "typeVersion": 1
@@ -152,7 +152,7 @@
       "name": "Is Notion Doc?",
       "type": "n8n-nodes-base.if",
       "position": [
-        1200,
+        960,
         -100
       ],
       "parameters": {
@@ -185,7 +185,7 @@
       "name": "Get Notion Page Blocks",
       "type": "n8n-nodes-base.notion",
       "position": [
-        1440,
+        1200,
         -220
       ],
       "parameters": {
@@ -206,14 +206,14 @@
       },
       "typeVersion": 2.2,
       "alwaysOutputData": true,
-      "onError": "continueRegularOutput"
+      "onError": "continueErrorOutput"
     },
     {
       "id": "k0000000-0000-0000-0000-00000000000b",
       "name": "Flatten Notion Text",
       "type": "n8n-nodes-base.code",
       "position": [
-        1680,
+        1440,
         -220
       ],
       "parameters": {
@@ -226,7 +226,7 @@
       "name": "Download Drive File",
       "type": "n8n-nodes-base.googleDrive",
       "position": [
-        1440,
+        1200,
         40
       ],
       "parameters": {
@@ -251,15 +251,15 @@
           "name": "Google Drive account"
         }
       },
-      "continueOnFail": true,
-      "typeVersion": 3
+      "typeVersion": 3,
+      "onError": "continueErrorOutput"
     },
     {
       "id": "k0000000-0000-0000-0000-00000000000d",
       "name": "Extract Drive Text",
       "type": "n8n-nodes-base.extractFromFile",
       "position": [
-        1680,
+        1440,
         40
       ],
       "parameters": {
@@ -267,14 +267,14 @@
         "options": {}
       },
       "typeVersion": 1.1,
-      "onError": "continueRegularOutput"
+      "onError": "continueErrorOutput"
     },
     {
       "id": "k0000000-0000-0000-0000-00000000000e",
       "name": "Build Drive Doc",
       "type": "n8n-nodes-base.code",
       "position": [
-        1920,
+        1680,
         40
       ],
       "parameters": {
@@ -287,7 +287,7 @@
       "name": "Pinecone: Insert Docs",
       "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
       "position": [
-        2160,
+        2640,
         -100
       ],
       "parameters": {
@@ -312,7 +312,7 @@
       "name": "Insert Embeddings",
       "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
       "position": [
-        2140,
+        2620,
         80
       ],
       "parameters": {
@@ -331,7 +331,7 @@
       "name": "Doc Loader",
       "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
       "position": [
-        2300,
+        2780,
         80
       ],
       "parameters": {
@@ -392,7 +392,7 @@
       "name": "Strip Mention",
       "type": "n8n-nodes-base.code",
       "position": [
-        40,
+        264,
         320
       ],
       "parameters": {
@@ -405,7 +405,7 @@
       "name": "Answer Question (AI Agent)",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "position": [
-        280,
+        504,
         320
       ],
       "parameters": {
@@ -423,7 +423,7 @@
       "name": "OpenAI Chat Model (Q&A)",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "position": [
-        260,
+        484,
         500
       ],
       "parameters": {
@@ -447,7 +447,7 @@
       "name": "Knowledge Base (RAG Tool)",
       "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
       "position": [
-        440,
+        664,
         500
       ],
       "parameters": {
@@ -474,7 +474,7 @@
       "name": "Retrieval Embeddings",
       "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
       "position": [
-        440,
+        664,
         660
       ],
       "parameters": {
@@ -493,7 +493,7 @@
       "name": "Reply in Thread",
       "type": "n8n-nodes-base.slack",
       "position": [
-        560,
+        784,
         320
       ],
       "parameters": {
@@ -570,7 +570,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        960,
+        2160,
         -100
       ],
       "parameters": {
@@ -589,7 +589,126 @@
           "name": "Pinecone account"
         }
       },
-      "onError": "continueRegularOutput"
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "73b97d0d-4dcb-54a0-ada1-b8b68f95ceaa",
+      "name": "Skip Repeat Question",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        24,
+        320
+      ],
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "logic": "removeItemsWithAlreadySeenKeyValues",
+        "dedupeValue": "={{ $json.event_ts || $json.ts || $json.event?.ts || $execution.id }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "a756c0b4-cc98-5b0d-ada8-cfc70c568dd9",
+      "name": "Doc Ready",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1920,
+        -100
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "0669a324-37ee-5916-a699-6dc483032f58",
+      "name": "Pass On New Text",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        -100
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Pinecone's answer is empty, so hand the new text to the next step again.\nreturn [{ json: $('Doc Ready').first().json }];"
+      }
+    },
+    {
+      "id": "63263c1f-b11e-57c4-a0f4-3af0c19b6a82",
+      "name": "Note Skipped Doc",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1920,
+        240
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c7215276-0680-5f6a-a66f-06cfedfd2404",
+              "name": "skipped",
+              "value": "={{ $('Process Each Doc').first().json.title }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "b205c18a-487a-5abe-a8e2-7aa3265f16ed",
+      "name": "Any Docs Skipped?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        -400
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const skipped = $input.all().map(i => i.json.skipped).filter(Boolean);\nreturn skipped.length ? [{ json: { count: skipped.length, list: skipped.slice(0, 20).join(', ') } }] : [];"
+      }
+    },
+    {
+      "id": "86623e57-e194-5cfa-a8ae-206886bbefc1",
+      "name": "Report Skipped Docs",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1440,
+        -400
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "ops-alerts"
+        },
+        "messageType": "text",
+        "text": "=:warning: The nightly sync could not update {{ $json.count }} document(s), so answers may use their older version: {{ $json.list }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      },
+      "webhookId": "c3b1f011-a65f-5adf-a226-c25607217dad",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     }
   ],
   "active": false,
@@ -672,7 +791,7 @@
         ],
         [
           {
-            "node": "Remove Old Copy",
+            "node": "Is Notion Doc?",
             "type": "main",
             "index": 0
           }
@@ -705,6 +824,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Note Skipped Doc",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -712,7 +838,7 @@
       "main": [
         [
           {
-            "node": "Pinecone: Insert Docs",
+            "node": "Doc Ready",
             "type": "main",
             "index": 0
           }
@@ -727,6 +853,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Note Skipped Doc",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -738,6 +871,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Note Skipped Doc",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -745,7 +885,7 @@
       "main": [
         [
           {
-            "node": "Pinecone: Insert Docs",
+            "node": "Doc Ready",
             "type": "main",
             "index": 0
           }
@@ -789,7 +929,7 @@
       "main": [
         [
           {
-            "node": "Strip Mention",
+            "node": "Skip Repeat Question",
             "type": "main",
             "index": 0
           }
@@ -866,7 +1006,80 @@
       "main": [
         [
           {
-            "node": "Is Notion Doc?",
+            "node": "Pass On New Text",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Note Skipped Doc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip Repeat Question": {
+      "main": [
+        [
+          {
+            "node": "Strip Mention",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Doc Ready": {
+      "main": [
+        [
+          {
+            "node": "Remove Old Copy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pass On New Text": {
+      "main": [
+        [
+          {
+            "node": "Pinecone: Insert Docs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Note Skipped Doc": {
+      "main": [
+        [
+          {
+            "node": "Process Each Doc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sync Done": {
+      "main": [
+        [
+          {
+            "node": "Any Docs Skipped?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any Docs Skipped?": {
+      "main": [
+        [
+          {
+            "node": "Report Skipped Docs",
             "type": "main",
             "index": 0
           }

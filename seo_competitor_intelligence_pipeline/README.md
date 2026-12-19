@@ -35,7 +35,9 @@ Built for SEO agencies and in-house marketing teams who need a recurring client-
 
 ## Error handling
 
-All three data-fetch nodes retry on failure (SEMrush and GA4 up to three times, the competitor scrape up to twice), and the competitor scrape is configured to continue on failure rather than block the whole report. A dedicated **Error Trigger** catches any other failure in the pipeline and **Notify Ops** posts the failing error message to Slack.
+- The three data steps try again by themselves: SEMrush and GA4 up to three times, the competitor page up to twice.
+- If the competitor page still cannot be read, the report goes out and says so, instead of claiming that nothing changed.
+- Any other failure reaches Slack through the **Error Trigger** and **Notify Ops**.
 
 ---
 

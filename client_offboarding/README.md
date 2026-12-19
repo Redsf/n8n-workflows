@@ -22,6 +22,7 @@ Built for accounting, bookkeeping and agency teams where a lost client otherwise
 
 ```bash
 curl -X POST https://YOUR-N8N/webhook/client-offboarding \
+  -H 'X-Webhook-Key: <your key>' \
   -H "Content-Type: application/json" \
   -d '{"clientName":"Northwind Dental","email":"office@northwind.example","reason":"Moved to in-house bookkeeper","lastDay":"2026-12-31"}'
 ```
@@ -34,7 +35,8 @@ curl -X POST https://YOUR-N8N/webhook/client-offboarding \
 4. **HubSpot** — connect a private app token on **Mark Former Client**.
 5. **Gmail** — connect an account on **Send Goodbye and Survey**.
 6. **Slack** — connect an account on **Post Access Checklist** and **Flag Unknown Client**.
-7. **Error handling** — import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
+7. **Webhook key** — on **Client Offboarded**, create a *Header Auth* credential: name `X-Webhook-Key`, value a long random text. Send it as a header from the tool that calls this webhook. If your tool cannot send headers, switch the node to *Basic Auth* and put the login in the address: `https://user:password@YOUR-N8N/webhook/...`. Calls without the key are refused.
+8. **Error handling** — import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
 
 ## Design choices
 

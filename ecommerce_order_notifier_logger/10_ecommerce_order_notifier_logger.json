@@ -20,9 +20,16 @@
         "path": "new-order",
         "options": {},
         "httpMethod": "POST",
-        "responseMode": "responseNode"
+        "responseMode": "responseNode",
+        "authentication": "headerAuth"
       },
-      "typeVersion": 2
+      "typeVersion": 2,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Webhook key"
+        }
+      }
     },
     {
       "id": "11a9c3fa-aa89-41d4-82cc-5e7d476bc185",
@@ -76,7 +83,7 @@
       "name": "Log Order to Sheet",
       "type": "n8n-nodes-base.googleSheets",
       "position": [
-        960,
+        1184,
         224
       ],
       "parameters": {
@@ -90,7 +97,9 @@
             "Items": "={{ $json.items }}",
             "Total": "={{ $json.total }}"
           },
-          "matchingColumns": [],
+          "matchingColumns": [
+            "Order ID"
+          ],
           "schema": [
             {
               "id": "Date",
@@ -151,7 +160,7 @@
           "convertFieldsToString": false
         },
         "options": {},
-        "operation": "append",
+        "operation": "appendOrUpdate",
         "sheetName": {
           "__rl": true,
           "mode": "list",
@@ -173,14 +182,17 @@
           "name": "Google Sheets OAuth2 API"
         }
       },
-      "typeVersion": 4.5
+      "typeVersion": 4.5,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "4e9a7e77-23d5-4a0c-8b74-29ccba5cdc4f",
       "name": "Is High Value Order",
       "type": "n8n-nodes-base.if",
       "position": [
-        1248,
+        1472,
         224
       ],
       "parameters": {
@@ -213,7 +225,7 @@
       "name": "Notify VIP Channel",
       "type": "n8n-nodes-base.slack",
       "position": [
-        1648,
+        1872,
         96
       ],
       "webhookId": "74012baf-0a13-4a7b-bc93-fddb2320016b",
@@ -242,7 +254,7 @@
       "name": "Notify Orders Channel",
       "type": "n8n-nodes-base.slack",
       "position": [
-        1648,
+        1872,
         336
       ],
       "webhookId": "28a0662b-4988-40ec-8655-8e33174de230",
@@ -271,7 +283,7 @@
       "name": "Respond to Store",
       "type": "n8n-nodes-base.respondToWebhook",
       "position": [
-        2112,
+        2336,
         240
       ],
       "parameters": {
@@ -280,6 +292,57 @@
         "responseBody": "={{ { \"status\": \"received\", \"order_id\": $node[\"Format Order Data\"].json.order_id } }}"
       },
       "typeVersion": 1.1
+    },
+    {
+      "id": "2c205cc5-4f7d-5ff3-a49b-1772beb5954f",
+      "name": "Valid Order?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        912,
+        224
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "268ef128-bf5d-5dbd-afb4-fb30a9b5be1a",
+              "leftValue": "={{ !!$('New Order Received').item.json.body?.order_id && Number($('New Order Received').item.json.body?.total) >= 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "87ed577b-043f-5cbd-a8ea-0380e75f87bb",
+      "name": "Reject Invalid Order",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1184,
+        464
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{ \"error\": \"validation_error\", \"message\": \"order_id and a numeric total are required.\" }",
+        "options": {
+          "responseCode": 400
+        }
+      }
     }
   ],
   "active": false,
@@ -287,7 +350,8 @@
   "settings": {
     "binaryMode": "separate",
     "availableInMCP": false,
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
   },
   "versionId": "fbdbd548-65d3-4501-bdf5-3aee8512b327",
   "nodeGroups": [],
@@ -296,7 +360,7 @@
       "main": [
         [
           {
-            "node": "Log Order to Sheet",
+            "node": "Valid Order?",
             "type": "main",
             "index": 0
           }
@@ -359,6 +423,24 @@
         [
           {
             "node": "Respond to Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid Order?": {
+      "main": [
+        [
+          {
+            "node": "Log Order to Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reject Invalid Order",
             "type": "main",
             "index": 0
           }

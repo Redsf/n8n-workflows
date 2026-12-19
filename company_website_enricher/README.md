@@ -52,6 +52,10 @@ The HTML step found the LinkedIn, X and YouTube profiles; the location came from
 - **Links come from the HTML.** Social profiles and emails are copied from the page, so Claude can't make them up; Claude only summarises.
 - **Status column is the queue.** Each company is done once; unreachable sites are marked instead of retried forever.
 
+## Error handling
+
+- If an extra page such as *About* cannot be read, the profile is still written from the pages that loaded. The `Pages Read` column says how many could not be read.
+
 ---
 
 <!-- ARCHITECTURE:START -->

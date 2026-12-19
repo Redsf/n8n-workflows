@@ -110,7 +110,10 @@
         -48
       ],
       "id": "51bc8942-d18d-46a8-9b76-7f13cfe22bc9",
-      "name": "Is It Real AI News?"
+      "name": "Is It Real AI News?",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "parameters": {
@@ -283,7 +286,10 @@
         -64
       ],
       "id": "36e8a915-1632-4948-bfbe-5a8cfa2ce9a0",
-      "name": "Rewrite post"
+      "name": "Rewrite post",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     }
   ],
   "connections": {
@@ -410,7 +416,8 @@
   "settings": {
     "executionOrder": "v1",
     "binaryMode": "separate",
-    "availableInMCP": false
+    "availableInMCP": false,
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
   },
   "versionId": "d3f22677-761e-47e5-b05f-e26b758473b6",
   "meta": {

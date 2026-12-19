@@ -7,7 +7,8 @@
         "httpMethod": "POST",
         "path": "client-offboarding",
         "responseMode": "responseNode",
-        "options": {}
+        "options": {},
+        "authentication": "headerAuth"
       },
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
@@ -17,7 +18,13 @@
       ],
       "id": "af5b0556-fc8d-5a86-98d0-bbe964ba13d9",
       "name": "Client Offboarded",
-      "webhookId": "1ed18df5-53fc-56d8-8f20-551b3172167b"
+      "webhookId": "1ed18df5-53fc-56d8-8f20-551b3172167b",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Webhook key"
+        }
+      }
     },
     {
       "parameters": {

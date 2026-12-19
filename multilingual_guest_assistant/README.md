@@ -21,7 +21,7 @@ Built for hospitality teams running hotels and vacation rentals that want 24/7 g
 
 ## Sample request
 
-Send a POST to the webhook with a body like this:
+Send a POST to the webhook with your `X-Webhook-Key` header and a body like this:
 
 ```json
 {
@@ -41,12 +41,15 @@ The assistant detects Greek and replies in Greek, then logs the exchange.
 3. **Viber** add your bot token in Send Viber Reply.
 4. **Slack** connect your account in Notify Front Desk and Alert Engineering.
 5. **Google Sheets** connect in Log Conversation and set your sheet id with a tab named Conversations.
+6. **Webhook key** — on **Inbound Message Webhook**, create a *Header Auth* credential: name `X-Webhook-Key`, value a long random text. Send it as a header from the gateway that forwards your WhatsApp and Viber messages. If your tool cannot send headers, switch the node to *Basic Auth* and put the login in the address: `https://user:password@YOUR-N8N/webhook/...`. Calls without the key are refused.
 
-Point your WhatsApp and Viber webhooks at the production URL of the Inbound Message Webhook. The payload should include channel, from and text.
+Point your WhatsApp and Viber webhooks at the production URL of the Inbound Message Webhook. The payload should include channel, from and text, plus message_id so a message sent twice is only answered once.
 
 ## Error handling
 
-Send nodes retry up to three times before failing, and a dedicated Error Trigger posts the failing node and message to an alerts channel so issues are caught fast.
+- Send steps try up to three times. If a reply still cannot be delivered, the conversation is logged, the caller gets the status `failed`, and **Report Failed Reply** marks the run as failed.
+- A message with a `message_id` that was already handled gets the status `duplicate` and is not answered again.
+- A dedicated **Error Trigger** posts the failing step and message to an alerts channel.
 
 ---
 

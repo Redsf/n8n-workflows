@@ -43,7 +43,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        224,
+        896,
         416
       ],
       "parameters": {
@@ -86,7 +86,9 @@
         "httpMethod": "POST",
         "path": "slack-finance-question",
         "responseMode": "responseNode",
-        "options": {}
+        "options": {
+          "rawBody": true
+        }
       },
       "webhookId": "4b5e2d31-ef19-4def-865f-535f1c75aa4e"
     },
@@ -96,7 +98,7 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        448,
+        1120,
         416
       ],
       "parameters": {
@@ -158,7 +160,7 @@
       "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
       "typeVersion": 1.4,
       "position": [
-        704,
+        1376,
         0
       ],
       "parameters": {
@@ -184,7 +186,7 @@
       "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
       "typeVersion": 1.2,
       "position": [
-        672,
+        1344,
         224
       ],
       "parameters": {
@@ -204,7 +206,7 @@
       "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
       "typeVersion": 1.1,
       "position": [
-        800,
+        1472,
         224
       ],
       "parameters": {
@@ -239,7 +241,7 @@
       "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
       "typeVersion": 1,
       "position": [
-        880,
+        1552,
         432
       ],
       "parameters": {
@@ -253,7 +255,7 @@
       "type": "n8n-nodes-base.filter",
       "typeVersion": 2.2,
       "position": [
-        816,
+        1488,
         608
       ],
       "parameters": {
@@ -284,7 +286,7 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        1168,
+        1840,
         608
       ],
       "parameters": {
@@ -299,7 +301,7 @@
       "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
       "typeVersion": 1.4,
       "position": [
-        1392,
+        2288,
         608
       ],
       "parameters": {
@@ -328,7 +330,7 @@
       "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
       "typeVersion": 1.2,
       "position": [
-        1472,
+        2368,
         832
       ],
       "parameters": {
@@ -348,7 +350,7 @@
       "type": "n8n-nodes-base.aggregate",
       "typeVersion": 1,
       "position": [
-        1744,
+        2640,
         608
       ],
       "parameters": {
@@ -363,7 +365,7 @@
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.7,
       "position": [
-        1968,
+        2864,
         608
       ],
       "parameters": {
@@ -385,7 +387,7 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
       "typeVersion": 1.3,
       "position": [
-        2048,
+        2944,
         832
       ],
       "parameters": {
@@ -411,7 +413,7 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        2320,
+        3216,
         608
       ],
       "parameters": {
@@ -437,6 +439,114 @@
         }
       },
       "webhookId": "9f23d7e7-66ae-4e78-8e07-4f1c283e0e58"
+    },
+    {
+      "id": "a0706ec1-c333-5fbd-aa46-c3a38f6d5614",
+      "name": "Read Raw Body",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        512
+      ],
+      "parameters": {
+        "operation": "text",
+        "destinationKey": "rawBody",
+        "options": {
+          "encoding": "utf8",
+          "keepSource": "json"
+        }
+      }
+    },
+    {
+      "id": "e7bc9062-173a-502b-a867-d574025d1e92",
+      "name": "Work Out Signature",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        448,
+        512
+      ],
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "=v0:{{ $json.headers['x-slack-request-timestamp'] }}:{{ $json.rawBody }}",
+        "dataPropertyName": "expectedSignature",
+        "encoding": "hex"
+      },
+      "credentials": {
+        "crypto": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack signing secret"
+        }
+      }
+    },
+    {
+      "id": "e51e7ca8-2828-506f-a83e-e8d74414966e",
+      "name": "Really from Slack?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        512
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "23a34d40-3bd3-54d5-a72a-42cfb410ff11",
+              "leftValue": "={{ $json.headers['x-slack-signature'] === 'v0=' + $json.expectedSignature && Math.abs(Date.now() / 1000 - Number($json.headers['x-slack-request-timestamp'])) < 300 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "b77cb48b-9814-5684-a657-0fc76ee1b733",
+      "name": "Refuse Unknown Caller",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        896,
+        704
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{ \"error\": \"unauthorized\", \"message\": \"The signature does not match.\" }",
+        "options": {
+          "responseCode": 401
+        }
+      }
+    },
+    {
+      "id": "50f0477f-b504-5034-a2b5-0aff678fa809",
+      "name": "Skip Repeat Command",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        2064,
+        608
+      ],
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "logic": "removeItemsWithAlreadySeenKeyValues",
+        "dedupeValue": "={{ $('Finance Settings').item.json.body.trigger_id || $execution.id }}",
+        "options": {}
+      }
     }
   ],
   "connections": {
@@ -466,7 +576,7 @@
       "main": [
         [
           {
-            "node": "Finance Settings",
+            "node": "Read Raw Body",
             "type": "main",
             "index": 0
           }
@@ -539,7 +649,7 @@
       "main": [
         [
           {
-            "node": "Search Finance Docs",
+            "node": "Skip Repeat Command",
             "type": "main",
             "index": 0
           }
@@ -596,6 +706,57 @@
           {
             "node": "Answer from Documents",
             "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Raw Body": {
+      "main": [
+        [
+          {
+            "node": "Work Out Signature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Work Out Signature": {
+      "main": [
+        [
+          {
+            "node": "Really from Slack?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Really from Slack?": {
+      "main": [
+        [
+          {
+            "node": "Finance Settings",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Refuse Unknown Caller",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip Repeat Command": {
+      "main": [
+        [
+          {
+            "node": "Search Finance Docs",
+            "type": "main",
             "index": 0
           }
         ]

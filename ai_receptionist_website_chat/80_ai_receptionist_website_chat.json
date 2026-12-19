@@ -327,7 +327,46 @@
           "name": "Google Sheets account"
         }
       },
-      "onError": "continueRegularOutput"
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "b1cb715a-7494-57e4-a494-da45ba513c98",
+      "name": "Alert: Chat Not Logged",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        688,
+        684
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "website-chat"
+        },
+        "messageType": "text",
+        "text": "=:warning: A website chat message could not be written to the log sheet. Message: {{ $('Website Chat').item.json.chatInput }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      },
+      "webhookId": "4c042c2c-b55a-5d5f-ada9-4bb561b83200",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     }
   ],
   "active": false,
@@ -428,6 +467,18 @@
           {
             "node": "AI Receptionist",
             "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Chat Message": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Alert: Chat Not Logged",
+            "type": "main",
             "index": 0
           }
         ]

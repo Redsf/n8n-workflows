@@ -24,6 +24,7 @@ Built for small law firms that run conflict checks by eye in a spreadsheet, or f
 
 ```bash
 curl -X POST https://YOUR-N8N/webhook/legal-intake \
+  -H 'X-Webhook-Key: <your key>' \
   -H "Content-Type: application/json" \
   -d '{"name":"Dana Whitfield","email":"dana@example.com","matterType":"Landlord-tenant","summary":"Landlord kept my deposit","opposingParties":["Harbor View Properties LLC"]}'
 ```
@@ -35,9 +36,10 @@ curl -X POST https://YOUR-N8N/webhook/legal-intake \
 1. **Intake Settings** — set the sheet ID, Slack channel, booking link and match threshold (0.85 catches 'Harbor View Properties' vs 'Harborview Property').
 2. **Google Sheets** — connect an account on **Read Conflict Index** and **Log Intake**.
 3. **Anthropic** — connect an account on **Claude Model**.
-4. **Slack** — connect an account on **Attorney Clears Conflict**.
+4. **Slack** — connect an account on **Attorney Clears Conflict** and **Alert: Conflict Not Cleared**.
 5. **Gmail** — connect an account on **Send Next Steps** and **Decline Representation**.
-6. **Error handling** — import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
+6. **Webhook key** — on **Intake Submitted**, create a *Header Auth* credential: name `X-Webhook-Key`, value a long random text. Send it as a header from your website server or form tool, never from code in the visitor's browser. If your tool cannot send headers, switch the node to *Basic Auth* and put the login in the address: `https://user:password@YOUR-N8N/webhook/...`. Calls without the key are refused.
+7. **Error handling** — import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
 
 ## Design choices
 
@@ -45,6 +47,12 @@ curl -X POST https://YOUR-N8N/webhook/legal-intake \
 - **Matched both ways.** The new client and each opposing party are checked, because either side can create a conflict.
 - **Careful decline wording.** The letter mentions time limits and a referral service, and gives no opinion on the case.
 - **No confidential documents before engagement.** The next-steps email says so.
+
+## Error handling
+
+- **Attorney Clears Conflict** waits up to 2 days. If nobody answers, the person is *not* sent a decline: **Alert: Conflict Not Cleared** (Slack) asks the team to decide, and the log says `no answer from attorney`.
+- **Skip Repeat Intake** (Remove Duplicates) drops a form that is sent twice.
+- A failed step stops the run and your error workflow tells you which step it was and why.
 
 ---
 

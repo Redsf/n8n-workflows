@@ -24,6 +24,7 @@ Built for professional-services firms that get a mix of great leads, tyre-kicker
 
 ```bash
 curl -X POST https://YOUR-N8N/webhook/lead-intake \
+  -H 'X-Webhook-Key: <your key>' \
   -H "Content-Type: application/json" \
   -d '{"firstName":"Dana","lastName":"Whitfield","email":"dana@whitfieldcpa.com","company":"Whitfield CPA","website":"https://whitfieldcpa.com","teamSize":"35","budget":"$10k","message":"We want to automate client intake and document collection before tax season."}'
 ```
@@ -36,7 +37,8 @@ curl -X POST https://YOUR-N8N/webhook/lead-intake \
 4. **Slack** — connect an account on **Alert Sales** and **Notify Rep of Returning Lead** (currently `#sales`).
 5. **Gmail** — connect an account on **Send Booking Invite** and **Send Thank-you**.
 6. **Google Sheets** — connect an account on **Log Lead** and replace the placeholder document ID (`REPLACE_WITH_SPREADSHEET_ID`).
-7. **Error handling** — import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
+7. **Webhook key** — on **New Lead**, create a *Header Auth* credential: name `X-Webhook-Key`, value a long random text. Send it as a header from your website server or form tool, never from code in the visitor's browser. If your tool cannot send headers, switch the node to *Basic Auth* and put the login in the address: `https://user:password@YOUR-N8N/webhook/...`. Calls without the key are refused.
+8. **Error handling** — import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
 
 ---
 

@@ -23,10 +23,11 @@ Replies are sent without approval. If you would rather check them first, see [In
 1. **Gmail** — connect an account on **Gmail Trigger** and **Send Reply**. Use a support inbox, not a personal one.
 2. **Groq** — add your API key on **Groq Chat Model**.
 3. **Your policies** — replace the sample business details in **AI Agent** with your own before you switch it on.
+4. **Error handling** — import [Workflow Error Handler](../workflow_error_handler) first, then select it under *Workflow settings → Error workflow* (shipped as `REPLACE_WITH_ERROR_WORKFLOW_ID`).
 
 ## Error handling
 
-There is no Error Trigger in this workflow. Import [Workflow Error Handler](../workflow_error_handler) and select it under *Workflow settings → Error workflow* to be told when a run fails.
+- A failed step stops the run and your error workflow tells you which step it was and why.
 
 ---
 

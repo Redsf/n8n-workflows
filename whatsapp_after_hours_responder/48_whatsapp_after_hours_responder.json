@@ -126,7 +126,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        672,
+        896,
         144
       ],
       "parameters": {
@@ -168,7 +168,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        896,
+        1120,
         144
       ],
       "parameters": {
@@ -199,7 +199,7 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        1248,
+        1472,
         0
       ],
       "parameters": {
@@ -232,7 +232,7 @@
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 3.1,
       "position": [
-        1184,
+        1408,
         304
       ],
       "parameters": {
@@ -250,7 +250,7 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
       "typeVersion": 1.3,
       "position": [
-        1120,
+        1344,
         528
       ],
       "parameters": {
@@ -276,7 +276,7 @@
       "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
       "typeVersion": 1.4,
       "position": [
-        1248,
+        1472,
         528
       ],
       "parameters": {
@@ -291,7 +291,7 @@
       "type": "n8n-nodes-base.googleSheetsTool",
       "typeVersion": 4.7,
       "position": [
-        1376,
+        1600,
         528
       ],
       "parameters": {
@@ -325,7 +325,7 @@
       "type": "n8n-nodes-base.whatsApp",
       "typeVersion": 1.1,
       "position": [
-        1584,
+        1808,
         304
       ],
       "parameters": {
@@ -353,7 +353,7 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        1808,
+        2032,
         304
       ],
       "parameters": {
@@ -379,6 +379,22 @@
         }
       },
       "webhookId": "5d9bf3f8-7638-4dba-b266-2dcc4fffb99d"
+    },
+    {
+      "id": "83e15788-9240-5780-a953-ccd5d0152287",
+      "name": "Skip Repeat Message",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        672,
+        144
+      ],
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "logic": "removeItemsWithAlreadySeenKeyValues",
+        "dedupeValue": "={{ $json.messages[0].id || $execution.id }}",
+        "options": {}
+      }
     }
   ],
   "connections": {
@@ -408,7 +424,7 @@
       "main": [
         [
           {
-            "node": "Check Opening Hours",
+            "node": "Skip Repeat Message",
             "type": "main",
             "index": 0
           }
@@ -493,6 +509,17 @@
         [
           {
             "node": "Leave Note for Morning",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip Repeat Message": {
+      "main": [
+        [
+          {
+            "node": "Check Opening Hours",
             "type": "main",
             "index": 0
           }

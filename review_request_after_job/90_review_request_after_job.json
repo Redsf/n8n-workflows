@@ -19,9 +19,16 @@
         "httpMethod": "POST",
         "path": "job-completed",
         "responseMode": "responseNode",
-        "options": {}
+        "options": {},
+        "authentication": "headerAuth"
       },
-      "webhookId": "cfee2d12-831a-436b-8c5b-2e1c57660ba7"
+      "webhookId": "cfee2d12-831a-436b-8c5b-2e1c57660ba7",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Webhook key"
+        }
+      }
     },
     {
       "id": "61dfe0ab-9494-41b7-b155-de8c7e5c4938",
@@ -155,7 +162,7 @@
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
       "position": [
-        1120,
+        1344,
         96
       ],
       "parameters": {
@@ -171,7 +178,7 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        1344,
+        1568,
         96
       ],
       "parameters": {
@@ -241,7 +248,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1568,
+        1792,
         96
       ],
       "parameters": {
@@ -271,7 +278,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2240,
+        2464,
         0
       ],
       "parameters": {
@@ -301,7 +308,7 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        2016,
+        2240,
         0
       ],
       "parameters": {
@@ -329,7 +336,7 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        2912,
+        3136,
         0
       ],
       "parameters": {
@@ -373,7 +380,7 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        2464,
+        2688,
         128
       ],
       "parameters": {
@@ -406,7 +413,7 @@
       "type": "n8n-nodes-base.hubspot",
       "typeVersion": 2.2,
       "position": [
-        2688,
+        2912,
         128
       ],
       "parameters": {
@@ -452,7 +459,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1792,
+        2016,
         96
       ],
       "parameters": {
@@ -474,6 +481,22 @@
           ],
           "combinator": "and"
         }
+      }
+    },
+    {
+      "id": "0e03c8c6-8548-518b-a5c0-52dee69488e1",
+      "name": "Skip Repeat Job",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        96
+      ],
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "logic": "removeItemsWithAlreadySeenKeyValues",
+        "dedupeValue": "={{ $('Normalize Job').item.json.jobId || $execution.id }}",
+        "options": {}
       }
     }
   ],
@@ -542,7 +565,7 @@
       "main": [
         [
           {
-            "node": "Wait 2 Hours",
+            "node": "Skip Repeat Job",
             "type": "main",
             "index": 0
           }
@@ -645,6 +668,17 @@
         [
           {
             "node": "Log Feedback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip Repeat Job": {
+      "main": [
+        [
+          {
+            "node": "Wait 2 Hours",
             "type": "main",
             "index": 0
           }

@@ -18,7 +18,15 @@
       "parameters": {
         "httpMethod": "POST",
         "path": "speed-to-lead",
-        "responseMode": "responseNode"
+        "responseMode": "responseNode",
+        "authentication": "headerAuth",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Webhook key"
+        }
       }
     },
     {
@@ -246,7 +254,7 @@
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 2000,
-      "onError": "continueRegularOutput"
+      "onError": "continueErrorOutput"
     },
     {
       "id": "df1ebd65-242a-4cc7-ba43-ba230044c276",
@@ -299,7 +307,7 @@
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 2000,
-      "onError": "continueRegularOutput"
+      "onError": "continueErrorOutput"
     },
     {
       "id": "d5a89f5e-00c7-4bf9-a7fe-374b150a0ca6",
@@ -321,7 +329,7 @@
           "value": "new-leads"
         },
         "messageType": "text",
-        "text": "=:zap: *New lead, reply now*\n*{{ $('Normalize Lead').item.json.firstName }} {{ $('Normalize Lead').item.json.lastName }}* at {{ $('Normalize Lead').item.json.company || 'unknown company' }}\nEmail: {{ $('Normalize Lead').item.json.email }}\nPhone: {{ $('Normalize Lead').item.json.phone || 'not given' }}\nSource: {{ $('Normalize Lead').item.json.source }}\n> {{ $('Normalize Lead').item.json.message || 'No message' }}\nInstant text and email already sent with the booking link. <https://app.hubspot.com/contacts/{{ $('Business Settings').item.json.hubspotPortalId }}/record/0-1/{{ $('Upsert HubSpot Contact').item.json.vid }}|Open in HubSpot>",
+        "text": "=:zap: *New lead, reply now*\n*{{ $('Normalize Lead').item.json.firstName }} {{ $('Normalize Lead').item.json.lastName }}* at {{ $('Normalize Lead').item.json.company || 'unknown company' }}\nEmail: {{ $('Normalize Lead').item.json.email }}\nPhone: {{ $('Normalize Lead').item.json.phone || 'not given' }}\nSource: {{ $('Normalize Lead').item.json.source }}\n> {{ $('Normalize Lead').item.json.message || 'No message' }}\n{{ ($('Send Instant Email').isExecuted && $('Send Instant Email').all(1).length > 0) ? ':warning: The instant email could NOT be sent.' : 'Instant email sent.' }} {{ !$('Normalize Lead').item.json.phone ? 'No phone number, so no text.' : ($('Send Instant SMS').isExecuted && $('Send Instant SMS').all(1).length > 0) ? ':warning: The instant text could NOT be sent.' : 'Instant text sent.' }} <https://app.hubspot.com/contacts/{{ $('Business Settings').item.json.hubspotPortalId }}/record/0-1/{{ $('Upsert HubSpot Contact').item.json.vid }}|Open in HubSpot>",
         "otherOptions": {
           "includeLinkToWorkflow": false
         }
@@ -335,7 +343,7 @@
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 2000,
-      "onError": "continueRegularOutput"
+      "onError": "continueErrorOutput"
     },
     {
       "id": "eb480a30-84e1-44f2-bf5b-4016c593979c",
@@ -407,7 +415,7 @@
             {
               "id": "l7",
               "name": "smsSent",
-              "value": "={{ $('Normalize Lead').item.json.phone ? 'yes' : 'no phone' }}",
+              "value": "={{ $('Normalize Lead').item.json.phone ? (($('Send Instant SMS').isExecuted && $('Send Instant SMS').all(1).length > 0) ? 'failed' : 'yes') : 'no phone' }}",
               "type": "string"
             },
             {
@@ -467,7 +475,7 @@
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 2000,
-      "onError": "continueRegularOutput"
+      "onError": "continueErrorOutput"
     },
     {
       "id": "70ba2df5-5a99-4afe-9720-15b5e77c9e42",
@@ -614,7 +622,7 @@
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 2000,
-      "onError": "continueRegularOutput"
+      "onError": "continueErrorOutput"
     },
     {
       "id": "24646823-1f69-4a7f-b127-c8983bc82ab1",
@@ -636,7 +644,7 @@
           "value": "new-leads"
         },
         "messageType": "text",
-        "text": "=:rotating_light: *15 minutes and no contact yet*\n{{ $('Normalize Lead').item.json.firstName }} {{ $('Normalize Lead').item.json.lastName }} ({{ $('Normalize Lead').item.json.company || 'no company' }}) has not booked and nobody has logged a call. A call-now task was created in HubSpot.\nPhone: {{ $('Normalize Lead').item.json.phone || 'not given' }}",
+        "text": "=:rotating_light: *15 minutes and no contact yet*\n{{ $('Normalize Lead').item.json.firstName }} {{ $('Normalize Lead').item.json.lastName }} ({{ $('Normalize Lead').item.json.company || 'no company' }}) has not booked and nobody has logged a call. {{ $json.error ? ':warning: The call-now task could NOT be created in HubSpot, please call from here.' : 'A call-now task was created in HubSpot.' }}\nPhone: {{ $('Normalize Lead').item.json.phone || 'not given' }}",
         "otherOptions": {
           "includeLinkToWorkflow": false
         }
@@ -649,8 +657,33 @@
       },
       "retryOnFail": true,
       "maxTries": 3,
-      "waitBetweenTries": 2000,
-      "onError": "continueRegularOutput"
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "9a508b57-03ce-5a81-a929-94f628503842",
+      "name": "Collect Failures",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2928,
+        716
+      ],
+      "parameters": {
+        "numberInputs": 2
+      }
+    },
+    {
+      "id": "d79823cc-9dbe-5072-a01d-ad54ff2728f4",
+      "name": "Report Failed Steps",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        3152,
+        716
+      ],
+      "parameters": {
+        "errorMessage": "={{ $input.all().length }} item(s) not finished. First problem: {{ $json.error?.message ?? $json.error ?? 'unknown error' }}"
+      }
     }
   ],
   "active": false,
@@ -744,6 +777,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Has Phone Number?",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -773,6 +813,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Alert Sales Rep",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -781,6 +828,18 @@
         [
           {
             "node": "Build First-Touch Log",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build First-Touch Log",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Collect Failures",
             "type": "main",
             "index": 0
           }
@@ -805,6 +864,18 @@
             "node": "Wait 15 Minutes",
             "type": "main",
             "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait 15 Minutes",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Collect Failures",
+            "type": "main",
+            "index": 1
           }
         ]
       ]
@@ -854,6 +925,24 @@
         [
           {
             "node": "Escalate Unanswered Lead",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Escalate Unanswered Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect Failures": {
+      "main": [
+        [
+          {
+            "node": "Report Failed Steps",
             "type": "main",
             "index": 0
           }

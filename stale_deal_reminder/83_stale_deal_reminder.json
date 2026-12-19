@@ -258,7 +258,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const deals = $('Score Stale Deals').all().map((d) => d.json);\nconst steps = $input.all().map((i) => (i.json.text || '').trim());\nconst money = (n) => '$' + Number(n || 0).toLocaleString('en-US');\nconst byOwner = {};\n\ndeals.forEach((deal, idx) => {\n  const key = deal.ownerId || 'unassigned';\n  byOwner[key] = byOwner[key] ?? { ownerName: deal.ownerName, ownerEmail: deal.ownerEmail, deals: [] };\n  byOwner[key].deals.push({ ...deal, nextStep: steps[idx] || 'Review the deal and log the next action.' });\n});\n\nreturn Object.values(byOwner).map((group) => {\n  const sorted = group.deals.sort((a, b) => b.daysIdle - a.daysIdle);\n  const lines = sorted.map((d) => `${d.escalate ? ':red_circle:' : ':large_yellow_circle:'} <${d.dealUrl}|${d.dealName}> (${money(d.amount)}, ${d.daysIdle} days idle)\\n      Next step: ${d.nextStep}`);\n  return {\n    json: {\n      ownerName: group.ownerName,\n      ownerEmail: group.ownerEmail,\n      dealCount: sorted.length,\n      totalValue: money(sorted.reduce((s, d) => s + d.amount, 0)),\n      digest: lines.join('\\n'),\n    },\n  };\n});"
+        "jsCode": "const deals = $('Score Stale Deals').all().map((d) => d.json);\nconst steps = $input.all().map((i) => (i.json.text || '').trim());\n// When the AI step fails the digest still goes out, and says the suggestions are missing.\nconst aiFailed = $input.all().filter((i) => i.json.error || !i.json.text).length;\nconst money = (n) => '$' + Number(n || 0).toLocaleString('en-US');\nconst byOwner = {};\n\ndeals.forEach((deal, idx) => {\n  const key = deal.ownerId || 'unassigned';\n  byOwner[key] = byOwner[key] ?? { ownerName: deal.ownerName, ownerEmail: deal.ownerEmail, deals: [] };\n  byOwner[key].deals.push({ ...deal, nextStep: steps[idx] || 'Review the deal and log the next action.' });\n});\n\nreturn Object.values(byOwner).map((group) => {\n  const sorted = group.deals.sort((a, b) => b.daysIdle - a.daysIdle);\n  const lines = sorted.map((d) => `${d.escalate ? ':red_circle:' : ':large_yellow_circle:'} <${d.dealUrl}|${d.dealName}> (${money(d.amount)}, ${d.daysIdle} days idle)\\n      Next step: ${d.nextStep}`);\n  return {\n    json: {\n      ownerName: group.ownerName,\n      ownerEmail: group.ownerEmail,\n      dealCount: sorted.length,\n      totalValue: money(sorted.reduce((s, d) => s + d.amount, 0)),\n      digest: lines.join('\\n') + (aiFailed ? `\\n:warning: The AI suggestion failed for ${aiFailed} deal(s) today, so those show a standard next step.` : ''),\n    },\n  };\n});"
       }
     },
     {
@@ -292,10 +292,7 @@
           "name": "Slack account"
         }
       },
-      "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 2000,
-      "onError": "continueRegularOutput"
+      "onError": "continueErrorOutput"
     },
     {
       "id": "edb7a763-14b6-4538-a1d2-a981d4d0f6f9",
@@ -361,10 +358,7 @@
           "name": "HubSpot account"
         }
       },
-      "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 2000,
-      "onError": "continueRegularOutput"
+      "onError": "continueErrorOutput"
     },
     {
       "id": "7f859e29-462b-4cbf-82f9-e065890aa5df",
@@ -432,7 +426,33 @@
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 2000,
-      "onError": "continueRegularOutput"
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "5a0e3a6a-1081-5e45-a696-102c69020d0a",
+      "name": "Collect Failures",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1936,
+        1084
+      ],
+      "parameters": {
+        "numberInputs": 3
+      }
+    },
+    {
+      "id": "6678d1d3-2a67-5deb-ab39-adccd056fc95",
+      "name": "Report Failed Alerts",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        2160,
+        1084
+      ],
+      "parameters": {
+        "errorMessage": "={{ $input.all().length }} item(s) not finished. First problem: {{ $json.error?.message ?? $json.error ?? 'unknown error' }}"
+      }
     }
   ],
   "active": false,
@@ -559,6 +579,53 @@
         [
           {
             "node": "Alert Sales Manager",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post Owner Digest": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Collect Failures",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Follow-up Task": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Collect Failures",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Alert Sales Manager": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Collect Failures",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Collect Failures": {
+      "main": [
+        [
+          {
+            "node": "Report Failed Alerts",
             "type": "main",
             "index": 0
           }
